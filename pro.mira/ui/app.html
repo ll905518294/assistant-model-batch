@@ -1,0 +1,1981 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bot 模型批量设置</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --ok: light-dark(#147a4b, #78dfa9);
+      --warn: light-dark(#9a5c0b, #f0c177);
+      --bad: light-dark(#b43b3b, #ff9d9d);
+      --soft: color-mix(in srgb, var(--primary) 11%, transparent);
+      --soft-border: color-mix(in srgb, var(--primary) 30%, var(--border));
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      background: var(--background);
+      color: var(--foreground);
+      font: 13px/1.55 var(--font-sans);
+    }
+
+    button, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 0 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--background);
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--muted);
+    }
+
+    button.primary {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: var(--primary-foreground);
+      padding-inline: 16px;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--primary);
+      filter: brightness(.9);
+    }
+
+    button.ghost {
+      border-color: transparent;
+      background: transparent;
+    }
+
+    button:disabled, select:disabled {
+      cursor: default;
+      opacity: .48;
+    }
+
+    button:focus-visible, select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    select {
+      min-height: 32px;
+      min-width: 180px;
+      max-width: min(420px, 58vw);
+      padding: 0 30px 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--background);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--background);
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mark {
+      display: grid;
+      grid-template-columns: repeat(2, 7px);
+      gap: 3px;
+      width: 34px;
+      height: 34px;
+      place-content: center;
+      flex: none;
+      border: 1px solid var(--soft-border);
+      border-radius: 10px;
+      background: var(--soft);
+    }
+
+    .mark i {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      background: var(--primary);
+    }
+
+    .mark i:nth-child(2), .mark i:nth-child(3) {
+      opacity: .48;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.3;
+      font-weight: 650;
+      letter-spacing: -.01em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted-foreground);
+      font-size: 12px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+
+    main {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 18px 20px 48px;
+    }
+
+    .notice {
+      margin-bottom: 12px;
+      padding: 10px 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+    }
+
+    .notice.error {
+      border-color: color-mix(in srgb, var(--bad) 38%, var(--border));
+      background: color-mix(in srgb, var(--bad) 8%, var(--card));
+    }
+
+    .notice.ok {
+      border-color: color-mix(in srgb, var(--ok) 38%, var(--border));
+      background: color-mix(in srgb, var(--ok) 8%, var(--card));
+    }
+
+    .notice.warn {
+      border-color: color-mix(in srgb, var(--warn) 42%, var(--border));
+      background: color-mix(in srgb, var(--warn) 8%, var(--card));
+    }
+
+    .notice-title {
+      font-weight: 650;
+    }
+
+    .notice-body {
+      margin-top: 3px;
+      color: var(--muted-foreground);
+      overflow-wrap: anywhere;
+    }
+
+    .problem-list {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      color: var(--muted-foreground);
+    }
+
+    .problem-list li + li {
+      margin-top: 3px;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
+    }
+
+    .toolbar {
+      display: grid;
+      gap: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-row .spacer {
+      flex: 1;
+    }
+
+    .field {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .field > span {
+      color: var(--muted-foreground);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .selection-count {
+      color: var(--muted-foreground);
+      font-size: 12px;
+      margin-left: 4px;
+    }
+
+    .helper {
+      margin: 0;
+      color: var(--muted-foreground);
+      font-size: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 22px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--background);
+      color: var(--muted-foreground);
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    .badge.ok {
+      color: var(--ok);
+      border-color: color-mix(in srgb, var(--ok) 35%, var(--border));
+      background: color-mix(in srgb, var(--ok) 8%, transparent);
+    }
+
+    .badge.bad {
+      color: var(--bad);
+      border-color: color-mix(in srgb, var(--bad) 35%, var(--border));
+      background: color-mix(in srgb, var(--bad) 8%, transparent);
+    }
+
+    .badge.warn {
+      color: var(--warn);
+      border-color: color-mix(in srgb, var(--warn) 35%, var(--border));
+      background: color-mix(in srgb, var(--warn) 8%, transparent);
+    }
+
+    .table-card {
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 900px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted-foreground);
+      font-size: 12px;
+      font-weight: 550;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody tr:hover {
+      background: color-mix(in srgb, var(--muted) 55%, transparent);
+    }
+
+    tbody tr.incompatible {
+      background: color-mix(in srgb, var(--bad) 4%, transparent);
+    }
+
+    .check-cell {
+      width: 44px;
+    }
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    input[type="checkbox"]:disabled {
+      cursor: default;
+    }
+
+    .bot-cell {
+      min-width: 220px;
+    }
+
+    .bot-name {
+      font-weight: 600;
+    }
+
+    .bot-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      color: var(--muted-foreground);
+      font-size: 11.5px;
+    }
+
+    .mono {
+      font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+      font-size: 12px;
+    }
+
+    .setting-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .setting-line + .setting-line {
+      margin-top: 3px;
+    }
+
+    .setting-label {
+      color: var(--muted-foreground);
+      font-size: 11.5px;
+    }
+
+    .status-cell {
+      min-width: 116px;
+    }
+
+    .empty, .loading {
+      padding: 42px 20px;
+      text-align: center;
+      color: var(--muted-foreground);
+    }
+
+    .loading::before {
+      content: "";
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      margin-right: 8px;
+      vertical-align: -2px;
+      border: 2px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 720px) {
+      .topbar {
+        padding: 12px 14px;
+      }
+      main {
+        padding: 14px;
+      }
+      .subtitle {
+        display: none;
+      }
+      .field {
+        width: 100%;
+      }
+      .field select {
+        flex: 1;
+        max-width: none;
+      }
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .topbar {
+      position: relative;
+      top: auto;
+      z-index: 1;
+      flex: none;
+      padding: 11px 14px;
+      gap: 10px;
+    }
+
+    .title-wrap {
+      gap: 10px;
+    }
+
+    .mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+    }
+
+    h1 {
+      font-size: 15px;
+    }
+
+    .subtitle {
+      margin-top: 1px;
+      font-size: 11.5px;
+    }
+
+    .top-actions {
+      gap: 6px;
+    }
+
+    #refresh {
+      min-height: 30px;
+      padding: 0 9px;
+    }
+
+    main.shell {
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: 12px 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .controls {
+      flex: none;
+      display: grid;
+      gap: 9px;
+      padding: 11px 12px;
+      border-radius: 11px;
+    }
+
+    .controls-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .selection-summary {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .selection-summary .scope {
+      color: var(--muted-foreground);
+      font-size: 12px;
+      font-weight: 400;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .selection-actions {
+      display: flex;
+      gap: 5px;
+      flex: none;
+    }
+
+    .selection-actions button {
+      min-height: 30px;
+      padding: 0 9px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .field-block {
+      display: grid;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .field-block > span {
+      color: var(--muted-foreground);
+      font-size: 11.5px;
+    }
+
+    .field-block select {
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      min-height: 34px;
+    }
+
+    .field-block input {
+      width: 100%;
+      min-width: 0;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--background);
+      color: inherit;
+      font: inherit;
+      min-height: 34px;
+    }
+
+    .field-block input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .filter-grid input,
+    .filter-grid select {
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      min-height: 34px;
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .controls-foot {
+      display: block;
+    }
+
+    .controls-foot .helper {
+      display: block;
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+
+    .scroll-area {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 0 2px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--muted-foreground) 45%, transparent) transparent;
+    }
+
+    .scroll-area .notice {
+      margin: 0;
+    }
+
+    .list-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .bot-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 6px;
+    }
+
+    .bot-card {
+      display: grid;
+      grid-template-columns: 18px 26px minmax(0, 1fr);
+      align-items: center;
+      gap: 7px;
+      padding: 8px 9px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--card);
+      cursor: pointer;
+      transition: border-color .12s, background .12s;
+    }
+
+    .bot-card:hover {
+      border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+      background: color-mix(in srgb, var(--muted) 35%, var(--card));
+    }
+
+    .bot-card.selected {
+      border-color: var(--soft-border);
+      background: color-mix(in srgb, var(--primary) 6%, var(--card));
+    }
+
+    .bot-card.incompatible {
+      border-color: color-mix(in srgb, var(--bad) 42%, var(--border));
+      background: color-mix(in srgb, var(--bad) 4%, var(--card));
+    }
+
+    .bot-card input {
+      margin: 0;
+    }
+
+    .bot-avatar {
+      display: inline-grid;
+      width: 26px;
+      height: 26px;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 7px;
+      background: color-mix(in srgb, var(--muted) 65%, transparent);
+      flex: none;
+    }
+
+    .bot-avatar svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .bot-content {
+      min-width: 0;
+    }
+
+    .bot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    .bot-title {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .bot-name {
+      display: inline-block;
+      overflow: hidden;
+      font-weight: 650;
+      font-size: 12.5px;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .bot-id {
+      display: inline-block;
+      flex: none;
+      max-width: 52%;
+      overflow: hidden;
+      color: var(--muted-foreground);
+      font-size: 10.5px;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bot-line {
+      display: block;
+      margin-top: 1px;
+      overflow: hidden;
+      color: var(--muted-foreground);
+      font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+      font-size: 10.5px;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bot-next {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 6px;
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+    }
+
+    .bot-next .label {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .bot-next .mono {
+      color: var(--foreground);
+    }
+
+    .bot-flags {
+      display: inline-flex;
+      gap: 4px;
+      margin-left: 4px;
+    }
+
+    .bot-status {
+      flex: none;
+    }
+
+    .badge.compact {
+      min-height: 19px;
+      padding: 0 6px;
+      font-size: 10.5px;
+    }
+
+    .empty, .loading {
+      padding: 28px 16px;
+    }
+
+    .actionbar {
+      flex: none;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px max(12px, env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--border);
+      background: var(--background);
+    }
+
+    .actionbar-info {
+      min-width: 0;
+    }
+
+    #bottom-count {
+      display: block;
+      font-weight: 650;
+    }
+
+    #bottom-hint {
+      display: block;
+      margin-top: 2px;
+      overflow: hidden;
+      color: var(--muted-foreground);
+      font-size: 11.5px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #apply {
+      min-width: 132px;
+      min-height: 36px;
+      padding-inline: 14px;
+    }
+
+    @media (max-width: 520px) {
+      .subtitle {
+        display: none;
+      }
+
+      .bot-list {
+        grid-template-columns: 1fr;
+      }
+
+      .actionbar {
+        padding-inline: 12px;
+      }
+
+      #bottom-hint {
+        display: none;
+      }
+
+      #apply {
+        min-width: 116px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .selection-summary .scope {
+        display: none;
+      }
+
+      .selection-actions button {
+        padding-inline: 6px;
+      }
+
+      .topbar {
+        padding-inline: 10px;
+      }
+
+      main.shell {
+        padding-inline: 9px;
+      }
+    }
+
+    @media (max-width: 320px) {
+      .control-grid,
+      .filter-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Phone and narrow panels: Mira already shows the plugin name in its own bar. */
+    @media (max-width: 430px) {
+      .topbar .mark,
+      .topbar h1,
+      .topbar .subtitle {
+        display: none;
+      }
+
+      .topbar {
+        justify-content: flex-end;
+        gap: 0;
+        padding-block: 8px;
+      }
+
+      .field-block select,
+      .field-block input {
+        font-size: 12px;
+      }
+
+      .field-block select {
+        padding-right: 24px;
+      }
+    }
+
+    @media (pointer: coarse) {
+      button,
+      select,
+      .field-block input,
+      .filter-grid input {
+        min-height: 42px;
+      }
+
+      #refresh,
+      #apply {
+        min-height: 44px;
+      }
+
+      .selection-actions button {
+        min-height: 42px;
+        padding-inline: 10px;
+      }
+
+      input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+      }
+
+      .bot-card {
+        grid-template-columns: 22px 28px minmax(0, 1fr);
+        gap: 8px;
+        padding: 9px 10px;
+      }
+
+      .bot-avatar {
+        width: 28px;
+        height: 28px;
+      }
+    }
+
+    main.shell {
+      padding: 10px 12px 12px;
+      gap: 10px;
+    }
+
+    .bot-pane {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 12px;
+    }
+
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pane-title {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .pane-title strong {
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .muted {
+      color: var(--muted-foreground);
+      font-size: 11.5px;
+    }
+
+    .selection-actions {
+      margin-left: auto;
+    }
+
+    .filter-grid input {
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--background);
+      color: inherit;
+      font: inherit;
+    }
+
+    .filter-grid input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .bot-pane .scroll-area {
+      padding: 0 2px 2px;
+    }
+
+    .action-pane {
+      flex: none;
+      display: grid;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .helper-row {
+      min-height: 16px;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .action-row .spacer {
+      flex: 1;
+    }
+
+    .action-row .selection-actions {
+      margin-left: 0;
+    }
+
+    .action-row #apply {
+      margin-left: auto;
+    }
+
+    .action-row button:not(.primary) {
+      min-height: 30px;
+      padding: 0 9px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .action-row #refresh {
+      min-height: 30px;
+      padding: 0 10px;
+    }
+
+    @media (max-width: 430px) {
+      .filter-grid select,
+      .filter-grid input {
+        font-size: 12px;
+      }
+
+      .filter-grid select {
+        padding-right: 24px;
+      }
+    }
+
+    .search-row input {
+      width: 100%;
+      min-width: 0;
+      min-height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--background);
+      color: inherit;
+      font: inherit;
+    }
+
+    .search-row input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .combo-row {
+      display: grid;
+      grid-template-columns: minmax(92px, 0.9fr) minmax(0, 1.5fr) minmax(92px, 1fr);
+      align-items: center;
+      gap: 6px;
+    }
+
+    .combo {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      min-height: 34px;
+      padding-left: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--background);
+    }
+
+    .combo:focus-within {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .combo-label {
+      flex: none;
+      color: var(--muted-foreground);
+      font-size: 10.5px;
+      white-space: nowrap;
+    }
+
+    .combo-agent .combo-label {
+      display: none;
+    }
+
+    .combo-icon {
+      display: inline-grid;
+      width: 16px;
+      height: 16px;
+      place-items: center;
+      flex: none;
+    }
+
+    .combo-icon svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .combo select {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      min-height: 32px;
+      padding: 0 20px 0 0;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      font-size: 12px;
+    }
+
+    @media (max-width: 430px) {
+      .search-row input {
+        font-size: 12px;
+      }
+
+      .combo {
+        gap: 2px;
+        padding-left: 5px;
+      }
+
+      .combo-row {
+        grid-template-columns: minmax(78px, 0.9fr) minmax(0, 1.6fr) minmax(86px, 1fr);
+      }
+
+      .combo-agent .combo-label,
+      .combo-model .combo-label {
+        display: none;
+      }
+
+      .combo-label {
+        font-size: 10px;
+      }
+
+      .combo-icon {
+        width: 14px;
+        height: 14px;
+      }
+
+      .combo select {
+        padding-right: 16px;
+        font-size: 11px;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .search-row input {
+        min-height: 42px;
+      }
+
+      .combo {
+        min-height: 42px;
+      }
+
+      .combo select {
+        min-height: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="card bot-pane" aria-label="Bot 列表">
+      <div class="pane-head">
+        <div class="pane-title">
+          <strong>Bot</strong>
+          <span id="bot-summary" class="muted">共 0 个</span>
+        </div>
+      </div>
+
+      <div class="search-row">
+        <input id="bot-search" type="search" autocomplete="off" placeholder="搜索 Bot 名称或 id" aria-label="搜索 Bot" />
+      </div>
+
+      <div class="scroll-area">
+        <section id="error-box" class="notice error" hidden>
+          <div id="error-title" class="notice-title">读取失败</div>
+          <div id="error-body" class="notice-body"></div>
+        </section>
+
+        <section id="result-box" class="notice" hidden>
+          <div id="result-title" class="notice-title"></div>
+          <div id="result-body" class="notice-body"></div>
+          <ul id="result-list" class="problem-list" hidden></ul>
+        </section>
+
+        <section class="list-shell" aria-label="Bot 列表">
+          <div id="loading" class="loading">正在读取 Bot 配置...</div>
+          <div id="empty" class="empty" hidden>没有可读取的 Bot。</div>
+          <div id="bot-list" class="bot-list" role="list" hidden></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="card action-pane" aria-label="设置与保存">
+      <div class="combo-row">
+        <label class="combo combo-agent">
+          <span id="agent-icon" class="combo-icon" aria-hidden="true"></span>
+          <span class="combo-label">Agent</span>
+          <select id="agent-filter" aria-label="按 Agent 筛选">
+          </select>
+        </label>
+        <label class="combo combo-model">
+          <span id="model-icon" class="combo-icon" aria-hidden="true"></span>
+          <span class="combo-label">模型</span>
+          <select id="model-select" aria-label="统一模型" disabled>
+            <option value="">先选择 Bot</option>
+          </select>
+        </label>
+        <label class="combo combo-effort">
+          <span class="combo-label">强度</span>
+          <select id="effort-select" aria-label="推理强度" disabled>
+            <option value="">保持当前</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="helper-row" class="helper-row" hidden>
+        <span id="helper" class="helper"></span>
+      </div>
+    </section>
+
+    <section class="action-row" aria-label="保存">
+      <div class="selection-actions">
+        <button id="keep-compatible" type="button" disabled title="只保留当前模型支持的 Bot">兼容</button>
+      </div>
+      <span class="spacer"></span>
+      <button id="apply" type="button" class="primary" disabled>应用</button>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+
+      const state = {
+        loading: true,
+        applying: false,
+        error: "",
+        result: null,
+        role: "",
+        canEdit: false,
+        snapshotId: "",
+        assistants: [],
+        optionsByAgent: {},
+        optionErrors: {},
+        selected: new Set(),
+        model: "",
+        effort: "",
+        agentFilter: "",
+        search: "",
+      };
+
+      function unwrapServiceResult(result) {
+        if (result == null) return {};
+        if (result.structuredContent && typeof result.structuredContent === "object") {
+          return result.structuredContent;
+        }
+        if (Array.isArray(result.content)) {
+          const text = result.content.find((item) => item?.type === "text")?.text;
+          if (text) {
+            try {
+              return JSON.parse(text);
+            } catch {
+              return { message: String(text) };
+            }
+          }
+        }
+        return result;
+      }
+
+      function serviceErrorText(error) {
+        if (!error) return "未知错误";
+        if (error.code === "not_allowed") return "未获批准，或已取消 Mira 的确认框。";
+        if (error.code === "needs_gesture") return "确认已超时，请重新点击保存。";
+        return String(error.message || error.code || error);
+      }
+
+      function optionsFor(agent) {
+        const value = state.optionsByAgent?.[agent];
+        return value && typeof value === "object"
+          ? value
+          : { models: [], effort: [], effortByModel: {} };
+      }
+
+      function allowedEfforts(options, model) {
+        if (
+          options?.effortByModel
+          && Object.prototype.hasOwnProperty.call(options.effortByModel, model)
+        ) {
+          return Array.isArray(options.effortByModel[model])
+            ? options.effortByModel[model]
+            : [];
+        }
+        return Array.isArray(options?.effort) ? options.effort : [];
+      }
+
+      function selectedAssistants() {
+        return state.assistants.filter((assistant) => state.selected.has(assistant.id));
+      }
+
+      function visibleAssistants() {
+        const query = state.search.trim().toLowerCase();
+        return state.assistants.filter((assistant) => {
+          if (state.agentFilter && assistant.agent !== state.agentFilter) return false;
+          if (!query) return true;
+          return `${assistant.name || ""} ${assistant.id || ""}`.toLowerCase().includes(query);
+        });
+      }
+
+      function canSave() {
+        return state.canEdit && (state.role === "owner" || state.role === "admin");
+      }
+
+      function modelChoices() {
+        const selected = selectedAssistants();
+        if (!selected.length) return [];
+        const agents = [...new Set(selected.map((assistant) => assistant.agent))];
+        const order = [];
+        const models = new Map();
+        for (const agent of agents) {
+          for (const item of optionsFor(agent).models || []) {
+            if (!item || typeof item.id !== "string" || !item.id || models.has(item.id)) continue;
+            models.set(item.id, {
+              id: item.id,
+              provider: typeof item.provider === "string" ? item.provider : "",
+              count: 0,
+            });
+            order.push(item.id);
+          }
+        }
+        for (const assistant of selected) {
+          const seen = new Set();
+          for (const item of optionsFor(assistant.agent).models || []) {
+            if (!item?.id || seen.has(item.id)) continue;
+            seen.add(item.id);
+            const model = models.get(item.id);
+            if (model) model.count += 1;
+          }
+        }
+        return order.map((id) => models.get(id));
+      }
+
+      function effortChoices() {
+        const selected = selectedAssistants();
+        if (!selected.length || !state.model) return [];
+        const agents = [...new Set(selected.map((assistant) => assistant.agent))];
+        const order = [];
+        const efforts = new Map();
+        for (const agent of agents) {
+          const options = optionsFor(agent);
+          if (!(options.models || []).some((item) => item.id === state.model)) continue;
+          for (const item of allowedEfforts(options, state.model)) {
+            if (!item || typeof item.id !== "string" || !item.id || efforts.has(item.id)) continue;
+            efforts.set(item.id, {
+              id: item.id,
+              label: typeof item.label === "string" ? item.label : item.id,
+              count: 0,
+            });
+            order.push(item.id);
+          }
+        }
+        for (const assistant of selected) {
+          const options = optionsFor(assistant.agent);
+          if (!(options.models || []).some((item) => item.id === state.model)) continue;
+          const seen = new Set();
+          for (const item of allowedEfforts(options, state.model)) {
+            if (!item?.id || seen.has(item.id)) continue;
+            seen.add(item.id);
+            const effort = efforts.get(item.id);
+            if (effort) effort.count += 1;
+          }
+        }
+        return order.map((id) => efforts.get(id));
+      }
+
+      function reconcileSelections() {
+        const ids = new Set(state.assistants.map((assistant) => assistant.id));
+        state.selected = new Set([...state.selected].filter((id) => ids.has(id)));
+
+        const models = modelChoices();
+        if (!models.some((item) => item.id === state.model)) {
+          state.model = "";
+          if (models.length) {
+            const selected = selectedAssistants();
+            const currentCounts = new Map();
+            for (const assistant of selected) {
+              if (assistant.model) {
+                currentCounts.set(assistant.model, (currentCounts.get(assistant.model) || 0) + 1);
+              }
+            }
+            const common = models.filter((item) => item.count === selected.length);
+            let preferred = null;
+            for (const item of common.length ? common : models) {
+              if (!preferred) {
+                preferred = item;
+                continue;
+              }
+              const preferredCurrent = currentCounts.get(preferred.id) || 0;
+              const itemCurrent = currentCounts.get(item.id) || 0;
+              if (
+                itemCurrent > preferredCurrent
+                || (itemCurrent === preferredCurrent && item.count > preferred.count)
+              ) {
+                preferred = item;
+              }
+            }
+            state.model = preferred?.id || "";
+          }
+        }
+
+        const efforts = effortChoices();
+        if (state.effort && !efforts.some((item) => item.id === state.effort)) {
+          state.effort = "";
+        }
+      }
+
+      function settingCompatibility(assistant) {
+        if (!state.model) return { ok: null, reason: "待选择模型" };
+        const options = optionsFor(assistant.agent);
+        if (!(options.models || []).length && state.optionErrors?.[assistant.agent]) {
+          return { ok: false, reason: "模型菜单读取失败" };
+        }
+        const modelOk = (options.models || []).some((item) => item.id === state.model);
+        if (!modelOk) return { ok: false, reason: "模型不可用" };
+        if (
+          state.effort
+          && !allowedEfforts(options, state.model).some((item) => item.id === state.effort)
+        ) {
+          return { ok: false, reason: "强度不可用" };
+        }
+        return { ok: true, reason: "可保存" };
+      }
+
+      function compatibility(assistant) {
+        if (!state.selected.has(assistant.id)) return { ok: null, reason: "未选择" };
+        return settingCompatibility(assistant);
+      }
+
+      function makeBadge(text, tone) {
+        const badge = document.createElement("span");
+        badge.className = `badge${tone ? ` ${tone}` : ""}`;
+        badge.textContent = text;
+        return badge;
+      }
+
+      const MIRA_FACES = [{"id":"tri","color":"#f2545b","body":"<path d=\"M35.85 25.83 A16 16 0 0 1 64.15 25.83 L85.62 66.54 A16 16 0 0 1 71.47 90 L28.53 90 A16 16 0 0 1 14.38 66.54 Z\"/>","eyes":"<rect x=\"35.51\" y=\"55.26\" width=\"9.66\" height=\"17.48\" rx=\"4.83\" fill=\"#ffffff\"/><rect x=\"54.83\" y=\"55.26\" width=\"9.66\" height=\"17.48\" rx=\"4.83\" fill=\"#ffffff\"/>"},{"id":"dot","color":"#f47b2a","body":"<circle cx=\"50\" cy=\"52\" r=\"38\"/>","eyes":"<rect x=\"37.25\" y=\"37.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\" transform=\"rotate(14 42.5 47)\"/><rect x=\"58.25\" y=\"37.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\" transform=\"rotate(14 63.5 47)\"/>"},{"id":"arch","color":"#c8553c","body":"<path d=\"M14 86 V50 A36 36 0 0 1 86 50 V78 Q86 86 78 86 H22 Q14 86 14 78 Z\"/>","eyes":"<rect x=\"34.25\" y=\"42.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"42.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"star","color":"#f4b13a","body":"<path d=\"M42.36 18.48 A8.64 8.64 0 0 1 57.64 18.48 L64.14 30.79 A5 5 0 0 0 67.7 33.38 L81.42 35.76 A8.64 8.64 0 0 1 86.14 50.29 L76.44 60.27 A5 5 0 0 0 75.08 64.47 L77.06 78.24 A8.64 8.64 0 0 1 64.69 87.23 L52.21 81.08 A5 5 0 0 0 47.79 81.08 L35.31 87.23 A8.64 8.64 0 0 1 22.94 78.24 L24.92 64.47 A5 5 0 0 0 23.56 60.27 L13.86 50.29 A8.64 8.64 0 0 1 18.58 35.76 L32.3 33.38 A5 5 0 0 0 35.86 30.79 Z\"/>","eyes":"<rect x=\"37.4\" y=\"48.4\" width=\"8.4\" height=\"15.2\" rx=\"4.2\" fill=\"#24201c\"/><rect x=\"54.2\" y=\"48.4\" width=\"8.4\" height=\"15.2\" rx=\"4.2\" fill=\"#24201c\"/>"},{"id":"clover","color":"#9bcb47","body":"<path d=\"M17.59 47.43 A20 20 0 0 1 45.43 19.59 A8 8 0 0 0 54.57 19.59 A20 20 0 0 1 82.41 47.43 A8 8 0 0 0 82.41 56.57 A20 20 0 0 1 54.57 84.41 A8 8 0 0 0 45.43 84.41 A20 20 0 0 1 17.59 56.57 A8 8 0 0 0 17.59 47.43 Z\"/>","eyes":"<rect x=\"34.25\" y=\"42.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/><rect x=\"55.25\" y=\"42.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/>"},{"id":"pill","color":"#34b985","body":"<rect x=\"8\" y=\"29\" width=\"84\" height=\"48\" rx=\"24\"/>","eyes":"<rect x=\"34.25\" y=\"43.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"43.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"hex","color":"#13a39c","body":"<path d=\"M39.5 14.06 A21 21 0 0 1 60.5 14.06 L77.61 23.94 A21 21 0 0 1 88.11 42.12 L88.11 61.88 A21 21 0 0 1 77.61 80.06 L60.5 89.94 A21 21 0 0 1 39.5 89.94 L22.39 80.06 A21 21 0 0 1 11.89 61.88 L11.89 42.12 A21 21 0 0 1 22.39 23.94 Z\"/>","eyes":"<rect x=\"33.5\" y=\"45\" width=\"12\" height=\"12\" rx=\"6\" fill=\"#ffffff\"/><rect x=\"54.5\" y=\"45\" width=\"12\" height=\"12\" rx=\"6\" fill=\"#ffffff\"/>"},{"id":"cloud","color":"#3fa7f0","body":"<rect x=\"10\" y=\"46\" width=\"80\" height=\"40\" rx=\"20\"/><circle cx=\"35\" cy=\"47\" r=\"21\"/><circle cx=\"60\" cy=\"41\" r=\"25\"/>","eyes":"<rect x=\"34.25\" y=\"50.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"50.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"gem","color":"#9b4dca","body":"<rect x=\"21\" y=\"23\" width=\"58\" height=\"58\" rx=\"17\" transform=\"rotate(45 50 52)\"/>","eyes":"<rect x=\"35.82\" y=\"42.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/><rect x=\"54.73\" y=\"42.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/>"},{"id":"cone","color":"#7a5af8","body":"<path d=\"M64.15 74.17 A16 16 0 0 1 35.85 74.17 L14.38 33.46 A16 16 0 0 1 28.53 10 L71.47 10 A16 16 0 0 1 85.62 33.46 Z\"/>","eyes":"<rect x=\"34.36\" y=\"33.61\" width=\"11.96\" height=\"4.78\" rx=\"2.39\" fill=\"#ffffff\"/><rect x=\"53.68\" y=\"33.61\" width=\"11.96\" height=\"4.78\" rx=\"2.39\" fill=\"#ffffff\"/>"},{"id":"bloom","color":"#ee5f9e","body":"<path d=\"M31.55 21.29 A20 20 0 0 1 68.45 21.29 A6 6 0 0 0 73.5 24.96 A20 20 0 0 1 84.91 60.06 A6 6 0 0 0 82.98 66 A20 20 0 0 1 53.12 87.69 A6 6 0 0 0 46.88 87.69 A20 20 0 0 1 17.02 66 A6 6 0 0 0 15.09 60.06 A20 20 0 0 1 26.5 24.96 A6 6 0 0 0 31.55 21.29 Z\"/>","eyes":"<rect x=\"36.61\" y=\"44.93\" width=\"8.92\" height=\"16.15\" rx=\"4.46\" fill=\"#ffffff\"/><rect x=\"54.46\" y=\"44.93\" width=\"8.92\" height=\"16.15\" rx=\"4.46\" fill=\"#ffffff\"/>"},{"id":"egg","color":"#eadcc5","body":"<ellipse cx=\"50\" cy=\"52\" rx=\"32\" ry=\"39\"/>","eyes":"<rect x=\"34.5\" y=\"42\" width=\"12\" height=\"12\" rx=\"6\" fill=\"#24201c\"/><rect x=\"53.5\" y=\"42\" width=\"12\" height=\"12\" rx=\"6\" fill=\"#24201c\"/>"},{"id":"drop","color":"#8e95a2","body":"<path d=\"M42 21 Q50 9 58 21 C64 30 86 44 86 62 C86 80 70 92 50 92 C30 92 14 80 14 62 C14 44 36 30 42 21 Z\"/>","eyes":"<rect x=\"34.25\" y=\"53.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"53.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"blob","color":"#8b5b3c","body":"<path d=\"M30 18 C46 9 72 13 82 30 C93 47 89 71 73 83 C57 95 30 92 18 76 C6 60 13 28 30 18 Z\"/>","eyes":"<rect x=\"33\" y=\"47.4\" width=\"13\" height=\"5.2\" rx=\"2.6\" fill=\"#ffffff\"/><rect x=\"54\" y=\"47.4\" width=\"13\" height=\"5.2\" rx=\"2.6\" fill=\"#ffffff\"/>"},{"id":"bar","color":"#2c3d85","body":"<rect x=\"27\" y=\"8\" width=\"46\" height=\"88\" rx=\"23\"/>","eyes":"<rect x=\"35.51\" y=\"27.26\" width=\"9.66\" height=\"17.48\" rx=\"4.83\" fill=\"#ffffff\"/><rect x=\"54.83\" y=\"27.26\" width=\"9.66\" height=\"17.48\" rx=\"4.83\" fill=\"#ffffff\"/>"},{"id":"block","color":"#2f3036","body":"<rect x=\"13\" y=\"15\" width=\"74\" height=\"74\" rx=\"21\"/>","eyes":"<rect x=\"38.25\" y=\"40.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\" transform=\"rotate(14 43.5 50)\"/><rect x=\"59.25\" y=\"40.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\" transform=\"rotate(14 64.5 50)\"/>"},{"id":"tv","color":"#4f5bd5","body":"<rect x=\"10\" y=\"30\" width=\"80\" height=\"60\" rx=\"18\"/><rect x=\"47\" y=\"8\" width=\"6\" height=\"26\" rx=\"3\" transform=\"rotate(-28 50 32)\"/><rect x=\"47\" y=\"8\" width=\"6\" height=\"26\" rx=\"3\" transform=\"rotate(28 50 32)\"/>","eyes":"<rect x=\"34.25\" y=\"49.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"49.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"heart","color":"#c026d3","body":"<path d=\"M50 22 C53 16 58 12 65 12 C78 12 90 22 90 38 C90 60 64 80 55 87 Q50 91 45 87 C36 80 10 60 10 38 C10 22 22 12 35 12 C42 12 47 16 50 22 Z\"/>","eyes":"<rect x=\"35.82\" y=\"36.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/><rect x=\"54.73\" y=\"36.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/>"},{"id":"bunny","color":"#0f8a5f","body":"<circle cx=\"50\" cy=\"62\" r=\"30\"/><rect x=\"28\" y=\"6\" width=\"16\" height=\"46\" rx=\"8\"/><rect x=\"56\" y=\"6\" width=\"16\" height=\"46\" rx=\"8\"/>","eyes":"<rect x=\"35.82\" y=\"54.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/><rect x=\"54.73\" y=\"54.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/>"},{"id":"octa","color":"#d4a017","body":"<path d=\"M45.41 11.9 A12 12 0 0 1 54.59 11.9 L75.11 20.4 A12 12 0 0 1 81.6 26.89 L90.1 47.41 A12 12 0 0 1 90.1 56.59 L81.6 77.11 A12 12 0 0 1 75.11 83.6 L54.59 92.1 A12 12 0 0 1 45.41 92.1 L24.89 83.6 A12 12 0 0 1 18.4 77.11 L9.9 56.59 A12 12 0 0 1 9.9 47.41 L18.4 26.89 A12 12 0 0 1 24.89 20.4 Z\"/>","eyes":"<rect x=\"34.25\" y=\"42.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/><rect x=\"55.25\" y=\"42.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/>"},{"id":"pent","color":"#0b7fab","body":"<path d=\"M40.6 17.83 A16 16 0 0 1 59.4 17.83 L82.44 34.57 A16 16 0 0 1 88.25 52.46 L79.45 79.54 A16 16 0 0 1 64.24 90.6 L35.76 90.6 A16 16 0 0 1 20.55 79.54 L11.75 52.46 A16 16 0 0 1 17.56 34.57 Z\"/>","eyes":"<rect x=\"34.25\" y=\"46.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"46.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"house","color":"#6f8f2e","body":"<path d=\"M40.61 16.5 A14 14 0 0 1 59.39 16.5 L87.39 41.83 A14 14 0 0 1 92 52.21 L92 76 A14 14 0 0 1 78 90 L22 90 A14 14 0 0 1 8 76 L8 52.21 A14 14 0 0 1 12.61 41.83 Z\"/>","eyes":"<rect x=\"34.25\" y=\"53.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"53.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"shield","color":"#b8323f","body":"<path d=\"M50 8 C62 14 74 16 84 16 Q88 16 88 20 V48 C88 70 72 86 50 94 C28 86 12 70 12 48 V20 Q12 16 16 16 C26 16 38 14 50 8 Z\"/>","eyes":"<rect x=\"34.25\" y=\"37.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"37.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"cat","color":"#f08a63","body":"<rect x=\"12\" y=\"30\" width=\"76\" height=\"60\" rx=\"24\"/><path d=\"M24.49 41.68 A6 6 0 0 1 16.34 34.89 L19.82 18.34 A6 6 0 0 1 29.76 15.17 L41.09 25.62 A6 6 0 0 1 39.31 35.58 Z\"/><path d=\"M75.51 41.68 A6 6 0 0 0 83.66 34.89 L80.18 18.34 A6 6 0 0 0 70.24 15.17 L58.91 25.62 A6 6 0 0 0 60.69 35.58 Z\"/>","eyes":"<rect x=\"34.25\" y=\"50.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"50.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"ghost","color":"#a9b6dc","body":"<path d=\"M18 50 C18 26 32 12 50 12 C68 12 82 26 82 50 V84 Q76 92 70 85 Q64 79 58 86 Q50 94 42 86 Q36 79 30 85 Q24 92 18 84 Z\"/>","eyes":"<rect x=\"34.25\" y=\"36.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/><rect x=\"55.25\" y=\"36.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/>"},{"id":"lens","color":"#14aec4","body":"<circle cx=\"44\" cy=\"44\" r=\"34\"/><rect x=\"66\" y=\"58\" width=\"17\" height=\"38\" rx=\"8.5\" transform=\"rotate(-45 74.5 77)\"/>","eyes":"<rect x=\"29.04\" y=\"34.98\" width=\"9.98\" height=\"18.05\" rx=\"4.99\" fill=\"#ffffff\"/><rect x=\"48.99\" y=\"34.98\" width=\"9.98\" height=\"18.05\" rx=\"4.99\" fill=\"#ffffff\"/>"},{"id":"duo","color":"#8a3b7a","body":"<circle cx=\"34\" cy=\"60\" r=\"26\"/><circle cx=\"62\" cy=\"46\" r=\"32\"/>","eyes":"<rect x=\"47.83\" y=\"37.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/><rect x=\"66.73\" y=\"37.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/>"},{"id":"box","color":"#c4955a","body":"<rect x=\"14\" y=\"36\" width=\"72\" height=\"54\" rx=\"12\"/><rect x=\"8\" y=\"20\" width=\"84\" height=\"22\" rx=\"9\"/>","eyes":"<rect x=\"34.25\" y=\"53.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/><rect x=\"55.25\" y=\"53.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/>"}];
+      const MIRA_FALLBACK_FACES = MIRA_FACES.slice(0, 16);
+      const MIRA_FACE_IDS = new Set(MIRA_FACES.map((face) => face.id));
+
+      function hashFace(id) {
+        const value = String(id || "");
+        let hash = 2166136261;
+        for (let index = 0; index < value.length; index += 1) {
+          hash ^= value.charCodeAt(index);
+          hash = Math.imul(hash, 16777619);
+        }
+        return MIRA_FALLBACK_FACES[Math.abs(hash) % MIRA_FALLBACK_FACES.length] || MIRA_FACES[0];
+      }
+
+      function assistantFace(assistant) {
+        if (MIRA_FACE_IDS.has(assistant?.face)) {
+          return MIRA_FACES.find((face) => face.id === assistant.face);
+        }
+        return hashFace(assistant?.id || assistant?.uid || assistant?.name);
+      }
+
+      function makeAvatar(assistant) {
+        const face = assistantFace(assistant);
+        const avatar = document.createElement("span");
+        avatar.className = "bot-avatar";
+        avatar.title = face?.name || face?.id || "Bot";
+        avatar.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${face?.color || "#8b8b8b"}">${face?.body || "<circle cx=\"50\" cy=\"52\" r=\"38\"/>"}</g>${face?.eyes || ""}</svg>`;
+        return avatar;
+      }
+
+      function escapeXml(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function iconBadge(color, body) {
+        return `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="${color}"/>${body}</svg>`;
+      }
+
+      function letterBody(text) {
+        return `<text x="16" y="21.5" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${escapeXml(text)}</text>`;
+      }
+
+      function letterIcon(color, text) {
+        return iconBadge(color, letterBody(text));
+      }
+
+      function hashColor(value) {
+        const colors = ["#2563eb", "#0f766e", "#7c3aed", "#b45309", "#be185d", "#0369a1", "#4d7c0f"];
+        const text = String(value || "");
+        let hash = 0;
+        for (let index = 0; index < text.length; index += 1) {
+          hash = (hash * 31 + text.charCodeAt(index)) >>> 0;
+        }
+        return colors[hash % colors.length];
+      }
+
+      const ICON_CODEX = `<path d="M8 10l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 22h8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`;
+      const ICON_CLAUDE = `<g stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M16 7v18"/><path d="M7 16h18"/><path d="M9.6 9.6l12.8 12.8"/><path d="M22.4 9.6L9.6 22.4"/></g>`;
+      const ICON_GEMINI = `<path d="M16 5l2.8 8.2L27 16l-8.2 2.8L16 27l-2.8-8.2L5 16l8.2-2.8z" fill="#fff"/>`;
+      const ICON_GROUP = `<g stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M9 11h14"/><path d="M9 16h14"/><path d="M9 21h14"/></g><g fill="#fff"><circle cx="12" cy="11" r="2"/><circle cx="20" cy="16" r="2"/><circle cx="14" cy="21" r="2"/></g>`;
+      const ICON_MODEL = `<g stroke="#fff" stroke-width="2.2" fill="none" stroke-linejoin="round"><path d="M16 6l9 5v10l-9 5-9-5V11z"/><path d="M7 11l9 5 9-5"/><path d="M16 16v10"/></g>`;
+
+      function agentIconSvg(agent, label) {
+        const value = String(agent || "").toLowerCase();
+        if (value.includes("codex") || value.includes("openai")) return iconBadge("#111827", ICON_CODEX);
+        if (value.includes("claude") || value.includes("anthropic")) return iconBadge("#d97757", ICON_CLAUDE);
+        if (value.includes("gemini") || value.includes("google")) return iconBadge("#4f46e5", ICON_GEMINI);
+        const text = String(label || agent || "A").trim().charAt(0).toUpperCase() || "A";
+        return letterIcon(hashColor(value || text), text);
+      }
+
+      function modelIconSvg(model, provider) {
+        const value = `${model || ""} ${provider || ""}`.toLowerCase();
+        if (value.includes("claude") || value.includes("anthropic")) return iconBadge("#d97757", ICON_CLAUDE);
+        if (value.includes("gemini") || value.includes("google")) return iconBadge("#4f46e5", ICON_GEMINI);
+        if (value.includes("group/") || value.includes("magpie~group")) return iconBadge("#7c3aed", ICON_GROUP);
+        if (value.includes("doubao")) return iconBadge("#3370ff", letterBody("D"));
+        if (value.includes("kimi")) return iconBadge("#111827", letterBody("K"));
+        if (value.includes("glm") || value.includes("zai")) return iconBadge("#2563eb", letterBody("Z"));
+        if (value.includes("gpt") || value.includes("openai") || value.includes("codex")) return iconBadge("#111827", ICON_CODEX);
+        if (value.includes("magpie")) return iconBadge("#111827", letterBody("M"));
+        return iconBadge("#64748b", ICON_MODEL);
+      }
+
+      function renderAgentFilter() {
+        const select = $("agent-filter");
+        const agents = new Map();
+        for (const assistant of state.assistants) {
+          if (!assistant.agent) continue;
+          const label = assistant.agentLabel || assistant.agent;
+          agents.set(assistant.agent, label);
+        }
+        select.replaceChildren();
+        for (const [value, label] of agents.entries()) {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = label;
+          select.append(option);
+        }
+        if (!agents.has(state.agentFilter)) {
+          state.agentFilter = agents.keys().next().value || "";
+        }
+        select.value = state.agentFilter;
+        select.disabled = state.loading || state.applying || state.assistants.length === 0;
+        $("agent-icon").innerHTML = agentIconSvg(
+          state.agentFilter,
+          select.selectedOptions[0]?.textContent || "",
+        );
+      }
+
+      function renderModelAndEffort() {
+        const modelSelect = $("model-select");
+        const effortSelect = $("effort-select");
+        const models = modelChoices();
+        const selectedCount = selectedAssistants().length;
+
+        modelSelect.replaceChildren();
+        if (!selectedCount) {
+          const option = document.createElement("option");
+          option.value = "";
+          option.textContent = "先选择 Bot";
+          modelSelect.append(option);
+        } else if (!models.length) {
+          const option = document.createElement("option");
+          option.value = "";
+          option.textContent = "没有可用模型";
+          modelSelect.append(option);
+        } else {
+          for (const item of models) {
+            const option = document.createElement("option");
+            option.value = item.id;
+            option.textContent = item.id;
+            modelSelect.append(option);
+          }
+        }
+        modelSelect.value = state.model;
+        const chosenModel = models.find((item) => item.id === state.model);
+        $("model-icon").innerHTML = modelIconSvg(state.model, chosenModel?.provider || "");
+        modelSelect.disabled = state.loading || state.applying || !selectedCount || !models.length;
+
+        const efforts = effortChoices();
+        effortSelect.replaceChildren();
+        const keep = document.createElement("option");
+        keep.value = "";
+        keep.textContent = "保持当前";
+        effortSelect.append(keep);
+        for (const item of efforts) {
+          const option = document.createElement("option");
+          option.value = item.id;
+            option.textContent = item.label;
+          effortSelect.append(option);
+        }
+        effortSelect.value = state.effort;
+        effortSelect.disabled = state.loading || state.applying || !selectedCount || !state.model;
+      }
+
+      function renderRows() {
+        const list = $("bot-list");
+        list.replaceChildren();
+        const hasData = state.assistants.length > 0;
+        const visible = visibleAssistants();
+        const showEmpty = !state.loading && visible.length === 0;
+
+        $("loading").hidden = !state.loading || hasData;
+        $("empty").hidden = !showEmpty;
+        $("bot-list").hidden = !hasData || visible.length === 0;
+        if (showEmpty) {
+          $("empty").textContent = hasData ? "当前筛选下没有 Bot。" : "没有可读取的 Bot。";
+        }
+
+        const addPart = (parent, className, text) => {
+          const part = document.createElement("span");
+          part.className = className;
+          part.textContent = text;
+          parent.append(part);
+          return part;
+        };
+
+        for (const assistant of visible) {
+          const compatibilityInfo = compatibility(assistant);
+          const selected = state.selected.has(assistant.id);
+          const card = document.createElement("label");
+          card.className = `bot-card${selected ? " selected" : ""}${compatibilityInfo.ok === false ? " incompatible" : ""}`;
+          card.setAttribute("role", "listitem");
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = selected;
+          checkbox.disabled = state.loading || state.applying;
+          checkbox.setAttribute("aria-label", `选择 ${assistant.name}`);
+          checkbox.addEventListener("change", () => {
+            if (checkbox.checked) state.selected.add(assistant.id);
+            else state.selected.delete(assistant.id);
+            reconcileSelections();
+            render();
+          });
+
+          const avatar = makeAvatar(assistant);
+          const content = document.createElement("div");
+          content.className = "bot-content";
+
+          const head = document.createElement("div");
+          head.className = "bot-head";
+          const title = document.createElement("div");
+          title.className = "bot-title";
+          addPart(title, "bot-name", assistant.name || assistant.id);
+          addPart(title, "bot-id mono", assistant.id);
+
+          let statusText = "";
+          let statusTone = "";
+          if (compatibilityInfo.ok === false) {
+            statusText = compatibilityInfo.reason;
+            statusTone = "bad";
+          } else if (assistant.disabled) {
+            statusText = "已停用";
+            statusTone = "warn";
+          } else if (!assistant.runnable) {
+            statusText = "不可运行";
+            statusTone = "warn";
+          }
+          if (statusText) {
+            const flag = makeBadge(statusText, statusTone);
+            flag.classList.add("compact", "bot-status");
+            head.append(title, flag);
+          } else {
+            head.append(title);
+          }
+
+          const line = document.createElement("div");
+          line.className = "bot-line";
+          const effortText = assistant.effort || "默认";
+          const shortEffort = { medium: "med", minimal: "min", persistent: "persist" }[effortText] || effortText;
+          line.textContent = `${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${shortEffort}`;
+
+          content.append(head, line);
+
+          card.append(checkbox, avatar, content);
+          card.title = `${assistant.name || assistant.id} (${assistant.id}) · ${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${assistant.effort || "默认"}`;
+          list.append(card);
+        }
+      }
+
+      function problemText(problem) {
+        const id = problem?.id ? `${problem.id}: ` : "";
+        const codes = {
+          "not-found": "Bot 已不存在",
+          removed: "Bot 已被移除",
+          changed: "配置在读取后发生了变化，请刷新后重试",
+          "not-on-menu": "模型不在该 Agent 的菜单中",
+          "not-on-model": "推理强度不适用于该模型",
+          "options-unavailable": "无法读取该 Agent 的模型菜单",
+          "model-menu-unavailable": "该 Agent 没有可用模型菜单",
+          duplicate: "同一个 Bot 被重复提交",
+          empty: "缺少模型",
+          invalid: "参数无效",
+          "too-many": "提交的 Bot 数量过多",
+        };
+        const detail = codes[problem?.code] || problem?.code || "保存条件不满足";
+        return `${id}${detail}${problem?.value ? `（${problem.value}）` : ""}`;
+      }
+
+      function namedId(id) {
+        const found = state.assistants.find((assistant) => assistant.id === id);
+        return found?.name ? `${found.name} (${id})` : id;
+      }
+
+      function renderResult() {
+        const box = $("result-box");
+        const title = $("result-title");
+        const body = $("result-body");
+        const list = $("result-list");
+        const result = state.result;
+        if (!result) {
+          box.hidden = true;
+          return;
+        }
+        box.hidden = false;
+        box.className = "notice";
+        list.replaceChildren();
+        list.hidden = true;
+        const problems = [
+          ...(Array.isArray(result.problems) ? result.problems : []),
+          ...(result.failure?.problems ? result.failure.problems.map((problem) => ({
+            ...problem,
+            id: result.failure.id,
+          })) : []),
+        ];
+
+        if (result.ok) {
+          box.classList.add("ok");
+          title.textContent = "保存完成";
+          const parts = [];
+          if (result.applied) parts.push(`已保存 ${result.applied} 个 Bot`);
+          if (result.unchanged) parts.push(`${result.unchanged} 个原本已是目标设置`);
+          body.textContent = parts.length ? parts.join("，") + "。" : "没有需要修改的内容。";
+          return;
+        }
+
+        if (result.code === "snapshot_expired") {
+          box.classList.add("warn");
+          title.textContent = "配置需要刷新";
+          body.textContent = result.message || "配置快照已过期，请刷新页面后重试。";
+          return;
+        }
+
+        box.classList.add("error");
+        if (result.code === "apply_failed") {
+          title.textContent = result.partial ? "部分保存后失败" : "保存失败";
+          const before = result.results?.length
+            ? `已保存 ${result.results.length} 个 Bot，之后保存失败；已保存的不会回滚。`
+            : "没有 Bot 被保存。";
+          const failureId = result.failure?.id ? namedId(result.failure.id) : "";
+          body.textContent = `${before}${failureId ? `失败项：${failureId}。` : ""}`;
+        } else {
+          title.textContent = "未做修改";
+          body.textContent = result.message || "有 Bot 不满足保存条件，请检查下面的项目。";
+        }
+        if (problems.length) {
+          list.hidden = false;
+          for (const problem of problems) {
+            const item = document.createElement("li");
+            item.textContent = problemText(problem);
+            list.append(item);
+          }
+        }
+      }
+
+      function render() {
+        renderAgentFilter();
+        renderModelAndEffort();
+        renderRows();
+        renderResult();
+
+        $("bot-search").disabled = state.loading || state.applying;
+
+        const selected = selectedAssistants();
+        $("bot-summary").textContent = `共 ${visibleAssistants().length} 个 · 已选 ${selected.length} 个`;
+        const models = modelChoices();
+        const canApply = canSave()
+          && selected.length > 0
+          && Boolean(state.model)
+          && selected.every((assistant) => compatibility(assistant).ok === true);
+        const applyButton = $("apply");
+        applyButton.disabled = state.loading || state.applying || !canApply;
+        applyButton.textContent = state.applying
+          ? "保存中..."
+          : selected.length
+            ? `应用到 ${selected.length} 个 Bot`
+            : "应用";
+
+        const incompatible = selected.filter((assistant) => compatibility(assistant).ok === false).length;
+        const compatibleVisible = state.model
+          ? visibleAssistants().filter((assistant) => settingCompatibility(assistant).ok === true).length
+          : 0;
+        const compatibleIds = new Set(
+          state.model
+            ? visibleAssistants()
+              .filter((assistant) => settingCompatibility(assistant).ok === true)
+              .map((assistant) => assistant.id)
+            : []
+        );
+        const selectionAlreadyCompatible = selected.length === compatibleIds.size
+          && selected.every((assistant) => compatibleIds.has(assistant.id));
+        $("keep-compatible").disabled = state.loading
+          || state.applying
+          || !state.model
+          || !compatibleVisible
+          || selectionAlreadyCompatible;
+
+        let helperText = "";
+        if (state.applying) {
+          helperText = "正在逐个保存，请不要关闭页面。";
+        } else if (!canSave()) {
+          helperText = "当前账号只能查看，只有 owner 或 admin 可以保存 Bot 配置。";
+        } else if (selected.length && !models.length) {
+          helperText = "选中的 Bot 没有可读取的模型菜单。";
+        } else if (incompatible) {
+          helperText = `有 ${incompatible} 个选中的 Bot 不支持当前设置；可点“兼容”只保留可保存的 Bot。`;
+        }
+        $("helper").textContent = helperText;
+        $("helper-row").hidden = !helperText;
+      }
+
+      function renderError() {
+        const box = $("error-box");
+        if (!state.error) {
+          box.hidden = true;
+          return;
+        }
+        box.hidden = false;
+        $("error-body").textContent = state.error;
+      }
+
+      async function load({ preserveSelection = true } = {}) {
+        state.loading = true;
+        state.error = "";
+        render();
+        try {
+          if (!window.space?.service?.call) {
+            throw new Error("当前 Mira 版本不支持插件服务桥接，请在 Mira 0.0.935 或更新版本中打开。");
+          }
+          const got = await space.service.call("mirasim", "get_snapshot", {});
+          const data = unwrapServiceResult(got);
+          if (got?.isError || data?.ok === false) {
+            throw new Error(data?.message || "读取 Bot 配置失败");
+          }
+          state.snapshotId = data.snapshotId || "";
+          state.canEdit = data.canEdit === true;
+          state.assistants = Array.isArray(data.assistants) ? data.assistants : [];
+          state.optionsByAgent = data.optionsByAgent && typeof data.optionsByAgent === "object"
+            ? data.optionsByAgent
+            : {};
+          state.optionErrors = data.optionErrors && typeof data.optionErrors === "object"
+            ? data.optionErrors
+            : {};
+          if (!preserveSelection) {
+            state.agentFilter = state.assistants[0]?.agent || "";
+            state.selected = new Set(
+              state.assistants
+                .filter(
+                  (assistant) => assistant.agent === state.agentFilter
+                    && !assistant.disabled
+                    && assistant.runnable !== false,
+                )
+                .map((assistant) => assistant.id)
+            );
+          }
+          reconcileSelections();
+        } catch (error) {
+          state.error = serviceErrorText(error);
+        } finally {
+          state.loading = false;
+          renderError();
+          render();
+        }
+      }
+
+      async function apply() {
+        const selected = selectedAssistants();
+        if (!selected.length || !state.model || !state.snapshotId || state.applying) return;
+        state.applying = true;
+        state.error = "";
+        state.result = null;
+        render();
+        try {
+          const updates = selected.map((assistant) => ({
+            id: assistant.id,
+            model: state.model,
+            ...(state.effort ? { effort: state.effort } : {}),
+          }));
+          const got = await space.service.call("mirasim", "apply_batch", {
+            snapshotId: state.snapshotId,
+            updates,
+          });
+          const data = unwrapServiceResult(got);
+          state.result = data;
+          state.applying = false;
+          await load({ preserveSelection: true });
+          state.result = data;
+          render();
+        } catch (error) {
+          state.applying = false;
+          state.error = serviceErrorText(error);
+          renderError();
+          render();
+        }
+      }
+
+      $("agent-filter").addEventListener("change", (event) => {
+        state.agentFilter = event.target.value;
+        state.selected = new Set(
+          state.assistants
+            .filter(
+              (assistant) => assistant.agent === state.agentFilter
+                && !assistant.disabled
+                && assistant.runnable !== false,
+            )
+            .map((assistant) => assistant.id),
+        );
+        reconcileSelections();
+        render();
+      });
+      $("bot-search").addEventListener("input", (event) => {
+        state.search = event.target.value || "";
+        render();
+      });
+      $("model-select").addEventListener("change", (event) => {
+        state.model = event.target.value;
+        reconcileSelections();
+        render();
+      });
+      $("effort-select").addEventListener("change", (event) => {
+        state.effort = event.target.value;
+        render();
+      });
+      $("keep-compatible").addEventListener("click", () => {
+        state.selected = new Set(
+          visibleAssistants()
+            .filter((assistant) => settingCompatibility(assistant).ok === true)
+            .map((assistant) => assistant.id)
+        );
+        reconcileSelections();
+        render();
+      });
+      $("apply").addEventListener("click", () => {
+        apply();
+      });
+      document.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          if (!$("apply").disabled) $("apply").click();
+        }
+      });
+
+      async function boot() {
+        try {
+          space.ui?.title?.("Bot 模型批量设置");
+          const me = await space.me();
+          state.role = me?.role || "";
+          state.canEdit = me?.canWrite === true;
+        } catch (error) {
+          state.error = serviceErrorText(error);
+        }
+        await load({ preserveSelection: false });
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

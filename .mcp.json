@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "assistant-model-batch-bridge": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/pro.mira/bridge/server.mjs"
+      ]
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "name": "assistant-model-batch",
+  "version": "0.7.1",
+  "description": "Set a common default model and reasoning effort for selected Mira bots from a page inside Mira.",
+  "author": {
+    "name": "ll905518294",
+    "url": "https://github.com/ll905518294"
+  },
+  "homepage": "https://github.com/ll905518294/mira-assistant-model-batch",
+  "repository": "https://github.com/ll905518294/mira-assistant-model-batch",
+  "extensions": {
+    "pro.mira": {
+      "apiVersion": 1,
+      "displayName": "Bot Model Batch",
+      "displayNameZh": "Bot 模型批量设置",
+      "descriptionZh": "在 Mira 内勾选全部或部分 Bot，统一设置默认模型和推理强度。",
+      "icon": "pro.mira/icon.png",
+      "category": "agents",
+      "engines": ">=0.0.935",
+      "requires": {
+        "host": "local",
+        "os": [
+          "win32",
+          "darwin",
+          "linux"
+        ]
+      },
+      "permissions": [],
+      "services": [
+        {
+          "id": "mirasim",
+          "mcp": "assistant-model-batch-bridge",
+          "idleSec": 600,
+          "tools": [
+            {
+              "name": "get_snapshot",
+              "title": "Read bot models",
+              "titleZh": "读取 Bot 模型",
+              "writes": false,
+              "timeoutSec": 30
+            },
+            {
+              "name": "apply_batch",
+              "title": "Apply bot model changes",
+              "titleZh": "批量保存 Bot 模型",
+              "writes": true,
+              "timeoutSec": 120
+            }
+          ]
+        }
+      ],
+      "contributes": {
+        "apps": [
+          {
+            "id": "main",
+            "title": "Bot Model Batch",
+            "titleZh": "Bot 模型批量设置",
+            "ui": "pro.mira/ui/app.html",
+            "surfaces": [
+              "desktop",
+              "web",
+              "phone"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
