@@ -1066,6 +1066,7 @@
     }
 
     .action-pane {
+      position: relative;
       flex: none;
       display: grid;
       gap: 8px;
@@ -1337,7 +1338,7 @@
       align-items: center;
       gap: 3px;
       min-height: 28px;
-      padding: 0 5px 0 9px;
+      padding: 0 9px;
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 500;
@@ -1385,16 +1386,68 @@
       color: var(--bad);
     }
 
-    .preset-save {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+    .preset-manage-btn {
       flex: none;
+      min-height: 28px;
+      padding: 0 8px;
+      border-radius: 8px;
+      font-size: 11.5px;
     }
 
-    .preset-save input {
-      width: 96px;
-      min-height: 28px;
+    .preset-manage-btn.active {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 10%, var(--background));
+    }
+
+    .preset-manager {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 8px);
+      z-index: 40;
+      display: grid;
+      gap: 9px;
+      width: min(420px, calc(100vw - 28px));
+      max-height: min(360px, 56vh);
+      overflow: auto;
+      padding: 11px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
+      box-shadow: 0 12px 32px rgb(0 0 0 / 24%);
+    }
+
+    .preset-manager-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preset-manager-head strong {
+      font-size: 12.5px;
+    }
+
+    .preset-manager-section {
+      display: grid;
+      gap: 5px;
+    }
+
+    .preset-manager-section > span {
+      color: var(--muted-foreground);
+      font-size: 11px;
+    }
+
+    .preset-manager-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .preset-manager-row input,
+    .preset-manager-item input {
+      flex: 1;
+      min-width: 0;
+      min-height: 30px;
       padding: 0 8px;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -1404,16 +1457,47 @@
       font-size: 11.5px;
     }
 
-    .preset-save input:focus-visible {
+    .preset-manager-row input:focus-visible,
+    .preset-manager-item input:focus-visible {
       outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
 
-    .preset-save button {
-      min-height: 28px;
+    .preset-manager-row button {
+      flex: none;
+      min-height: 30px;
       padding: 0 8px;
       border-radius: 8px;
       font-size: 11.5px;
+    }
+
+    .preset-manager-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .preset-manager-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .preset-manager-item input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .preset-manager-item button {
+      flex: none;
+      min-height: 30px;
+      padding: 0 7px;
+      border-radius: 8px;
+      font-size: 11px;
+    }
+
+    .preset-manager-empty {
+      color: var(--muted-foreground);
+      font-size: 11px;
     }
 
     @media (max-width: 430px) {
@@ -1467,7 +1551,8 @@
       .field-block input:focus,
       .filter-grid input:focus,
       .search-row input:focus,
-      .preset-save input:focus {
+      .preset-manager-row input:focus,
+      .preset-manager-item input:focus {
         outline: none;
       }
 
@@ -1492,8 +1577,11 @@
       }
 
       .preset-chip,
-      .preset-save input,
-      .preset-save button {
+      .preset-manage-btn,
+      .preset-manager-row input,
+      .preset-manager-row button,
+      .preset-manager-item input,
+      .preset-manager-item button {
         min-height: 36px;
       }
 
@@ -1541,9 +1629,24 @@
     <section class="card action-pane" aria-label="设置与保存">
       <div class="preset-row" aria-label="预设组合">
         <div id="preset-chips" class="preset-chips"></div>
-        <div class="preset-save">
-          <input id="preset-name" type="text" maxlength="24" autocomplete="off" placeholder="预设名称" aria-label="预设名称" />
-          <button id="preset-save" type="button">保存当前</button>
+        <button id="preset-manage-toggle" class="preset-manage-btn" type="button" aria-expanded="false" aria-controls="preset-manager">管理预设</button>
+      </div>
+
+      <div id="preset-manager" class="preset-manager" hidden>
+        <div class="preset-manager-head">
+          <strong>管理预设</strong>
+          <button id="preset-manager-close" class="preset-remove" type="button" aria-label="关闭预设管理">×</button>
+        </div>
+        <div class="preset-manager-section">
+          <span>保存当前组合</span>
+          <div class="preset-manager-row">
+            <input id="preset-name" type="text" maxlength="24" autocomplete="off" placeholder="预设名称（可留空）" aria-label="预设名称" />
+            <button id="preset-save" type="button">保存当前</button>
+          </div>
+        </div>
+        <div class="preset-manager-section">
+          <span>已有预设</span>
+          <div id="preset-manager-list" class="preset-manager-list"></div>
         </div>
       </div>
 
@@ -1616,6 +1719,7 @@
         search: "",
         presets: [],
         activePresetId: "",
+        presetManagerOpen: false,
         openMenu: "",
         editingBotId: "",
         cardAgent: "",
@@ -1789,6 +1893,7 @@
         state.model = "";
         state.effort = "";
         state.openMenu = "";
+        state.presetManagerOpen = false;
         state.result = null;
         state.error = "";
         state.selected = new Set(
@@ -1803,6 +1908,22 @@
       async function deletePreset(id) {
         state.presets = state.presets.filter((preset) => preset.id !== id);
         if (state.activePresetId === id) state.activePresetId = "";
+        await persistPresets();
+        render();
+      }
+
+      async function renamePreset(id, name) {
+        if (!name || state.loading || state.applying) return;
+        const preset = state.presets.find((item) => item.id === id);
+        if (!preset) return;
+        if (state.presets.some((item) => item.id !== id && item.name === name)) {
+          state.error = `已有同名预设「${name}」，请换一个名称。`;
+          renderError();
+          render();
+          return;
+        }
+        preset.name = name;
+        preset.updatedAt = Date.now();
         await persistPresets();
         render();
       }
@@ -1843,6 +1964,7 @@
         }
         input.value = "";
         state.openMenu = "";
+        state.presetManagerOpen = false;
         await persistPresets();
         render();
       }
@@ -1866,6 +1988,7 @@
         state.selected = new Set(plan.updates.map((update) => update.id));
         state.result = null;
         state.error = "";
+        state.presetManagerOpen = false;
         renderError();
         applyUpdates(plan.updates);
       }
@@ -2671,40 +2794,66 @@
           box.append(empty);
         }
         for (const preset of state.presets) {
-          const chip = document.createElement("div");
+          const chip = document.createElement("button");
+          chip.type = "button";
           chip.className = `preset-chip${preset.id === state.activePresetId ? " active" : ""}`;
           chip.title = "单击载入，双击直接应用";
-
-          const main = document.createElement("button");
-          main.type = "button";
-          main.className = "preset-chip-main";
-          main.setAttribute("aria-label", `载入预设 ${preset.name}，双击直接应用`);
+          chip.setAttribute("aria-label", `载入预设 ${preset.name}，双击直接应用`);
           const label = document.createElement("span");
           label.className = "preset-chip-name";
           label.textContent = preset.name;
-          main.append(label);
-          main.addEventListener("click", () => {
+          chip.append(label);
+          chip.addEventListener("click", () => {
             loadPreset(preset);
           });
-          main.addEventListener("dblclick", (event) => {
+          chip.addEventListener("dblclick", (event) => {
             event.preventDefault();
             event.stopPropagation();
             applyPreset(preset);
           });
+          box.append(chip);
+        }
 
+        const toggle = $("preset-manage-toggle");
+        toggle.classList.toggle("active", state.presetManagerOpen);
+        toggle.setAttribute("aria-expanded", state.presetManagerOpen ? "true" : "false");
+        $("preset-manager").hidden = !state.presetManagerOpen;
+
+        const managerList = $("preset-manager-list");
+        managerList.replaceChildren();
+        if (!state.presets.length) {
+          const empty = document.createElement("span");
+          empty.className = "preset-manager-empty";
+          empty.textContent = "还没有预设，可以先调好模型/强度后保存当前组合。";
+          managerList.append(empty);
+        }
+        for (const preset of state.presets) {
+          const item = document.createElement("div");
+          item.className = "preset-manager-item";
+          const input = document.createElement("input");
+          input.type = "text";
+          input.maxLength = 24;
+          input.value = preset.name;
+          input.setAttribute("aria-label", `预设名称 ${preset.name}`);
+          const rename = document.createElement("button");
+          rename.type = "button";
+          rename.textContent = "改名";
+          rename.disabled = state.loading || state.applying;
+          const doRename = () => renamePreset(preset.id, input.value.trim());
+          rename.addEventListener("click", doRename);
+          input.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              doRename();
+            }
+          });
           const remove = document.createElement("button");
           remove.type = "button";
-          remove.className = "preset-remove";
-          remove.textContent = "×";
-          remove.title = "删除预设";
-          remove.setAttribute("aria-label", `删除预设 ${preset.name}`);
-          remove.addEventListener("click", (event) => {
-            event.stopPropagation();
-            deletePreset(preset.id);
-          });
-
-          chip.append(main, remove);
-          box.append(chip);
+          remove.textContent = "删除";
+          remove.disabled = state.loading || state.applying;
+          remove.addEventListener("click", () => deletePreset(preset.id));
+          item.append(input, rename, remove);
+          managerList.append(item);
         }
         $("preset-name").disabled = state.loading || state.applying || !state.assistants.length;
         $("preset-save").disabled = state.loading || state.applying || !state.assistants.length;
@@ -2966,6 +3115,16 @@
       $("refresh").addEventListener("click", () => {
         load({ preserveSelection: true });
       });
+      $("preset-manage-toggle").addEventListener("click", (event) => {
+        event.stopPropagation();
+        state.presetManagerOpen = !state.presetManagerOpen;
+        state.openMenu = "";
+        render();
+      });
+      $("preset-manager-close").addEventListener("click", () => {
+        state.presetManagerOpen = false;
+        render();
+      });
       $("preset-save").addEventListener("click", () => {
         savePreset();
       });
@@ -2979,10 +3138,20 @@
         apply();
       });
       document.addEventListener("click", (event) => {
-        if (!state.openMenu) return;
-        if (event.target.closest?.(".combo-menu-host")) return;
-        state.openMenu = "";
-        render();
+        let changed = false;
+        if (state.openMenu && !event.target.closest?.(".combo-menu-host")) {
+          state.openMenu = "";
+          changed = true;
+        }
+        if (
+          state.presetManagerOpen
+          && !event.target.closest?.(".preset-manager")
+          && !event.target.closest?.("#preset-manage-toggle")
+        ) {
+          state.presetManagerOpen = false;
+          changed = true;
+        }
+        if (changed) render();
       });
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && state.openMenu) {
