@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Bot Model Batch · Market Posters</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      width: 1440px;
+      height: 900px;
+      overflow: hidden;
+      color: #121a3d;
+      background: #fff;
+      font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    }
+    .poster {
+      position: relative;
+      width: 1440px;
+      height: 900px;
+      overflow: hidden;
+    }
+    .poster[hidden] { display: none; }
+    .grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(50, 66, 145, .065) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(50, 66, 145, .065) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at 68% 48%, #000 18%, transparent 78%);
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      opacity: .8;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand img {
+      width: 76px;
+      height: 76px;
+      filter: drop-shadow(0 12px 22px rgba(37, 49, 130, .16));
+    }
+    .brand .name {
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: -.03em;
+    }
+    .brand .sub {
+      margin-top: 4px;
+      color: #707995;
+      font-size: 14px;
+      letter-spacing: .02em;
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: .02em;
+    }
+    .kicker::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    h1, h2 {
+      margin: 0;
+      font-weight: 900;
+      letter-spacing: -.045em;
+      line-height: 1.07;
+    }
+    h1 { font-size: 64px; }
+    h2 { font-size: 52px; }
+    p {
+      margin: 0;
+      color: #53607f;
+      font-size: 21px;
+      line-height: 1.72;
+    }
+    .grad {
+      color: transparent;
+      background: linear-gradient(100deg, #2f55ef 0%, #6b4bef 55%, #ac4be3 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border: 1px solid rgba(55, 72, 150, .14);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .8);
+      box-shadow: 0 6px 16px rgba(38, 50, 120, .06);
+      color: #394669;
+      font-size: 14px;
+      font-weight: 650;
+    }
+    .chip i {
+      display: block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .feature {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      margin-top: 22px;
+    }
+    .feature .num {
+      display: grid;
+      flex: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: #eef1ff;
+      color: #3157ee;
+      font-size: 13px;
+      font-weight: 800;
+      place-items: center;
+    }
+    .feature b {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 18px;
+    }
+    .feature span {
+      display: block;
+      color: #68738e;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    .window {
+      position: absolute;
+      overflow: hidden;
+      border: 1px solid rgba(35, 48, 110, .13);
+      border-radius: 28px;
+      background: #fff;
+      box-shadow: 0 34px 90px rgba(29, 39, 95, .18);
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 16px;
+      border-bottom: 1px solid rgba(35, 48, 110, .08);
+      background: #f7f8fd;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .window img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .tag {
+      position: absolute;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #fff;
+      color: #3157ef;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 8px 22px rgba(37, 49, 130, .12);
+    }
+
+    /* Cover */
+    #cover {
+      background: linear-gradient(135deg, #f7f8ff 0%, #fbfaff 48%, #fff8f1 100%);
+    }
+    #cover .blob.one {
+      top: -190px;
+      left: 930px;
+      width: 620px;
+      height: 620px;
+      background: radial-gradient(circle, #dfe4ff 0%, rgba(223, 228, 255, 0) 68%);
+    }
+    #cover .blob.two {
+      top: 530px;
+      left: -170px;
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, #ffe5c9 0%, rgba(255, 229, 201, 0) 68%);
+    }
+    #cover .left {
+      position: absolute;
+      top: 62px;
+      left: 80px;
+      width: 560px;
+    }
+    #cover .kicker {
+      margin-top: 52px;
+      background: #edf0ff;
+      color: #3157ef;
+    }
+    #cover h1 { margin-top: 18px; }
+    #cover p {
+      width: 520px;
+      margin-top: 22px;
+    }
+    #cover .chips { margin-top: 28px; }
+    #cover .foot {
+      position: absolute;
+      bottom: 54px;
+      left: 80px;
+      color: #7b849e;
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: .04em;
+    }
+    #cover .main {
+      top: 126px;
+      left: 735px;
+      width: 625px;
+      transform: rotate(-1.2deg);
+    }
+    #cover .preset {
+      top: 372px;
+      left: 1144px;
+      width: 240px;
+      border-radius: 22px;
+      box-shadow: 0 28px 70px rgba(29, 39, 95, .24);
+      transform: rotate(3.2deg);
+    }
+    #cover .preset .bar {
+      height: 30px;
+      padding: 0 12px;
+    }
+    #cover .preset .dot {
+      width: 8px;
+      height: 8px;
+    }
+    #cover .preset .small-tag {
+      position: absolute;
+      top: 44px;
+      right: 14px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #fff;
+      color: #3157ef;
+      font-size: 11px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(30, 40, 100, .13);
+    }
+
+    /* Card comparison */
+    #cards {
+      background: linear-gradient(140deg, #f8f9ff 0%, #fff 55%, #fff7f0 100%);
+    }
+    #cards .blob.one {
+      top: 40px;
+      left: 860px;
+      width: 720px;
+      height: 720px;
+      background: radial-gradient(circle, #e9edff 0%, rgba(233, 237, 255, 0) 70%);
+    }
+    #cards .left {
+      position: absolute;
+      top: 92px;
+      left: 80px;
+      width: 520px;
+    }
+    #cards .kicker {
+      background: #eef1ff;
+      color: #3157ef;
+    }
+    #cards h2 { margin-top: 20px; }
+    #cards p {
+      width: 500px;
+      margin-top: 20px;
+      font-size: 19px;
+    }
+    #cards .feature:first-of-type { margin-top: 30px; }
+    #cards .window {
+      top: 108px;
+      left: 670px;
+      width: 720px;
+    }
+    #cards .tag {
+      top: 77px;
+      left: 735px;
+      border: 1px solid rgba(49, 87, 239, .22);
+    }
+
+    /* Rule presets */
+    #presets {
+      color: #f8f9ff;
+      background: linear-gradient(145deg, #0e1734 0%, #111b44 52%, #24164f 100%);
+    }
+    #presets .grid {
+      background-image:
+        linear-gradient(rgba(120, 144, 255, .09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(120, 144, 255, .09) 1px, transparent 1px);
+      mask-image: radial-gradient(circle at 68% 50%, #000 20%, transparent 80%);
+    }
+    #presets .glow {
+      position: absolute;
+      top: -90px;
+      left: 720px;
+      width: 760px;
+      height: 760px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(82, 107, 255, .34) 0%, rgba(82, 107, 255, 0) 70%);
+    }
+    #presets .left {
+      position: absolute;
+      top: 92px;
+      left: 80px;
+      width: 550px;
+    }
+    #presets .kicker {
+      background: rgba(116, 140, 255, .14);
+      color: #b8c5ff;
+    }
+    #presets h2 { margin-top: 20px; }
+    #presets p {
+      width: 510px;
+      margin-top: 20px;
+      color: #bdc7e6;
+      font-size: 19px;
+    }
+    #presets .rulebox {
+      position: absolute;
+      bottom: 70px;
+      left: 80px;
+      width: 540px;
+      padding: 18px 20px;
+      border: 1px solid rgba(158, 177, 255, .22);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, .06);
+      box-shadow: 0 16px 44px rgba(4, 9, 32, .26);
+    }
+    .rule {
+      display: grid;
+      grid-template-columns: 62px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(160, 177, 255, .14);
+    }
+    .rule:last-child { border-bottom: 0; }
+    .pill {
+      display: inline-flex;
+      justify-content: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .default {
+      background: rgba(99, 128, 255, .2);
+      color: #aebdff;
+    }
+    .override {
+      background: rgba(255, 178, 96, .16);
+      color: #ffc87b;
+    }
+    .rule code {
+      color: #e8edff;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 14px;
+    }
+    .rule small {
+      display: block;
+      margin-top: 3px;
+      color: #8997bf;
+      font-size: 11px;
+    }
+    #presets .window {
+      top: 74px;
+      right: 80px;
+      width: 555px;
+      border-color: rgba(154, 174, 255, .22);
+      background: #fff;
+      box-shadow: 0 40px 100px rgba(0, 0, 0, .38);
+    }
+    #presets .window .bar { background: #f5f6fc; }
+    #presets .tag {
+      top: 44px;
+      right: 110px;
+      border: 1px solid rgba(165, 184, 255, .26);
+      background: rgba(255, 255, 255, .12);
+      color: #dfe5ff;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Mobile */
+    #mobile {
+      background: linear-gradient(132deg, #fff9f2 0%, #f8f8ff 54%, #edf2ff 100%);
+    }
+    #mobile .blob.one {
+      top: -160px;
+      left: 720px;
+      width: 680px;
+      height: 680px;
+      background: radial-gradient(circle, rgba(255, 210, 158, .48) 0%, rgba(255, 210, 158, 0) 70%);
+    }
+    #mobile .blob.two {
+      bottom: -190px;
+      left: -100px;
+      width: 540px;
+      height: 540px;
+      background: radial-gradient(circle, rgba(195, 207, 255, .6) 0%, rgba(195, 207, 255, 0) 70%);
+    }
+    #mobile .left {
+      position: absolute;
+      top: 96px;
+      left: 82px;
+      width: 600px;
+    }
+    #mobile .kicker {
+      background: #fff;
+      color: #7b4de6;
+      box-shadow: 0 6px 16px rgba(80, 61, 150, .08);
+    }
+    #mobile h2 { margin-top: 20px; }
+    #mobile p {
+      width: 540px;
+      margin-top: 22px;
+      font-size: 20px;
+    }
+    #mobile .feature { margin-top: 18px; }
+    #mobile .feature .num {
+      background: #fff;
+      box-shadow: 0 5px 14px rgba(45, 54, 100, .08);
+    }
+    #mobile .phone {
+      position: absolute;
+      top: 28px;
+      right: 165px;
+      width: 410px;
+      padding: 10px;
+      border-radius: 46px;
+      background: #172144;
+      box-shadow: 0 40px 100px rgba(25, 34, 80, .28);
+      transform: rotate(2deg);
+    }
+    #mobile .phone img {
+      display: block;
+      width: 390px;
+      height: 844px;
+      border-radius: 36px;
+      object-fit: cover;
+    }
+    #mobile .tag {
+      top: 52px;
+      right: 600px;
+      border: 1px solid rgba(91, 78, 164, .16);
+      color: #6843d8;
+    }
+  </style>
+</head>
+<body>
+  <section id="cover" class="poster" hidden>
+    <div class="grid"></div>
+    <div class="blob one"></div>
+    <div class="blob two"></div>
+    <div class="left">
+      <div class="brand">
+        <img src="../../pro.mira/icon.png" alt="">
+        <div>
+          <div class="name">Bot 模型批量设置</div>
+          <div class="sub">Mira Plugin · Local-first</div>
+        </div>
+      </div>
+      <div class="kicker">批量切换模型与推理强度</div>
+      <h1>一次改完，<br><span class="grad">一处提交。</span></h1>
+      <p>勾选 Bot、修改模型或强度，先看清晰对照，再统一应用。常用组合可以保存成规则预设，下次一点就切换。</p>
+      <div class="chips">
+        <span class="chip"><i style="background:#5b6cff"></i>上下对照</span>
+        <span class="chip"><i style="background:#f2a04b"></i>多选操作</span>
+        <span class="chip"><i style="background:#45bfa0"></i>规则预设</span>
+        <span class="chip"><i style="background:#8a63e8"></i>本地安全</span>
+      </div>
+    </div>
+    <div class="foot">Mira 插件 · 桌面 / 网页 / 手机</div>
+    <div class="window main">
+      <div class="bar">
+        <i class="dot" style="background:#ff8d7d"></i><i class="dot" style="background:#ffd36e"></i><i class="dot" style="background:#73d4a8"></i>
+      </div>
+      <img src="../images/main.webp" alt="">
+    </div>
+    <div class="window preset">
+      <div class="bar">
+        <i class="dot" style="background:#ff8d7d"></i><i class="dot" style="background:#ffd36e"></i><i class="dot" style="background:#73d4a8"></i>
+      </div>
+      <span class="small-tag">规则预设</span>
+      <img src="../images/presets.webp" alt="">
+    </div>
+  </section>
+
+  <section id="cards" class="poster" hidden>
+    <div class="grid"></div>
+    <div class="blob one"></div>
+    <div class="left">
+      <div class="kicker">01 · 改动可见</div>
+      <h2>只高亮<br>真正变化的那一项。</h2>
+      <p>Agent、模型、强度上下对齐：上面是当前值，下面是改后值。只换模型时，只有模型会变蓝。</p>
+      <div class="feature"><span class="num">A</span><div><b>上下对照</b><span>当前配置和改后配置按字段排在一起，阅读不用来回猜。</span></div></div>
+      <div class="feature"><span class="num">B</span><div><b>Ctrl / Shift 多选</b><span>像文件管理器一样增减选择或连续选一段，批量操作更自然。</span></div></div>
+      <div class="feature"><span class="num">C</span><div><b>一个入口应用</b><span>卡片内不再重复放按钮，所有草稿统一从右下角提交。</span></div></div>
+    </div>
+    <div class="tag">只改模型 → 只有模型变蓝</div>
+    <div class="window">
+      <div class="bar">
+        <i class="dot" style="background:#ff8d7d"></i><i class="dot" style="background:#ffd36e"></i><i class="dot" style="background:#73d4a8"></i>
+      </div>
+      <img src="../images/main.webp" alt="">
+    </div>
+  </section>
+
+  <section id="presets" class="poster" hidden>
+    <div class="grid"></div>
+    <div class="glow"></div>
+    <div class="left">
+      <div class="kicker">02 · 规则预设</div>
+      <h2>默认规则，<br>单 Bot 覆盖。</h2>
+      <p>按 Agent 保存默认模型与强度，再为特殊 Bot 单独覆盖。新 Bot 会自动命中所属 Agent 的默认规则。</p>
+    </div>
+    <div class="rulebox">
+      <div class="rule">
+        <span class="pill default">默认</span>
+        <div><code>Codex → group/mg-dgz · high</code><small>所有 Codex Bot 的默认组合</small></div>
+      </div>
+      <div class="rule">
+        <span class="pill override">覆盖</span>
+        <div><code>Mira Bot → gpt-6.3-astra · medium</code><small>主 Bot 单独使用上下文模型</small></div>
+      </div>
+    </div>
+    <div class="tag">单击载入 · 双击直接切换</div>
+    <div class="window">
+      <div class="bar">
+        <i class="dot" style="background:#ff8d7d"></i><i class="dot" style="background:#ffd36e"></i><i class="dot" style="background:#73d4a8"></i>
+      </div>
+      <img src="../images/presets.webp" alt="">
+    </div>
+  </section>
+
+  <section id="mobile" class="poster" hidden>
+    <div class="blob one"></div>
+    <div class="blob two"></div>
+    <div class="left">
+      <div class="kicker">03 · 随时随地</div>
+      <h2>手机上也能<br>快速切换。</h2>
+      <p>单列卡片、固定底栏和更适合触控的尺寸。手机只是操作入口，保存仍通过正在运行的本机 Mira 完成。</p>
+      <div class="feature"><span class="num">1</span><div><b>桌面 / 网页 / 手机同源</b><span>同一套 Bot 列表、预设与规则，在不同屏幕上保持一致。</span></div></div>
+      <div class="feature"><span class="num">2</span><div><b>本机保存</b><span>仍然由 Mira 宿主确认并校验，不把配置上传到第三方。</span></div></div>
+      <div class="feature"><span class="num">3</span><div><b>不改已有会话</b><span>只修改 Bot 的默认配置，新建会话才会使用新设置。</span></div></div>
+    </div>
+    <div class="tag">手机全屏页面</div>
+    <div class="phone"><img src="../images/mobile.webp" alt=""></div>
+  </section>
+
+  <script>
+    const poster = new URLSearchParams(location.search).get("p") || "cover";
+    document.querySelectorAll(".poster").forEach((element) => {
+      element.hidden = element.id !== poster;
+    });
+  </script>
+</body>
+</html>
