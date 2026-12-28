@@ -359,10 +359,37 @@ async function testLargeObjectOmitsIfMatchButKeepsUpsert() {
   assert.equal(parsed.upsert.job.length, 24000);
 }
 
+async function testAgentSwitchKeepsConfig() {
+  const cli = makeFakeCli([
+    makeAssistant(),
+    makeAssistant({
+      id: "reviewer",
+      name: "Reviewer",
+      agent: "claude",
+      model: "claude-a",
+      effort: "medium",
+      agentLabel: "Claude",
+    }),
+  ]);
+  const snapshot = await snapshotFrom(cli);
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [{ id: "matrix", agent: "claude", model: "claude-a", effort: "medium" }],
+  });
+  assert.equal(result.ok, true);
+  assert.equal(cli.assistants[0].agent, "claude");
+  assert.equal(cli.assistants[0].model, "claude-a");
+  assert.equal(cli.assistants[0].effort, "medium");
+  assert.equal(cli.assistants[0].job, "Keep the job");
+  assert.deepEqual(cli.assistants[0].skills, ["one", "two"]);
+}
+
 await testSnapshotAndSanitize();
 await testPreflightRejectsIncompatibleAndUnchanged();
 await testApplyPreservesConfigAndUsesIfMatch();
 await testRejectsStaleSnapshotWithoutWrites();
 await testHostRefusalIsReported();
 await testLargeObjectOmitsIfMatchButKeepsUpsert();
+await testAgentSwitchKeepsConfig();
 console.log("bridge-core tests passed");

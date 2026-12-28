@@ -650,6 +650,10 @@
       transition: border-color .12s, background .12s;
     }
 
+    .bot-card.no-check {
+      grid-template-columns: 26px minmax(0, 1fr);
+    }
+
     .bot-card:hover {
       border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
       background: color-mix(in srgb, var(--muted) 35%, var(--card));
@@ -987,6 +991,10 @@
         grid-template-columns: 22px 28px minmax(0, 1fr);
         gap: 8px;
         padding: 9px 10px;
+      }
+
+      .bot-card.no-check {
+        grid-template-columns: 28px minmax(0, 1fr);
       }
 
       .bot-avatar {
@@ -1598,6 +1606,7 @@
         canEdit: false,
         snapshotId: "",
         assistants: [],
+        agents: [],
         optionsByAgent: {},
         optionErrors: {},
         selected: new Set(),
@@ -1609,8 +1618,10 @@
         activePresetId: "",
         openMenu: "",
         editingBotId: "",
+        cardAgent: "",
         cardModel: "",
         cardEffort: "",
+        showCheckboxes: false,
       };
 
       const PRESET_STORAGE_KEY = "assistant-model-batch.presets.v1";
@@ -1674,6 +1685,21 @@
 
       function activePreset() {
         return state.presets.find((preset) => preset.id === state.activePresetId) || null;
+      }
+
+      function availableAgents() {
+        const map = new Map();
+        for (const agent of state.agents) {
+          if (agent?.id) map.set(agent.id, { id: agent.id, label: agent.label || agent.id });
+        }
+        for (const assistant of state.assistants) {
+          if (!assistant.agent || map.has(assistant.agent)) continue;
+          map.set(assistant.agent, {
+            id: assistant.agent,
+            label: assistant.agentLabel || assistant.agent,
+          });
+        }
+        return [...map.values()];
       }
 
       function presetEntries(preset) {
@@ -1955,20 +1981,17 @@
         if (state.effort && !efforts.some((item) => item.id === state.effort)) {
           state.effort = "";
         }
-        if (
-          state.editingBotId
-          && state.selected.size === 1
-          && state.selected.has(state.editingBotId)
-        ) {
-          if (state.model) state.cardModel = state.model;
-          state.cardEffort = state.effort;
-        }
       }
 
-      function settingCompatibility(assistant, model = state.model, effort = state.effort) {
+      function settingCompatibility(
+        assistant,
+        model = state.model,
+        effort = state.effort,
+        agent = assistant.agent,
+      ) {
         if (!model) return { ok: null, reason: "待选择模型" };
-        const options = optionsFor(assistant.agent);
-        if (!(options.models || []).length && state.optionErrors?.[assistant.agent]) {
+        const options = optionsFor(agent);
+        if (!(options.models || []).length && state.optionErrors?.[agent]) {
           return { ok: false, reason: "模型菜单读取失败" };
         }
         const modelOk = (options.models || []).some((item) => item.id === model);
@@ -2272,6 +2295,7 @@
         if (state.loading || state.applying) return;
         state.selected = new Set([assistant.id]);
         state.editingBotId = assistant.id;
+        state.cardAgent = assistant.agent || "";
         state.cardModel = assistant.model || "";
         state.cardEffort = assistant.effort || "";
         state.model = assistant.model || "";
@@ -2287,7 +2311,12 @@
         quick.className = "card-quick";
         quick.addEventListener("click", (event) => event.stopPropagation());
 
-        const options = optionsFor(assistant.agent);
+        const targetAgent = state.cardAgent || assistant.agent;
+        const agentsList = availableAgents();
+        const targetAgentLabel = agentsList.find((agent) => agent.id === targetAgent)?.label
+          || assistant.agentLabel
+          || targetAgent;
+        const options = optionsFor(targetAgent);
         const models = options.models || [];
         const efforts = allowedEfforts(options, state.cardModel);
         const chosenModel = models.find((item) => item.id === state.cardModel);
@@ -2295,7 +2324,7 @@
           ? efforts.find((item) => item.id === state.cardEffort)?.label || state.cardEffort
           : "保持当前";
         const compat = state.cardModel
-          ? settingCompatibility(assistant, state.cardModel, state.cardEffort)
+          ? settingCompatibility(assistant, state.cardModel, state.cardEffort, targetAgent)
           : { ok: null, reason: "" };
 
         const row = document.createElement("div");
@@ -2308,6 +2337,26 @@
           icon.innerHTML = svg;
           parent.append(icon);
         };
+
+        const agentButton = document.createElement("button");
+        agentButton.type = "button";
+        agentButton.className = "quick-trigger";
+        agentButton.title = "单独设置 Agent";
+        addIcon(agentButton, agentIconSvg(targetAgent, targetAgentLabel));
+        const agentText = document.createElement("span");
+        agentText.className = "quick-trigger-text";
+        agentText.textContent = targetAgentLabel || "选择 Agent";
+        agentButton.append(agentText);
+        const agentCaret = document.createElement("span");
+        agentCaret.className = "combo-caret";
+        agentCaret.textContent = "▾";
+        agentButton.append(agentCaret);
+        agentButton.disabled = state.loading || state.applying || !agentsList.length;
+        agentButton.addEventListener("click", () => {
+          const key = `card-agent:${assistant.id}`;
+          state.openMenu = state.openMenu === key ? "" : key;
+          render();
+        });
 
         const modelButton = document.createElement("button");
         modelButton.type = "button";
@@ -2364,12 +2413,13 @@
           state.result = null;
           applyUpdates([{
             id: assistant.id,
+            agent: targetAgent,
             model: state.cardModel,
             ...(state.cardEffort ? { effort: state.cardEffort } : {}),
           }]);
         });
 
-        row.append(modelButton, effortButton, applyButton);
+        row.append(agentButton, modelButton, effortButton, applyButton);
         quick.append(row);
         if (compat.ok === false) {
           const note = document.createElement("div");
@@ -2378,7 +2428,36 @@
           quick.append(note);
         }
 
-        if (state.openMenu === `card-model:${assistant.id}`) {
+        if (state.openMenu === `card-agent:${assistant.id}`) {
+          const box = document.createElement("div");
+          box.className = "card-options";
+          box.setAttribute("role", "listbox");
+          for (const agent of agentsList) {
+            box.append(makeMenuOption({
+              label: agent.label,
+              iconHtml: agentIconSvg(agent.id, agent.label),
+              selected: agent.id === targetAgent,
+              onPick: () => {
+                state.cardAgent = agent.id;
+                const nextOptions = optionsFor(agent.id);
+                const nextModels = nextOptions.models || [];
+                if (!nextModels.some((item) => item.id === state.cardModel)) {
+                  state.cardModel = nextModels[0]?.id || "";
+                }
+                if (
+                  state.cardEffort
+                  && !allowedEfforts(nextOptions, state.cardModel)
+                    .some((effort) => effort.id === state.cardEffort)
+                ) {
+                  state.cardEffort = "";
+                }
+                state.openMenu = "";
+                render();
+              },
+            }));
+          }
+          quick.append(box);
+        } else if (state.openMenu === `card-model:${assistant.id}`) {
           const box = document.createElement("div");
           box.className = "card-options";
           box.setAttribute("role", "listbox");
@@ -2389,7 +2468,6 @@
               selected: item.id === state.cardModel,
               onPick: () => {
                 state.cardModel = item.id;
-                state.model = item.id;
                 const nextEfforts = allowedEfforts(options, item.id);
                 if (
                   state.cardEffort
@@ -2397,7 +2475,6 @@
                 ) {
                   state.cardEffort = "";
                 }
-                state.effort = state.cardEffort;
                 state.openMenu = "";
                 render();
               },
@@ -2414,7 +2491,6 @@
             selected: !state.cardEffort,
             onPick: () => {
               state.cardEffort = "";
-              state.effort = "";
               state.openMenu = "";
               render();
             },
@@ -2426,7 +2502,6 @@
               selected: state.cardEffort === item.id,
               onPick: () => {
                 state.cardEffort = item.id;
-                state.effort = item.id;
                 state.openMenu = "";
                 render();
               },
@@ -2467,8 +2542,9 @@
             : compatibility(assistant);
           const selected = state.selected.has(assistant.id);
           const editing = state.editingBotId === assistant.id;
+          const showCheckbox = state.showCheckboxes || selected;
           const card = document.createElement("div");
-          card.className = `bot-card${selected ? " selected" : ""}${editing ? " editing" : ""}${compatibilityInfo.ok === false ? " incompatible" : ""}`;
+          card.className = `bot-card${showCheckbox ? "" : " no-check"}${selected ? " selected" : ""}${editing ? " editing" : ""}${compatibilityInfo.ok === false ? " incompatible" : ""}`;
           card.setAttribute("role", "listitem");
           card.tabIndex = 0;
           card.addEventListener("click", (event) => {
@@ -2484,20 +2560,23 @@
             }
           });
 
-          const checkbox = document.createElement("input");
-          checkbox.type = "checkbox";
-          checkbox.checked = selected;
-          checkbox.disabled = state.loading || state.applying;
-          checkbox.setAttribute("aria-label", `选择 ${assistant.name}`);
-          checkbox.addEventListener("change", () => {
-            if (checkbox.checked) state.selected.add(assistant.id);
-            else state.selected.delete(assistant.id);
-            state.activePresetId = "";
-            state.editingBotId = "";
-            state.openMenu = "";
-            reconcileSelections();
-            render();
-          });
+          let checkbox = null;
+          if (showCheckbox) {
+            checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = selected;
+            checkbox.disabled = state.loading || state.applying;
+            checkbox.setAttribute("aria-label", `选择 ${assistant.name}`);
+            checkbox.addEventListener("change", () => {
+              if (checkbox.checked) state.selected.add(assistant.id);
+              else state.selected.delete(assistant.id);
+              state.activePresetId = "";
+              state.editingBotId = "";
+              state.openMenu = "";
+              reconcileSelections();
+              render();
+            });
+          }
 
           const avatar = makeAvatar(assistant);
           const content = document.createElement("div");
@@ -2550,7 +2629,8 @@
             content.append(next);
           }
 
-          card.append(checkbox, avatar, content);
+          if (checkbox) card.append(checkbox);
+          card.append(avatar, content);
           if (editing) card.append(renderCardQuick(assistant));
           card.title = `${assistant.name || assistant.id} (${assistant.id}) · ${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${assistant.effort || "默认"}`;
           list.append(card);
@@ -2766,6 +2846,9 @@
           state.snapshotId = data.snapshotId || "";
           state.canEdit = data.canEdit === true;
           state.assistants = Array.isArray(data.assistants) ? data.assistants : [];
+          state.agents = Array.isArray(data.agents)
+            ? data.agents.filter((agent) => agent && typeof agent.id === "string" && agent.id)
+            : [];
           state.optionsByAgent = data.optionsByAgent && typeof data.optionsByAgent === "object"
             ? data.optionsByAgent
             : {};
@@ -2776,6 +2859,7 @@
             state.agentFilter = "";
             state.selected = new Set();
             state.editingBotId = "";
+            state.showCheckboxes = false;
           }
           reconcileSelections();
         } catch (error) {
@@ -2802,6 +2886,16 @@
           state.result = data;
           state.applying = false;
           await load({ preserveSelection: true });
+          if (state.editingBotId) {
+            const updated = state.assistants.find(
+              (assistant) => assistant.id === state.editingBotId,
+            );
+            if (updated) {
+              state.cardAgent = updated.agent || "";
+              state.cardModel = updated.model || "";
+              state.cardEffort = updated.effort || "";
+            }
+          }
           state.result = data;
           render();
         } catch (error) {
@@ -2855,6 +2949,7 @@
         );
         state.activePresetId = "";
         state.editingBotId = "";
+        state.showCheckboxes = true;
         state.openMenu = "";
         reconcileSelections();
         render();
@@ -2863,6 +2958,7 @@
         state.selected = new Set();
         state.activePresetId = "";
         state.editingBotId = "";
+        state.showCheckboxes = false;
         state.openMenu = "";
         reconcileSelections();
         render();

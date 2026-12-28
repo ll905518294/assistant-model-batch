@@ -330,7 +330,7 @@ function sanitizeModels(list) {
   return out;
 }
 
-export async function readAgentOptions(cli, port, agent) {
+async function readAgentOptionsFrame(cli, port, agent) {
   const out = await cli.runJson(
     [
       "--port",
@@ -343,7 +343,10 @@ export async function readAgentOptions(cli, port, agent) {
     ],
     30000,
   );
-  const catalog = out?.catalog;
+  return out;
+}
+
+function sanitizeAgentOptions(catalog) {
   if (!catalog || typeof catalog !== "object") {
     return { models: [], effort: [], effortByModel: {} };
   }
@@ -366,6 +369,11 @@ export async function readAgentOptions(cli, port, agent) {
   };
 }
 
+export async function readAgentOptions(cli, port, agent) {
+  const out = await readAgentOptionsFrame(cli, port, agent);
+  return sanitizeAgentOptions(out?.catalog);
+}
+
 export async function readSnapshot(cli, port) {
   const list = await readAssistants(cli, port);
   const agents = [
@@ -378,7 +386,30 @@ export async function readSnapshot(cli, port) {
 
   const optionsByAgent = {};
   const optionErrors = {};
+  const availableAgents = new Map();
   for (const agent of agents) {
+    try {
+      const out = await readAgentOptionsFrame(cli, port, agent);
+      optionsByAgent[agent] = sanitizeAgentOptions(out?.catalog);
+      for (const item of Array.isArray(out?.agents) ? out.agents : []) {
+        const id = typeof item?.id === "string" ? item.id.trim() : "";
+        if (!id) continue;
+        availableAgents.set(id, {
+          id,
+          label: typeof item.label === "string" && item.label
+            ? item.label
+            : typeof item.name === "string" && item.name
+              ? item.name
+              : id,
+        });
+      }
+    } catch (error) {
+      optionErrors[agent] = error instanceof Error ? error.message : String(error);
+      optionsByAgent[agent] = { models: [], effort: [], effortByModel: {} };
+    }
+  }
+  for (const agent of availableAgents.keys()) {
+    if (optionsByAgent[agent]) continue;
     try {
       optionsByAgent[agent] = await readAgentOptions(cli, port, agent);
     } catch (error) {
@@ -392,6 +423,7 @@ export async function readSnapshot(cli, port) {
     canEdit: list.canEdit,
     optionsByAgent,
     optionErrors,
+    agents: [...availableAgents.values()],
   };
 }
 
@@ -467,6 +499,9 @@ export function preflightUpdates(snapshot, currentAssistants, updates) {
     const effort = raw?.effort === undefined || raw?.effort === null || raw?.effort === ""
       ? undefined
       : String(raw.effort).trim();
+    const requestedAgent = raw?.agent === undefined || raw?.agent === null || raw?.agent === ""
+      ? ""
+      : String(raw.agent).trim();
 
     if (!id) {
       problems.push({ id: "(missing)", field: "id", code: "invalid" });
@@ -497,12 +532,17 @@ export function preflightUpdates(snapshot, currentAssistants, updates) {
       continue;
     }
 
-    const options = snapshot.optionsByAgent?.[expected.agent];
+    const agent = requestedAgent || expected.agent;
+    if (!agent) {
+      problems.push({ id, field: "agent", code: "invalid" });
+      continue;
+    }
+    const options = snapshot.optionsByAgent?.[agent];
     if (!options || !Array.isArray(options.models) || options.models.length === 0) {
       problems.push({
         id,
         field: "agent",
-        code: snapshot.optionErrors?.[expected.agent]
+        code: snapshot.optionErrors?.[agent]
           ? "options-unavailable"
           : "model-menu-unavailable",
       });
@@ -520,13 +560,18 @@ export function preflightUpdates(snapshot, currentAssistants, updates) {
       continue;
     }
 
-    if (model === current.model && (effort === undefined || effort === current.effort)) {
+    if (
+      agent === current.agent
+      && model === current.model
+      && (effort === undefined || effort === current.effort)
+    ) {
       unchanged.push(id);
       continue;
     }
 
     plans.push({
       id,
+      agent,
       model,
       ...(effort !== undefined ? { effort } : {}),
       expected,
@@ -539,6 +584,7 @@ export function preflightUpdates(snapshot, currentAssistants, updates) {
 async function saveOne(cli, port, plan) {
   const upsert = {
     ...visibleAssistant(plan.expected),
+    agent: plan.agent,
     model: plan.model,
     ...(plan.effort !== undefined ? { effort: plan.effort } : {}),
   };
