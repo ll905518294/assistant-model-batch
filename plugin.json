@@ -1,6 +1,6 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Batch or individually edit Mira bot default models and reasoning effort with before/after review, multi-select, and reusable rule presets. Local-only and never changes existing chats.",
   "author": {
     "name": "ll905518294",
