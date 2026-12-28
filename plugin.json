@@ -1,13 +1,13 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Set a common default model and reasoning effort for selected Mira bots from a page inside Mira.",
   "author": {
     "name": "ll905518294",
     "url": "https://github.com/ll905518294"
   },
-  "homepage": "https://github.com/ll905518294/mira-assistant-model-batch",
-  "repository": "https://github.com/ll905518294/mira-assistant-model-batch",
+  "homepage": "https://github.com/ll905518294/assistant-model-batch",
+  "repository": "https://github.com/ll905518294/assistant-model-batch",
   "extensions": {
     "pro.mira": {
       "apiVersion": 1,

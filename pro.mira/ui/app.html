@@ -31,11 +31,14 @@
       background: var(--background);
       color: var(--foreground);
       font: 13px/1.55 var(--font-sans);
+      -webkit-tap-highlight-color: transparent;
     }
 
     button, select {
       font: inherit;
       color: inherit;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     button {
@@ -82,6 +85,11 @@
     button:focus-visible, select:focus-visible {
       outline: 2px solid var(--primary);
       outline-offset: 2px;
+    }
+
+    button:focus:not(:focus-visible),
+    select:focus:not(:focus-visible) {
+      outline: none;
     }
 
     select {
@@ -1066,11 +1074,6 @@
       background: var(--background);
     }
 
-    .combo:focus-within {
-      outline: 2px solid var(--primary);
-      outline-offset: 2px;
-    }
-
     .combo-label {
       flex: none;
       color: var(--muted-foreground);
@@ -1109,6 +1112,209 @@
       font-size: 12px;
     }
 
+    .combo-model {
+      position: relative;
+      padding-left: 0;
+    }
+
+    .combo-button {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+      min-height: 32px;
+      padding: 0 7px 0 8px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 400;
+      text-align: left;
+    }
+
+    .combo-button:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+
+    .combo-value {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .combo-caret {
+      flex: none;
+      color: var(--muted-foreground);
+      font-size: 10px;
+      line-height: 1;
+    }
+
+    .model-menu {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% + 4px);
+      z-index: 30;
+      min-width: 220px;
+      max-height: 280px;
+      overflow: auto;
+      padding: 4px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      box-shadow: 0 10px 28px rgb(0 0 0 / 22%);
+    }
+
+    .model-option {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 7px;
+      width: 100%;
+      min-height: 32px;
+      padding: 4px 8px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 400;
+      text-align: left;
+    }
+
+    .model-option:hover,
+    .model-option.selected {
+      background: var(--muted);
+    }
+
+    .model-option .combo-icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    .model-option-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .model-option-check {
+      margin-left: auto;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .preset-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .preset-chips {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .preset-empty {
+      color: var(--muted-foreground);
+      font-size: 11.5px;
+    }
+
+    .preset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      min-height: 28px;
+      padding: 0 5px 0 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+
+    .preset-chip.active {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 10%, var(--background));
+    }
+
+    .preset-chip-name {
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preset-chip-main {
+      display: inline-flex;
+      align-items: center;
+      min-height: 20px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+
+    .preset-remove {
+      display: inline-grid;
+      place-items: center;
+      min-height: 18px;
+      width: 18px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .preset-remove:hover {
+      background: color-mix(in srgb, var(--bad) 12%, transparent);
+      color: var(--bad);
+    }
+
+    .preset-save {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+    }
+
+    .preset-save input {
+      width: 112px;
+      min-height: 28px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--background);
+      color: inherit;
+      font: inherit;
+      font-size: 11.5px;
+    }
+
+    .preset-save input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .preset-save button {
+      min-height: 28px;
+      padding: 0 8px;
+      border-radius: 8px;
+      font-size: 11.5px;
+    }
+
     @media (max-width: 430px) {
       .search-row input {
         font-size: 12px;
@@ -1141,9 +1347,22 @@
         padding-right: 16px;
         font-size: 11px;
       }
+
+      .model-menu {
+        min-width: min(240px, 80vw);
+      }
     }
 
     @media (pointer: coarse) {
+      button:focus,
+      select:focus,
+      .field-block input:focus,
+      .filter-grid input:focus,
+      .search-row input:focus,
+      .preset-save input:focus {
+        outline: none;
+      }
+
       .search-row input {
         min-height: 42px;
       }
@@ -1154,6 +1373,20 @@
 
       .combo select {
         min-height: 40px;
+      }
+
+      .combo-button {
+        min-height: 40px;
+      }
+
+      .model-option {
+        min-height: 42px;
+      }
+
+      .preset-chip,
+      .preset-save input,
+      .preset-save button {
+        min-height: 36px;
       }
     }
   </style>
@@ -1193,6 +1426,14 @@
     </section>
 
     <section class="card action-pane" aria-label="设置与保存">
+      <div class="preset-row" aria-label="预设组合">
+        <div id="preset-chips" class="preset-chips"></div>
+        <div class="preset-save">
+          <input id="preset-name" type="text" maxlength="24" autocomplete="off" placeholder="预设名称" aria-label="预设名称" />
+          <button id="preset-save" type="button">保存当前</button>
+        </div>
+      </div>
+
       <div class="combo-row">
         <label class="combo combo-agent">
           <span id="agent-icon" class="combo-icon" aria-hidden="true"></span>
@@ -1200,14 +1441,17 @@
           <select id="agent-filter" aria-label="按 Agent 筛选">
           </select>
         </label>
-        <label class="combo combo-model">
-          <span id="model-icon" class="combo-icon" aria-hidden="true"></span>
-          <span class="combo-label">模型</span>
-          <select id="model-select" aria-label="统一模型" disabled>
-            <option value="">先选择 Bot</option>
-          </select>
-        </label>
+        <div class="combo combo-model">
+          <button id="model-trigger" class="combo-button" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="统一模型" disabled>
+            <span id="model-icon" class="combo-icon" aria-hidden="true"></span>
+            <span class="combo-label">模型</span>
+            <span id="model-value" class="combo-value">先选择 Bot</span>
+            <span class="combo-caret" aria-hidden="true">▾</span>
+          </button>
+          <div id="model-menu" class="model-menu" role="listbox" aria-label="统一模型" hidden></div>
+        </div>
         <label class="combo combo-effort">
+          <span id="effort-icon" class="combo-icon" aria-hidden="true"></span>
           <span class="combo-label">强度</span>
           <select id="effort-select" aria-label="推理强度" disabled>
             <option value="">保持当前</option>
@@ -1222,7 +1466,9 @@
 
     <section class="action-row" aria-label="保存">
       <div class="selection-actions">
-        <button id="keep-compatible" type="button" disabled title="只保留当前模型支持的 Bot">兼容</button>
+        <button id="select-all" type="button">全选</button>
+        <button id="clear-selection" type="button">取消</button>
+        <button id="refresh" type="button">刷新</button>
       </div>
       <span class="spacer"></span>
       <button id="apply" type="button" class="primary" disabled>应用</button>
@@ -1249,7 +1495,12 @@
         effort: "",
         agentFilter: "",
         search: "",
+        presets: [],
+        activePresetId: "",
+        modelMenuOpen: false,
       };
+
+      const PRESET_STORAGE_KEY = "assistant-model-batch.presets.v1";
 
       function unwrapServiceResult(result) {
         if (result == null) return {};
@@ -1306,6 +1557,176 @@
           if (!query) return true;
           return `${assistant.name || ""} ${assistant.id || ""}`.toLowerCase().includes(query);
         });
+      }
+
+      function activePreset() {
+        return state.presets.find((preset) => preset.id === state.activePresetId) || null;
+      }
+
+      function presetEntries(preset) {
+        if (!preset?.items || typeof preset.items !== "object") return [];
+        return Object.entries(preset.items);
+      }
+
+      function planPreset(preset) {
+        const updates = [];
+        const problems = [];
+        let skipped = 0;
+        for (const [id, raw] of presetEntries(preset)) {
+          const assistant = state.assistants.find((item) => item.id === id);
+          if (!assistant) {
+            skipped += 1;
+            continue;
+          }
+          const model = typeof raw?.model === "string" ? raw.model : "";
+          const effort = typeof raw?.effort === "string" ? raw.effort : "";
+          if (!model) {
+            problems.push({ id, code: "empty" });
+            continue;
+          }
+          const compatibilityInfo = settingCompatibility(assistant, model, effort);
+          if (compatibilityInfo.ok !== true) {
+            problems.push({
+              id,
+              code: compatibilityInfo.reason === "强度不可用" ? "not-on-model" : "not-on-menu",
+              value: model,
+            });
+            continue;
+          }
+          updates.push({ id, model, ...(effort ? { effort } : {}) });
+        }
+        return { updates, problems, skipped };
+      }
+
+      function shortModel(value) {
+        return String(value || "").replace(/^group\//, "").slice(0, 18);
+      }
+
+      function autoPresetName() {
+        const withModel = state.assistants.filter((assistant) => assistant.model);
+        const distinct = [...new Set(withModel.map((assistant) => assistant.model))];
+        if (!distinct.length) return "";
+        if (distinct.length === 1) return `统一 ${shortModel(distinct[0])}`.slice(0, 24);
+        const main = withModel.find((assistant) => assistant.id === "matrix") || withModel[0];
+        const others = withModel.filter((assistant) => assistant !== main);
+        const otherModels = [...new Set(others.map((assistant) => assistant.model))];
+        if (main && otherModels.length === 1) {
+          return `主 ${shortModel(main.model)} · 其余 ${shortModel(otherModels[0])}`.slice(0, 24);
+        }
+        return `${distinct.length} 种模型组合`.slice(0, 24);
+      }
+
+      async function loadPresets() {
+        try {
+          const raw = await space.storage?.get?.(PRESET_STORAGE_KEY);
+          const list = Array.isArray(raw) ? raw : Array.isArray(raw?.presets) ? raw.presets : [];
+          state.presets = list.filter(
+            (preset) => preset
+              && typeof preset.id === "string"
+              && typeof preset.name === "string"
+              && preset.items
+              && typeof preset.items === "object",
+          );
+        } catch {
+          state.presets = [];
+        }
+      }
+
+      async function persistPresets() {
+        try {
+          await space.storage?.set?.(PRESET_STORAGE_KEY, {
+            version: 1,
+            presets: state.presets,
+          });
+        } catch {
+          // The page still works for this session when storage is unavailable.
+        }
+      }
+
+      function loadPreset(preset) {
+        if (!preset || state.loading || state.applying) return;
+        state.activePresetId = preset.id;
+        state.model = "";
+        state.effort = "";
+        state.modelMenuOpen = false;
+        state.result = null;
+        state.error = "";
+        state.selected = new Set(
+          presetEntries(preset)
+            .map(([id]) => id)
+            .filter((id) => state.assistants.some((assistant) => assistant.id === id)),
+        );
+        reconcileSelections();
+        render();
+      }
+
+      async function deletePreset(id) {
+        state.presets = state.presets.filter((preset) => preset.id !== id);
+        if (state.activePresetId === id) state.activePresetId = "";
+        await persistPresets();
+        render();
+      }
+
+      async function savePreset() {
+        if (state.loading || state.applying) return;
+        const items = {};
+        for (const assistant of state.assistants) {
+          if (!assistant.model) continue;
+          items[assistant.id] = {
+            model: assistant.model,
+            ...(assistant.effort ? { effort: assistant.effort } : {}),
+          };
+        }
+        if (!Object.keys(items).length) {
+          state.error = "当前没有可保存的 Bot 模型配置。";
+          renderError();
+          render();
+          return;
+        }
+        const input = $("preset-name");
+        const name = input.value.trim().slice(0, 24) || autoPresetName();
+        if (!name) return;
+        const existing = state.presets.find((preset) => preset.name === name);
+        if (existing) {
+          existing.items = items;
+          existing.updatedAt = Date.now();
+          state.activePresetId = existing.id;
+        } else {
+          const preset = {
+            id: `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+            name,
+            items,
+            createdAt: Date.now(),
+          };
+          state.presets.push(preset);
+          state.activePresetId = preset.id;
+        }
+        input.value = "";
+        await persistPresets();
+        render();
+      }
+
+      function applyPreset(preset) {
+        if (!preset || state.loading || state.applying || !state.snapshotId) return;
+        const plan = planPreset(preset);
+        if (plan.problems.length) {
+          state.error = `预设「${preset.name}」有 ${plan.problems.length} 个 Bot 与当前模型菜单不兼容，未保存任何配置。`;
+          renderError();
+          render();
+          return;
+        }
+        if (!plan.updates.length) {
+          state.error = "这个预设里没有仍存在的 Bot。";
+          renderError();
+          render();
+          return;
+        }
+        state.activePresetId = preset.id;
+        state.selected = new Set(plan.updates.map((update) => update.id));
+        state.result = null;
+        state.error = "";
+        renderError();
+        applyUpdates(plan.updates);
       }
 
       function canSave() {
@@ -1378,6 +1799,12 @@
         const ids = new Set(state.assistants.map((assistant) => assistant.id));
         state.selected = new Set([...state.selected].filter((id) => ids.has(id)));
 
+        if (state.activePresetId) {
+          state.model = "";
+          state.effort = "";
+          return;
+        }
+
         const models = modelChoices();
         if (!models.some((item) => item.id === state.model)) {
           state.model = "";
@@ -1415,17 +1842,17 @@
         }
       }
 
-      function settingCompatibility(assistant) {
-        if (!state.model) return { ok: null, reason: "待选择模型" };
+      function settingCompatibility(assistant, model = state.model, effort = state.effort) {
+        if (!model) return { ok: null, reason: "待选择模型" };
         const options = optionsFor(assistant.agent);
         if (!(options.models || []).length && state.optionErrors?.[assistant.agent]) {
           return { ok: false, reason: "模型菜单读取失败" };
         }
-        const modelOk = (options.models || []).some((item) => item.id === state.model);
+        const modelOk = (options.models || []).some((item) => item.id === model);
         if (!modelOk) return { ok: false, reason: "模型不可用" };
         if (
-          state.effort
-          && !allowedEfforts(options, state.model).some((item) => item.id === state.effort)
+          effort
+          && !allowedEfforts(options, model).some((item) => item.id === effort)
         ) {
           return { ok: false, reason: "强度不可用" };
         }
@@ -1509,9 +1936,12 @@
       const ICON_GEMINI = `<path d="M16 5l2.8 8.2L27 16l-8.2 2.8L16 27l-2.8-8.2L5 16l8.2-2.8z" fill="#fff"/>`;
       const ICON_GROUP = `<g stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M9 11h14"/><path d="M9 16h14"/><path d="M9 21h14"/></g><g fill="#fff"><circle cx="12" cy="11" r="2"/><circle cx="20" cy="16" r="2"/><circle cx="14" cy="21" r="2"/></g>`;
       const ICON_MODEL = `<g stroke="#fff" stroke-width="2.2" fill="none" stroke-linejoin="round"><path d="M16 6l9 5v10l-9 5-9-5V11z"/><path d="M7 11l9 5 9-5"/><path d="M16 16v10"/></g>`;
+      const ICON_AGENT = `<circle cx="16" cy="11" r="4.6" fill="#fff"/><path d="M6.5 26c.7-5.4 4.6-8.4 9.5-8.4s8.8 3 9.5 8.4z" fill="#fff"/>`;
+      const ICON_EFFORT = `<path d="M7 22a9 9 0 1 1 18 0" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><path d="M16 22l5.2-5.2" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><circle cx="16" cy="22" r="2" fill="#fff"/>`;
 
       function agentIconSvg(agent, label) {
         const value = String(agent || "").toLowerCase();
+        if (!value) return iconBadge("#64748b", ICON_AGENT);
         if (value.includes("codex") || value.includes("openai")) return iconBadge("#111827", ICON_CODEX);
         if (value.includes("claude") || value.includes("anthropic")) return iconBadge("#d97757", ICON_CLAUDE);
         if (value.includes("gemini") || value.includes("google")) return iconBadge("#4f46e5", ICON_GEMINI);
@@ -1541,14 +1971,18 @@
           agents.set(assistant.agent, label);
         }
         select.replaceChildren();
+        const keep = document.createElement("option");
+        keep.value = "";
+        keep.textContent = "保持当前";
+        select.append(keep);
         for (const [value, label] of agents.entries()) {
           const option = document.createElement("option");
           option.value = value;
           option.textContent = label;
           select.append(option);
         }
-        if (!agents.has(state.agentFilter)) {
-          state.agentFilter = agents.keys().next().value || "";
+        if (state.agentFilter && !agents.has(state.agentFilter)) {
+          state.agentFilter = "";
         }
         select.value = state.agentFilter;
         select.disabled = state.loading || state.applying || state.assistants.length === 0;
@@ -1559,34 +1993,73 @@
       }
 
       function renderModelAndEffort() {
-        const modelSelect = $("model-select");
+        const modelTrigger = $("model-trigger");
+        const modelMenu = $("model-menu");
         const effortSelect = $("effort-select");
         const models = modelChoices();
         const selectedCount = selectedAssistants().length;
+        const preset = activePreset();
 
-        modelSelect.replaceChildren();
+        const chosenModel = models.find((item) => item.id === state.model);
+        $("model-icon").innerHTML = preset
+          ? iconBadge("#7c3aed", ICON_GROUP)
+          : modelIconSvg(state.model, chosenModel?.provider || "");
+        $("model-value").textContent = preset
+          ? `预设：${preset.name}`
+          : !selectedCount
+            ? "先选择 Bot"
+            : !models.length
+              ? "没有可用模型"
+              : state.model || "选择模型";
+        modelTrigger.disabled = state.loading || state.applying || !selectedCount || !models.length;
+        modelTrigger.setAttribute(
+          "aria-expanded",
+          state.modelMenuOpen && !modelTrigger.disabled ? "true" : "false",
+        );
+
+        modelMenu.replaceChildren();
         if (!selectedCount) {
-          const option = document.createElement("option");
-          option.value = "";
-          option.textContent = "先选择 Bot";
-          modelSelect.append(option);
+          const empty = document.createElement("div");
+          empty.className = "preset-empty";
+          empty.textContent = "先选择 Bot";
+          modelMenu.append(empty);
         } else if (!models.length) {
-          const option = document.createElement("option");
-          option.value = "";
-          option.textContent = "没有可用模型";
-          modelSelect.append(option);
+          const empty = document.createElement("div");
+          empty.className = "preset-empty";
+          empty.textContent = "没有可用模型";
+          modelMenu.append(empty);
         } else {
           for (const item of models) {
-            const option = document.createElement("option");
-            option.value = item.id;
-            option.textContent = item.id;
-            modelSelect.append(option);
+            const option = document.createElement("button");
+            option.type = "button";
+            option.className = `model-option${item.id === state.model && !preset ? " selected" : ""}`;
+            option.setAttribute("role", "option");
+            option.setAttribute("aria-selected", item.id === state.model && !preset ? "true" : "false");
+            const icon = document.createElement("span");
+            icon.className = "combo-icon";
+            icon.setAttribute("aria-hidden", "true");
+            icon.innerHTML = modelIconSvg(item.id, item.provider || "");
+            const name = document.createElement("span");
+            name.className = "model-option-name";
+            name.textContent = item.id;
+            option.append(icon, name);
+            if (item.id === state.model && !preset) {
+              const check = document.createElement("span");
+              check.className = "model-option-check";
+              check.textContent = "✓";
+              option.append(check);
+            }
+            option.addEventListener("click", () => {
+              state.model = item.id;
+              state.activePresetId = "";
+              state.modelMenuOpen = false;
+              reconcileSelections();
+              render();
+            });
+            modelMenu.append(option);
           }
         }
-        modelSelect.value = state.model;
-        const chosenModel = models.find((item) => item.id === state.model);
-        $("model-icon").innerHTML = modelIconSvg(state.model, chosenModel?.provider || "");
-        modelSelect.disabled = state.loading || state.applying || !selectedCount || !models.length;
+        modelMenu.hidden = !state.modelMenuOpen || modelTrigger.disabled;
 
         const efforts = effortChoices();
         effortSelect.replaceChildren();
@@ -1602,6 +2075,7 @@
         }
         effortSelect.value = state.effort;
         effortSelect.disabled = state.loading || state.applying || !selectedCount || !state.model;
+        $("effort-icon").innerHTML = iconBadge("#b45309", ICON_EFFORT);
       }
 
       function renderRows() {
@@ -1627,7 +2101,11 @@
         };
 
         for (const assistant of visible) {
-          const compatibilityInfo = compatibility(assistant);
+          const preset = activePreset();
+          const target = preset?.items?.[assistant.id];
+          const compatibilityInfo = target?.model
+            ? settingCompatibility(assistant, target.model, target.effort || "")
+            : compatibility(assistant);
           const selected = state.selected.has(assistant.id);
           const card = document.createElement("label");
           card.className = `bot-card${selected ? " selected" : ""}${compatibilityInfo.ok === false ? " incompatible" : ""}`;
@@ -1641,6 +2119,7 @@
           checkbox.addEventListener("change", () => {
             if (checkbox.checked) state.selected.add(assistant.id);
             else state.selected.delete(assistant.id);
+            state.activePresetId = "";
             reconcileSelections();
             render();
           });
@@ -1683,6 +2162,18 @@
           line.textContent = `${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${shortEffort}`;
 
           content.append(head, line);
+          if (target?.model) {
+            const next = document.createElement("div");
+            next.className = "bot-next";
+            const label = document.createElement("span");
+            label.className = "label";
+            label.textContent = "保存后";
+            const value = document.createElement("span");
+            value.className = "mono";
+            value.textContent = `${target.model}${target.effort ? ` · ${target.effort}` : ""}`;
+            next.append(label, value);
+            content.append(next);
+          }
 
           card.append(checkbox, avatar, content);
           card.title = `${assistant.name || assistant.id} (${assistant.id}) · ${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${assistant.effort || "默认"}`;
@@ -1712,6 +2203,55 @@
       function namedId(id) {
         const found = state.assistants.find((assistant) => assistant.id === id);
         return found?.name ? `${found.name} (${id})` : id;
+      }
+
+      function renderPresets() {
+        const box = $("preset-chips");
+        box.replaceChildren();
+        if (!state.presets.length) {
+          const empty = document.createElement("span");
+          empty.className = "preset-empty";
+          empty.textContent = "还没有预设：调好一组模型后点「保存当前」";
+          box.append(empty);
+        }
+        for (const preset of state.presets) {
+          const chip = document.createElement("div");
+          chip.className = `preset-chip${preset.id === state.activePresetId ? " active" : ""}`;
+          chip.title = "单击载入，双击直接应用";
+
+          const main = document.createElement("button");
+          main.type = "button";
+          main.className = "preset-chip-main";
+          main.setAttribute("aria-label", `载入预设 ${preset.name}，双击直接应用`);
+          const label = document.createElement("span");
+          label.className = "preset-chip-name";
+          label.textContent = preset.name;
+          main.append(label);
+          main.addEventListener("click", () => {
+            loadPreset(preset);
+          });
+          main.addEventListener("dblclick", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            applyPreset(preset);
+          });
+
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "preset-remove";
+          remove.textContent = "×";
+          remove.title = "删除预设";
+          remove.setAttribute("aria-label", `删除预设 ${preset.name}`);
+          remove.addEventListener("click", (event) => {
+            event.stopPropagation();
+            deletePreset(preset.id);
+          });
+
+          chip.append(main, remove);
+          box.append(chip);
+        }
+        $("preset-name").disabled = state.loading || state.applying || !state.assistants.length;
+        $("preset-save").disabled = state.loading || state.applying || !state.assistants.length;
       }
 
       function renderResult() {
@@ -1779,6 +2319,7 @@
         renderAgentFilter();
         renderModelAndEffort();
         renderRows();
+        renderPresets();
         renderResult();
 
         $("bot-search").disabled = state.loading || state.applying;
@@ -1786,46 +2327,38 @@
         const selected = selectedAssistants();
         $("bot-summary").textContent = `共 ${visibleAssistants().length} 个 · 已选 ${selected.length} 个`;
         const models = modelChoices();
-        const canApply = canSave()
-          && selected.length > 0
-          && Boolean(state.model)
-          && selected.every((assistant) => compatibility(assistant).ok === true);
+        const preset = activePreset();
+        const presetPlan = preset ? planPreset(preset) : null;
+        const canApply = canSave() && (
+          preset
+            ? presetPlan.updates.length > 0 && presetPlan.problems.length === 0
+            : selected.length > 0
+              && Boolean(state.model)
+              && selected.every((assistant) => compatibility(assistant).ok === true)
+        );
         const applyButton = $("apply");
         applyButton.disabled = state.loading || state.applying || !canApply;
         applyButton.textContent = state.applying
           ? "保存中..."
-          : selected.length
-            ? `应用到 ${selected.length} 个 Bot`
-            : "应用";
+          : preset
+            ? `应用预设：${presetPlan.updates.length} 个 Bot`
+            : selected.length
+              ? `应用到 ${selected.length} 个 Bot`
+              : "应用";
 
         const incompatible = selected.filter((assistant) => compatibility(assistant).ok === false).length;
-        const compatibleVisible = state.model
-          ? visibleAssistants().filter((assistant) => settingCompatibility(assistant).ok === true).length
-          : 0;
-        const compatibleIds = new Set(
-          state.model
-            ? visibleAssistants()
-              .filter((assistant) => settingCompatibility(assistant).ok === true)
-              .map((assistant) => assistant.id)
-            : []
-        );
-        const selectionAlreadyCompatible = selected.length === compatibleIds.size
-          && selected.every((assistant) => compatibleIds.has(assistant.id));
-        $("keep-compatible").disabled = state.loading
-          || state.applying
-          || !state.model
-          || !compatibleVisible
-          || selectionAlreadyCompatible;
 
         let helperText = "";
         if (state.applying) {
           helperText = "正在逐个保存，请不要关闭页面。";
         } else if (!canSave()) {
           helperText = "当前账号只能查看，只有 owner 或 admin 可以保存 Bot 配置。";
+        } else if (preset && presetPlan.problems.length) {
+          helperText = `预设「${preset.name}」里有 ${presetPlan.problems.length} 个 Bot 与当前模型菜单不兼容，无法保存。`;
         } else if (selected.length && !models.length) {
           helperText = "选中的 Bot 没有可读取的模型菜单。";
-        } else if (incompatible) {
-          helperText = `有 ${incompatible} 个选中的 Bot 不支持当前设置；可点“兼容”只保留可保存的 Bot。`;
+        } else if (!preset && incompatible) {
+          helperText = `有 ${incompatible} 个选中的 Bot 不支持当前设置；请取消选择或换一个模型。`;
         }
         $("helper").textContent = helperText;
         $("helper-row").hidden = !helperText;
@@ -1864,12 +2397,11 @@
             ? data.optionErrors
             : {};
           if (!preserveSelection) {
-            state.agentFilter = state.assistants[0]?.agent || "";
+            state.agentFilter = "";
             state.selected = new Set(
               state.assistants
                 .filter(
-                  (assistant) => assistant.agent === state.agentFilter
-                    && !assistant.disabled
+                  (assistant) => !assistant.disabled
                     && assistant.runnable !== false,
                 )
                 .map((assistant) => assistant.id)
@@ -1885,19 +2417,13 @@
         }
       }
 
-      async function apply() {
-        const selected = selectedAssistants();
-        if (!selected.length || !state.model || !state.snapshotId || state.applying) return;
+      async function applyUpdates(updates) {
+        if (!updates.length || !state.snapshotId || state.applying) return;
         state.applying = true;
         state.error = "";
         state.result = null;
         render();
         try {
-          const updates = selected.map((assistant) => ({
-            id: assistant.id,
-            model: state.model,
-            ...(state.effort ? { effort: state.effort } : {}),
-          }));
           const got = await space.service.call("mirasim", "apply_batch", {
             snapshotId: state.snapshotId,
             updates,
@@ -1916,17 +2442,36 @@
         }
       }
 
+      function apply() {
+        const preset = activePreset();
+        if (preset) {
+          applyPreset(preset);
+          return;
+        }
+        const selected = selectedAssistants();
+        if (!selected.length || !state.model || !state.snapshotId || state.applying) return;
+        const updates = selected.map((assistant) => ({
+          id: assistant.id,
+          model: state.model,
+          ...(state.effort ? { effort: state.effort } : {}),
+        }));
+        applyUpdates(updates);
+      }
+
       $("agent-filter").addEventListener("change", (event) => {
         state.agentFilter = event.target.value;
-        state.selected = new Set(
-          state.assistants
-            .filter(
-              (assistant) => assistant.agent === state.agentFilter
-                && !assistant.disabled
-                && assistant.runnable !== false,
-            )
-            .map((assistant) => assistant.id),
-        );
+        if (state.agentFilter) {
+          state.selected = new Set(
+            state.assistants
+              .filter(
+                (assistant) => assistant.agent === state.agentFilter
+                  && !assistant.disabled
+                  && assistant.runnable !== false,
+              )
+              .map((assistant) => assistant.id),
+          );
+        }
+        state.activePresetId = "";
         reconcileSelections();
         render();
       });
@@ -1934,28 +2479,59 @@
         state.search = event.target.value || "";
         render();
       });
-      $("model-select").addEventListener("change", (event) => {
-        state.model = event.target.value;
-        reconcileSelections();
+      $("model-trigger").addEventListener("click", () => {
+        if ($("model-trigger").disabled) return;
+        state.modelMenuOpen = !state.modelMenuOpen;
         render();
       });
       $("effort-select").addEventListener("change", (event) => {
         state.effort = event.target.value;
+        state.activePresetId = "";
         render();
       });
-      $("keep-compatible").addEventListener("click", () => {
+      $("select-all").addEventListener("click", () => {
         state.selected = new Set(
           visibleAssistants()
-            .filter((assistant) => settingCompatibility(assistant).ok === true)
-            .map((assistant) => assistant.id)
+            .filter((assistant) => !assistant.disabled && assistant.runnable !== false)
+            .map((assistant) => assistant.id),
         );
+        state.activePresetId = "";
         reconcileSelections();
         render();
+      });
+      $("clear-selection").addEventListener("click", () => {
+        state.selected = new Set();
+        state.activePresetId = "";
+        reconcileSelections();
+        render();
+      });
+      $("refresh").addEventListener("click", () => {
+        load({ preserveSelection: true });
+      });
+      $("preset-save").addEventListener("click", () => {
+        savePreset();
+      });
+      $("preset-name").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          savePreset();
+        }
       });
       $("apply").addEventListener("click", () => {
         apply();
       });
+      document.addEventListener("click", (event) => {
+        if (!state.modelMenuOpen) return;
+        if (event.target.closest?.(".combo-model")) return;
+        state.modelMenuOpen = false;
+        render();
+      });
       document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && state.modelMenuOpen) {
+          state.modelMenuOpen = false;
+          render();
+          return;
+        }
         if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
           event.preventDefault();
           if (!$("apply").disabled) $("apply").click();
@@ -1971,7 +2547,12 @@
         } catch (error) {
           state.error = serviceErrorText(error);
         }
+        await loadPresets();
         await load({ preserveSelection: false });
+        space.storage?.watch?.(() => {
+          if (state.applying) return;
+          loadPresets().then(() => render());
+        });
       }
 
       boot();
