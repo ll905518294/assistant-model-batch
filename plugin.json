@@ -1,7 +1,7 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.8.6",
-  "description": "Set a common default model and reasoning effort for selected Mira bots from a page inside Mira.",
+  "version": "0.9.0",
+  "description": "Batch or individually edit Mira bot default models and reasoning effort with before/after review, multi-select, and reusable rule presets. Local-only and never changes existing chats.",
   "author": {
     "name": "ll905518294",
     "url": "https://github.com/ll905518294"
@@ -13,7 +13,7 @@
       "apiVersion": 1,
       "displayName": "Bot Model Batch",
       "displayNameZh": "Bot 模型批量设置",
-      "descriptionZh": "在 Mira 内勾选全部或部分 Bot，统一设置默认模型和推理强度。",
+      "descriptionZh": "在 Mira 内批量或单独修改 Bot 的默认模型与推理强度，支持卡片上下对照、多选和规则预设。只影响之后的新会话，本地运行，不修改已有会话。",
       "icon": "pro.mira/icon.png",
       "category": "agents",
       "engines": ">=0.0.935",
