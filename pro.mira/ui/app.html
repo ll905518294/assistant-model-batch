@@ -727,8 +727,8 @@
 
     .bot-title {
       display: flex;
-      align-items: baseline;
-      gap: 5px;
+      align-items: center;
+      gap: 0;
       min-width: 0;
       overflow: hidden;
     }
@@ -736,34 +736,23 @@
     .bot-name {
       display: inline-block;
       overflow: hidden;
-      font-weight: 650;
-      font-size: 12.5px;
-      line-height: 1.3;
+      font-weight: 750;
+      font-size: 13.5px;
+      line-height: 1.35;
       text-overflow: ellipsis;
       white-space: nowrap;
       min-width: 0;
     }
 
-    .bot-id {
-      display: inline-block;
-      flex: none;
-      max-width: 52%;
-      overflow: hidden;
-      color: var(--muted-foreground);
-      font-size: 10.5px;
-      line-height: 1.3;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
     .bot-line {
       display: block;
-      margin-top: 1px;
+      margin-top: 2px;
       overflow: hidden;
-      color: var(--muted-foreground);
+      color: color-mix(in srgb, var(--foreground) 76%, var(--muted-foreground));
       font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
-      font-size: 10.5px;
-      line-height: 1.35;
+      font-size: 11.5px;
+      font-weight: 550;
+      line-height: 1.4;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -2435,7 +2424,29 @@
         showCheckboxes: false,
       };
 
+      let resultDismissTimer = null;
       const PRESET_STORAGE_KEY = "assistant-model-batch.presets.v1";
+
+      function clearResultDismiss() {
+        if (resultDismissTimer) {
+          clearTimeout(resultDismissTimer);
+          resultDismissTimer = null;
+        }
+      }
+
+      function scheduleResultDismiss(delay = 4500) {
+        clearResultDismiss();
+        resultDismissTimer = setTimeout(() => {
+          resultDismissTimer = null;
+          if (state.applying) {
+            scheduleResultDismiss(2000);
+            return;
+          }
+          if (!state.result) return;
+          state.result = null;
+          render();
+        }, delay);
+      }
 
       function unwrapServiceResult(result) {
         if (result == null) return {};
@@ -2872,6 +2883,7 @@
             applied: 0,
             unchanged: plan.unchanged.length,
           };
+          scheduleResultDismiss();
           render();
           return;
         }
@@ -3027,6 +3039,9 @@
       function assistantFace(assistant) {
         if (MIRA_FACE_IDS.has(assistant?.face)) {
           return MIRA_FACES.find((face) => face.id === assistant.face);
+        }
+        if (assistant?.id === "matrix") {
+          return MIRA_FACES.find((face) => face.id === "cloud") || MIRA_FACES[0];
         }
         return hashFace(assistant?.id || assistant?.uid || assistant?.name);
       }
@@ -3710,7 +3725,6 @@
           const title = document.createElement("div");
           title.className = "bot-title";
           addPart(title, "bot-name", assistant.name || assistant.id);
-          addPart(title, "bot-id mono", assistant.id);
 
           let statusText = "";
           let statusTone = "";
@@ -4141,6 +4155,7 @@
 
       async function applyUpdates(updates) {
         if (!updates.length || !state.snapshotId || state.applying) return;
+        clearResultDismiss();
         state.applying = true;
         state.error = "";
         state.result = null;
@@ -4160,6 +4175,7 @@
           }
           await load({ preserveSelection: true });
           state.result = data;
+          if (data?.ok) scheduleResultDismiss();
           render();
         } catch (error) {
           state.applying = false;

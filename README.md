@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.2</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.3</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。它只修改 Bot 的默认配置，**不改变已有会话**。
