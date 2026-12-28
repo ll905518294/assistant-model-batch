@@ -1120,6 +1120,29 @@
       }
     }
 
+    .search-toggle {
+      flex: none;
+      display: inline-grid;
+      width: 28px;
+      min-height: 28px;
+      padding: 0;
+      place-items: center;
+      border-radius: 8px;
+      color: var(--muted-foreground);
+    }
+
+    .search-toggle svg {
+      display: block;
+      width: 15px;
+      height: 15px;
+    }
+
+    .search-toggle.active {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 10%, var(--background));
+      color: var(--primary);
+    }
+
     .search-row input {
       width: 100%;
       min-width: 0;
@@ -1560,6 +1583,11 @@
         min-height: 42px;
       }
 
+      .search-toggle {
+        width: 38px;
+        min-height: 38px;
+      }
+
       .combo {
         min-height: 42px;
       }
@@ -1600,9 +1628,12 @@
           <strong>Bot</strong>
           <span id="bot-summary" class="muted">共 0 个</span>
         </div>
+        <button id="search-toggle" class="search-toggle" type="button" aria-label="搜索 Bot" title="搜索 Bot" aria-expanded="false" aria-controls="search-row">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12.4 12.4L17 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
       </div>
 
-      <div class="search-row">
+      <div id="search-row" class="search-row" hidden>
         <input id="bot-search" type="search" autocomplete="off" placeholder="搜索 Bot 名称或 id" aria-label="搜索 Bot" />
       </div>
 
@@ -1717,6 +1748,7 @@
         effort: "",
         agentFilter: "",
         search: "",
+        searchOpen: false,
         presets: [],
         activePresetId: "",
         presetManagerOpen: false,
@@ -2928,6 +2960,11 @@
         renderResult();
 
         $("bot-search").disabled = state.loading || state.applying;
+        $("search-row").hidden = !state.searchOpen;
+        const searchToggle = $("search-toggle");
+        searchToggle.classList.toggle("active", state.searchOpen);
+        searchToggle.setAttribute("aria-expanded", state.searchOpen ? "true" : "false");
+        searchToggle.disabled = state.loading || state.applying;
 
         const selected = selectedAssistants();
         $("bot-summary").textContent = `共 ${visibleAssistants().length} 个 · 已选 ${selected.length} 个`;
@@ -3009,6 +3046,8 @@
             state.selected = new Set();
             state.editingBotId = "";
             state.showCheckboxes = false;
+            state.searchOpen = false;
+            state.search = "";
           }
           reconcileSelections();
         } catch (error) {
@@ -3074,6 +3113,23 @@
       $("bot-search").addEventListener("input", (event) => {
         state.search = event.target.value || "";
         render();
+      });
+      $("bot-search").addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        state.search = "";
+        event.target.value = "";
+        state.searchOpen = false;
+        render();
+      });
+      $("search-toggle").addEventListener("click", () => {
+        if ($("search-toggle").disabled) return;
+        state.searchOpen = !state.searchOpen;
+        if (!state.searchOpen) {
+          state.search = "";
+          $("bot-search").value = "";
+        }
+        render();
+        if (state.searchOpen) $("bot-search").focus();
       });
       $("agent-trigger").addEventListener("click", () => {
         if ($("agent-trigger").disabled) return;
