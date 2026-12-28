@@ -760,6 +760,79 @@
       color: var(--foreground);
     }
 
+    .card-quick {
+      grid-column: 1 / -1;
+      display: grid;
+      gap: 5px;
+      margin-top: 1px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      cursor: default;
+    }
+
+    .card-quick-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .quick-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 4px;
+      min-width: 0;
+      min-height: 28px;
+      padding: 0 7px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--background);
+      font-size: 11px;
+      font-weight: 400;
+    }
+
+    .quick-trigger .combo-icon {
+      width: 14px;
+      height: 14px;
+    }
+
+    .quick-trigger-text {
+      max-width: 112px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .quick-apply {
+      min-height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      font-size: 11px;
+    }
+
+    .card-options {
+      display: grid;
+      gap: 2px;
+      max-height: 180px;
+      overflow: auto;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+    }
+
+    .card-options .model-option {
+      min-height: 30px;
+      padding: 4px 6px;
+      font-size: 11.5px;
+    }
+
+    .card-quick-note {
+      color: var(--bad);
+      font-size: 10.5px;
+    }
+
     .bot-flags {
       display: inline-flex;
       gap: 4px;
@@ -1112,7 +1185,7 @@
       font-size: 12px;
     }
 
-    .combo-model {
+    .combo-menu-host {
       position: relative;
       padding-left: 0;
     }
@@ -1154,7 +1227,7 @@
       line-height: 1;
     }
 
-    .model-menu {
+    .combo-menu {
       position: absolute;
       left: 0;
       right: 0;
@@ -1168,6 +1241,16 @@
       border-radius: 10px;
       background: var(--card);
       box-shadow: 0 10px 28px rgb(0 0 0 / 22%);
+    }
+
+    .combo-agent .combo-menu {
+      left: 0;
+      right: auto;
+    }
+
+    .combo-effort .combo-menu {
+      left: auto;
+      right: 0;
     }
 
     .model-option {
@@ -1212,7 +1295,7 @@
     .preset-row {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 6px;
       min-width: 0;
     }
@@ -1220,10 +1303,20 @@
     .preset-chips {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 6px;
       flex: 1;
       min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .preset-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .preset-chip {
+      flex: 0 0 auto;
     }
 
     .preset-empty {
@@ -1248,7 +1341,7 @@
     }
 
     .preset-chip-name {
-      max-width: 150px;
+      max-width: 110px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -1292,7 +1385,7 @@
     }
 
     .preset-save input {
-      width: 112px;
+      width: 96px;
       min-height: 28px;
       padding: 0 8px;
       border: 1px solid var(--border);
@@ -1326,12 +1419,19 @@
       }
 
       .combo-row {
-        grid-template-columns: minmax(78px, 0.9fr) minmax(0, 1.6fr) minmax(86px, 1fr);
+        grid-template-columns: minmax(92px, 1fr) minmax(0, 1.5fr) minmax(92px, 1fr);
       }
 
       .combo-agent .combo-label,
-      .combo-model .combo-label {
+      .combo-model .combo-label,
+      .combo-effort .combo-label {
         display: none;
+      }
+
+      .combo-button {
+        gap: 2px;
+        padding: 0 3px 0 5px;
+        font-size: 11px;
       }
 
       .combo-label {
@@ -1348,7 +1448,7 @@
         font-size: 11px;
       }
 
-      .model-menu {
+      .combo-menu {
         min-width: min(240px, 80vw);
       }
     }
@@ -1387,6 +1487,11 @@
       .preset-save input,
       .preset-save button {
         min-height: 36px;
+      }
+
+      .quick-trigger,
+      .quick-apply {
+        min-height: 38px;
       }
     }
   </style>
@@ -1435,28 +1540,33 @@
       </div>
 
       <div class="combo-row">
-        <label class="combo combo-agent">
-          <span id="agent-icon" class="combo-icon" aria-hidden="true"></span>
-          <span class="combo-label">Agent</span>
-          <select id="agent-filter" aria-label="按 Agent 筛选">
-          </select>
-        </label>
-        <div class="combo combo-model">
+        <div class="combo combo-agent combo-menu-host">
+          <button id="agent-trigger" class="combo-button" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="按 Agent 筛选">
+            <span id="agent-icon" class="combo-icon" aria-hidden="true"></span>
+            <span class="combo-label">Agent</span>
+            <span id="agent-value" class="combo-value">保持当前</span>
+            <span class="combo-caret" aria-hidden="true">▾</span>
+          </button>
+          <div id="agent-menu" class="combo-menu" role="listbox" aria-label="按 Agent 筛选" hidden></div>
+        </div>
+        <div class="combo combo-model combo-menu-host">
           <button id="model-trigger" class="combo-button" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="统一模型" disabled>
             <span id="model-icon" class="combo-icon" aria-hidden="true"></span>
             <span class="combo-label">模型</span>
             <span id="model-value" class="combo-value">先选择 Bot</span>
             <span class="combo-caret" aria-hidden="true">▾</span>
           </button>
-          <div id="model-menu" class="model-menu" role="listbox" aria-label="统一模型" hidden></div>
+          <div id="model-menu" class="combo-menu" role="listbox" aria-label="统一模型" hidden></div>
         </div>
-        <label class="combo combo-effort">
-          <span id="effort-icon" class="combo-icon" aria-hidden="true"></span>
-          <span class="combo-label">强度</span>
-          <select id="effort-select" aria-label="推理强度" disabled>
-            <option value="">保持当前</option>
-          </select>
-        </label>
+        <div class="combo combo-effort combo-menu-host">
+          <button id="effort-trigger" class="combo-button" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="推理强度" disabled>
+            <span id="effort-icon" class="combo-icon" aria-hidden="true"></span>
+            <span class="combo-label">强度</span>
+            <span id="effort-value" class="combo-value">保持当前</span>
+            <span class="combo-caret" aria-hidden="true">▾</span>
+          </button>
+          <div id="effort-menu" class="combo-menu" role="listbox" aria-label="推理强度" hidden></div>
+        </div>
       </div>
 
       <div id="helper-row" class="helper-row" hidden>
@@ -1497,7 +1607,10 @@
         search: "",
         presets: [],
         activePresetId: "",
-        modelMenuOpen: false,
+        openMenu: "",
+        editingBotId: "",
+        cardModel: "",
+        cardEffort: "",
       };
 
       const PRESET_STORAGE_KEY = "assistant-model-batch.presets.v1";
@@ -1646,9 +1759,10 @@
       function loadPreset(preset) {
         if (!preset || state.loading || state.applying) return;
         state.activePresetId = preset.id;
+        state.editingBotId = "";
         state.model = "";
         state.effort = "";
-        state.modelMenuOpen = false;
+        state.openMenu = "";
         state.result = null;
         state.error = "";
         state.selected = new Set(
@@ -1702,6 +1816,7 @@
           state.activePresetId = preset.id;
         }
         input.value = "";
+        state.openMenu = "";
         await persistPresets();
         render();
       }
@@ -1840,6 +1955,14 @@
         if (state.effort && !efforts.some((item) => item.id === state.effort)) {
           state.effort = "";
         }
+        if (
+          state.editingBotId
+          && state.selected.size === 1
+          && state.selected.has(state.editingBotId)
+        ) {
+          if (state.model) state.cardModel = state.model;
+          state.cardEffort = state.effort;
+        }
       }
 
       function settingCompatibility(assistant, model = state.model, effort = state.effort) {
@@ -1962,40 +2085,98 @@
         return iconBadge("#64748b", ICON_MODEL);
       }
 
+      function makeMenuOption({ label, iconHtml, selected = false, onPick }) {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = `model-option${selected ? " selected" : ""}`;
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", selected ? "true" : "false");
+        const icon = document.createElement("span");
+        icon.className = "combo-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.innerHTML = iconHtml;
+        const name = document.createElement("span");
+        name.className = "model-option-name";
+        name.textContent = label;
+        option.append(icon, name);
+        if (selected) {
+          const check = document.createElement("span");
+          check.className = "model-option-check";
+          check.textContent = "✓";
+          option.append(check);
+        }
+        option.addEventListener("click", onPick);
+        return option;
+      }
+
       function renderAgentFilter() {
-        const select = $("agent-filter");
+        const trigger = $("agent-trigger");
+        const menu = $("agent-menu");
         const agents = new Map();
         for (const assistant of state.assistants) {
           if (!assistant.agent) continue;
           const label = assistant.agentLabel || assistant.agent;
           agents.set(assistant.agent, label);
         }
-        select.replaceChildren();
-        const keep = document.createElement("option");
-        keep.value = "";
-        keep.textContent = "保持当前";
-        select.append(keep);
-        for (const [value, label] of agents.entries()) {
-          const option = document.createElement("option");
-          option.value = value;
-          option.textContent = label;
-          select.append(option);
-        }
         if (state.agentFilter && !agents.has(state.agentFilter)) {
           state.agentFilter = "";
         }
-        select.value = state.agentFilter;
-        select.disabled = state.loading || state.applying || state.assistants.length === 0;
-        $("agent-icon").innerHTML = agentIconSvg(
-          state.agentFilter,
-          select.selectedOptions[0]?.textContent || "",
+        const selectedLabel = state.agentFilter
+          ? agents.get(state.agentFilter) || state.agentFilter
+          : "保持当前";
+        $("agent-value").textContent = selectedLabel;
+        $("agent-icon").innerHTML = agentIconSvg(state.agentFilter, selectedLabel);
+        trigger.disabled = state.loading || state.applying || state.assistants.length === 0;
+        trigger.setAttribute(
+          "aria-expanded",
+          state.openMenu === "agent" && !trigger.disabled ? "true" : "false",
         );
+        menu.replaceChildren();
+        menu.append(makeMenuOption({
+          label: "保持当前",
+          iconHtml: agentIconSvg("", "保持当前"),
+          selected: state.agentFilter === "",
+          onPick: () => {
+            state.openMenu = "";
+            state.agentFilter = "";
+            state.activePresetId = "";
+            state.editingBotId = "";
+            reconcileSelections();
+            render();
+          },
+        }));
+        for (const [value, label] of agents.entries()) {
+          menu.append(makeMenuOption({
+            label,
+            iconHtml: agentIconSvg(value, label),
+            selected: state.agentFilter === value,
+            onPick: () => {
+              state.openMenu = "";
+              state.agentFilter = value;
+              state.selected = new Set(
+                state.assistants
+                  .filter(
+                    (assistant) => assistant.agent === value
+                      && !assistant.disabled
+                      && assistant.runnable !== false,
+                  )
+                  .map((assistant) => assistant.id),
+              );
+              state.activePresetId = "";
+              state.editingBotId = "";
+              reconcileSelections();
+              render();
+            },
+          }));
+        }
+        menu.hidden = state.openMenu !== "agent" || trigger.disabled;
       }
 
       function renderModelAndEffort() {
         const modelTrigger = $("model-trigger");
         const modelMenu = $("model-menu");
-        const effortSelect = $("effort-select");
+        const effortTrigger = $("effort-trigger");
+        const effortMenu = $("effort-menu");
         const models = modelChoices();
         const selectedCount = selectedAssistants().length;
         const preset = activePreset();
@@ -2005,16 +2186,17 @@
           ? iconBadge("#7c3aed", ICON_GROUP)
           : modelIconSvg(state.model, chosenModel?.provider || "");
         $("model-value").textContent = preset
-          ? `预设：${preset.name}`
+          ? "已载入预设"
           : !selectedCount
             ? "先选择 Bot"
             : !models.length
               ? "没有可用模型"
               : state.model || "选择模型";
+        modelTrigger.title = preset ? `当前预设：${preset.name}` : "选择模型";
         modelTrigger.disabled = state.loading || state.applying || !selectedCount || !models.length;
         modelTrigger.setAttribute(
           "aria-expanded",
-          state.modelMenuOpen && !modelTrigger.disabled ? "true" : "false",
+          state.openMenu === "model" && !modelTrigger.disabled ? "true" : "false",
         );
 
         modelMenu.replaceChildren();
@@ -2030,52 +2212,229 @@
           modelMenu.append(empty);
         } else {
           for (const item of models) {
-            const option = document.createElement("button");
-            option.type = "button";
-            option.className = `model-option${item.id === state.model && !preset ? " selected" : ""}`;
-            option.setAttribute("role", "option");
-            option.setAttribute("aria-selected", item.id === state.model && !preset ? "true" : "false");
-            const icon = document.createElement("span");
-            icon.className = "combo-icon";
-            icon.setAttribute("aria-hidden", "true");
-            icon.innerHTML = modelIconSvg(item.id, item.provider || "");
-            const name = document.createElement("span");
-            name.className = "model-option-name";
-            name.textContent = item.id;
-            option.append(icon, name);
-            if (item.id === state.model && !preset) {
-              const check = document.createElement("span");
-              check.className = "model-option-check";
-              check.textContent = "✓";
-              option.append(check);
-            }
-            option.addEventListener("click", () => {
-              state.model = item.id;
-              state.activePresetId = "";
-              state.modelMenuOpen = false;
-              reconcileSelections();
-              render();
-            });
-            modelMenu.append(option);
+            modelMenu.append(makeMenuOption({
+              label: item.id,
+              iconHtml: modelIconSvg(item.id, item.provider || ""),
+              selected: item.id === state.model && !preset,
+              onPick: () => {
+                state.model = item.id;
+                state.activePresetId = "";
+                state.openMenu = "";
+                reconcileSelections();
+                render();
+              },
+            }));
           }
         }
-        modelMenu.hidden = !state.modelMenuOpen || modelTrigger.disabled;
+        modelMenu.hidden = state.openMenu !== "model" || modelTrigger.disabled;
 
         const efforts = effortChoices();
-        effortSelect.replaceChildren();
-        const keep = document.createElement("option");
-        keep.value = "";
-        keep.textContent = "保持当前";
-        effortSelect.append(keep);
-        for (const item of efforts) {
-          const option = document.createElement("option");
-          option.value = item.id;
-            option.textContent = item.label;
-          effortSelect.append(option);
-        }
-        effortSelect.value = state.effort;
-        effortSelect.disabled = state.loading || state.applying || !selectedCount || !state.model;
         $("effort-icon").innerHTML = iconBadge("#b45309", ICON_EFFORT);
+        $("effort-value").textContent = state.effort
+          ? efforts.find((item) => item.id === state.effort)?.label || state.effort
+          : "保持当前";
+        effortTrigger.disabled = state.loading || state.applying || !selectedCount || !state.model;
+        effortTrigger.setAttribute(
+          "aria-expanded",
+          state.openMenu === "effort" && !effortTrigger.disabled ? "true" : "false",
+        );
+        effortMenu.replaceChildren();
+        effortMenu.append(makeMenuOption({
+          label: "保持当前",
+          iconHtml: iconBadge("#64748b", ICON_EFFORT),
+          selected: !state.effort,
+          onPick: () => {
+            state.openMenu = "";
+            state.effort = "";
+            state.activePresetId = "";
+            reconcileSelections();
+            render();
+          },
+        }));
+        for (const item of efforts) {
+          effortMenu.append(makeMenuOption({
+            label: item.label,
+            iconHtml: iconBadge("#b45309", ICON_EFFORT),
+            selected: state.effort === item.id,
+            onPick: () => {
+              state.openMenu = "";
+              state.effort = item.id;
+              state.activePresetId = "";
+              reconcileSelections();
+              render();
+            },
+          }));
+        }
+        effortMenu.hidden = state.openMenu !== "effort" || effortTrigger.disabled;
+      }
+
+      function openSingleCard(assistant) {
+        if (state.loading || state.applying) return;
+        state.selected = new Set([assistant.id]);
+        state.editingBotId = assistant.id;
+        state.cardModel = assistant.model || "";
+        state.cardEffort = assistant.effort || "";
+        state.model = assistant.model || "";
+        state.effort = assistant.effort || "";
+        state.activePresetId = "";
+        state.openMenu = "";
+        reconcileSelections();
+        render();
+      }
+
+      function renderCardQuick(assistant) {
+        const quick = document.createElement("div");
+        quick.className = "card-quick";
+        quick.addEventListener("click", (event) => event.stopPropagation());
+
+        const options = optionsFor(assistant.agent);
+        const models = options.models || [];
+        const efforts = allowedEfforts(options, state.cardModel);
+        const chosenModel = models.find((item) => item.id === state.cardModel);
+        const effortLabel = state.cardEffort
+          ? efforts.find((item) => item.id === state.cardEffort)?.label || state.cardEffort
+          : "保持当前";
+        const compat = state.cardModel
+          ? settingCompatibility(assistant, state.cardModel, state.cardEffort)
+          : { ok: null, reason: "" };
+
+        const row = document.createElement("div");
+        row.className = "card-quick-row";
+
+        const addIcon = (parent, svg) => {
+          const icon = document.createElement("span");
+          icon.className = "combo-icon";
+          icon.setAttribute("aria-hidden", "true");
+          icon.innerHTML = svg;
+          parent.append(icon);
+        };
+
+        const modelButton = document.createElement("button");
+        modelButton.type = "button";
+        modelButton.className = "quick-trigger";
+        modelButton.title = "单独设置模型";
+        addIcon(modelButton, modelIconSvg(state.cardModel, chosenModel?.provider || ""));
+        const modelText = document.createElement("span");
+        modelText.className = "quick-trigger-text";
+        modelText.textContent = state.cardModel || "选择模型";
+        modelButton.append(modelText);
+        const modelCaret = document.createElement("span");
+        modelCaret.className = "combo-caret";
+        modelCaret.textContent = "▾";
+        modelButton.append(modelCaret);
+        modelButton.disabled = state.loading || state.applying || !models.length;
+        modelButton.addEventListener("click", () => {
+          const key = `card-model:${assistant.id}`;
+          state.openMenu = state.openMenu === key ? "" : key;
+          render();
+        });
+
+        const effortButton = document.createElement("button");
+        effortButton.type = "button";
+        effortButton.className = "quick-trigger";
+        effortButton.title = "单独设置推理强度";
+        addIcon(effortButton, iconBadge("#b45309", ICON_EFFORT));
+        const effortText = document.createElement("span");
+        effortText.className = "quick-trigger-text";
+        effortText.textContent = effortLabel;
+        effortButton.append(effortText);
+        const effortCaret = document.createElement("span");
+        effortCaret.className = "combo-caret";
+        effortCaret.textContent = "▾";
+        effortButton.append(effortCaret);
+        effortButton.disabled = state.loading || state.applying || !state.cardModel;
+        effortButton.addEventListener("click", () => {
+          const key = `card-effort:${assistant.id}`;
+          state.openMenu = state.openMenu === key ? "" : key;
+          render();
+        });
+
+        const applyButton = document.createElement("button");
+        applyButton.type = "button";
+        applyButton.className = "quick-apply primary";
+        applyButton.textContent = state.applying ? "保存中..." : "应用";
+        applyButton.title = compat.ok === false ? compat.reason : "保存这个 Bot";
+        applyButton.disabled = state.loading
+          || state.applying
+          || !state.cardModel
+          || compat.ok !== true;
+        applyButton.addEventListener("click", () => {
+          if (applyButton.disabled) return;
+          state.error = "";
+          state.result = null;
+          applyUpdates([{
+            id: assistant.id,
+            model: state.cardModel,
+            ...(state.cardEffort ? { effort: state.cardEffort } : {}),
+          }]);
+        });
+
+        row.append(modelButton, effortButton, applyButton);
+        quick.append(row);
+        if (compat.ok === false) {
+          const note = document.createElement("div");
+          note.className = "card-quick-note";
+          note.textContent = compat.reason;
+          quick.append(note);
+        }
+
+        if (state.openMenu === `card-model:${assistant.id}`) {
+          const box = document.createElement("div");
+          box.className = "card-options";
+          box.setAttribute("role", "listbox");
+          for (const item of models) {
+            box.append(makeMenuOption({
+              label: item.id,
+              iconHtml: modelIconSvg(item.id, item.provider || ""),
+              selected: item.id === state.cardModel,
+              onPick: () => {
+                state.cardModel = item.id;
+                state.model = item.id;
+                const nextEfforts = allowedEfforts(options, item.id);
+                if (
+                  state.cardEffort
+                  && !nextEfforts.some((effort) => effort.id === state.cardEffort)
+                ) {
+                  state.cardEffort = "";
+                }
+                state.effort = state.cardEffort;
+                state.openMenu = "";
+                render();
+              },
+            }));
+          }
+          quick.append(box);
+        } else if (state.openMenu === `card-effort:${assistant.id}`) {
+          const box = document.createElement("div");
+          box.className = "card-options";
+          box.setAttribute("role", "listbox");
+          box.append(makeMenuOption({
+            label: "保持当前",
+            iconHtml: iconBadge("#64748b", ICON_EFFORT),
+            selected: !state.cardEffort,
+            onPick: () => {
+              state.cardEffort = "";
+              state.effort = "";
+              state.openMenu = "";
+              render();
+            },
+          }));
+          for (const item of efforts) {
+            box.append(makeMenuOption({
+              label: item.label,
+              iconHtml: iconBadge("#b45309", ICON_EFFORT),
+              selected: state.cardEffort === item.id,
+              onPick: () => {
+                state.cardEffort = item.id;
+                state.effort = item.id;
+                state.openMenu = "";
+                render();
+              },
+            }));
+          }
+          quick.append(box);
+        }
+        return quick;
       }
 
       function renderRows() {
@@ -2107,9 +2466,23 @@
             ? settingCompatibility(assistant, target.model, target.effort || "")
             : compatibility(assistant);
           const selected = state.selected.has(assistant.id);
-          const card = document.createElement("label");
-          card.className = `bot-card${selected ? " selected" : ""}${compatibilityInfo.ok === false ? " incompatible" : ""}`;
+          const editing = state.editingBotId === assistant.id;
+          const card = document.createElement("div");
+          card.className = `bot-card${selected ? " selected" : ""}${editing ? " editing" : ""}${compatibilityInfo.ok === false ? " incompatible" : ""}`;
           card.setAttribute("role", "listitem");
+          card.tabIndex = 0;
+          card.addEventListener("click", (event) => {
+            if (event.target.closest?.(".card-quick")) return;
+            if (event.target.matches?.('input[type="checkbox"]')) return;
+            openSingleCard(assistant);
+          });
+          card.addEventListener("keydown", (event) => {
+            if (event.target.closest?.(".card-quick")) return;
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              openSingleCard(assistant);
+            }
+          });
 
           const checkbox = document.createElement("input");
           checkbox.type = "checkbox";
@@ -2120,6 +2493,8 @@
             if (checkbox.checked) state.selected.add(assistant.id);
             else state.selected.delete(assistant.id);
             state.activePresetId = "";
+            state.editingBotId = "";
+            state.openMenu = "";
             reconcileSelections();
             render();
           });
@@ -2176,6 +2551,7 @@
           }
 
           card.append(checkbox, avatar, content);
+          if (editing) card.append(renderCardQuick(assistant));
           card.title = `${assistant.name || assistant.id} (${assistant.id}) · ${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${assistant.effort || "默认"}`;
           list.append(card);
         }
@@ -2211,7 +2587,7 @@
         if (!state.presets.length) {
           const empty = document.createElement("span");
           empty.className = "preset-empty";
-          empty.textContent = "还没有预设：调好一组模型后点「保存当前」";
+          empty.textContent = "暂无预设";
           box.append(empty);
         }
         for (const preset of state.presets) {
@@ -2398,14 +2774,8 @@
             : {};
           if (!preserveSelection) {
             state.agentFilter = "";
-            state.selected = new Set(
-              state.assistants
-                .filter(
-                  (assistant) => !assistant.disabled
-                    && assistant.runnable !== false,
-                )
-                .map((assistant) => assistant.id)
-            );
+            state.selected = new Set();
+            state.editingBotId = "";
           }
           reconcileSelections();
         } catch (error) {
@@ -2458,35 +2828,23 @@
         applyUpdates(updates);
       }
 
-      $("agent-filter").addEventListener("change", (event) => {
-        state.agentFilter = event.target.value;
-        if (state.agentFilter) {
-          state.selected = new Set(
-            state.assistants
-              .filter(
-                (assistant) => assistant.agent === state.agentFilter
-                  && !assistant.disabled
-                  && assistant.runnable !== false,
-              )
-              .map((assistant) => assistant.id),
-          );
-        }
-        state.activePresetId = "";
-        reconcileSelections();
-        render();
-      });
       $("bot-search").addEventListener("input", (event) => {
         state.search = event.target.value || "";
         render();
       });
-      $("model-trigger").addEventListener("click", () => {
-        if ($("model-trigger").disabled) return;
-        state.modelMenuOpen = !state.modelMenuOpen;
+      $("agent-trigger").addEventListener("click", () => {
+        if ($("agent-trigger").disabled) return;
+        state.openMenu = state.openMenu === "agent" ? "" : "agent";
         render();
       });
-      $("effort-select").addEventListener("change", (event) => {
-        state.effort = event.target.value;
-        state.activePresetId = "";
+      $("model-trigger").addEventListener("click", () => {
+        if ($("model-trigger").disabled) return;
+        state.openMenu = state.openMenu === "model" ? "" : "model";
+        render();
+      });
+      $("effort-trigger").addEventListener("click", () => {
+        if ($("effort-trigger").disabled) return;
+        state.openMenu = state.openMenu === "effort" ? "" : "effort";
         render();
       });
       $("select-all").addEventListener("click", () => {
@@ -2496,12 +2854,16 @@
             .map((assistant) => assistant.id),
         );
         state.activePresetId = "";
+        state.editingBotId = "";
+        state.openMenu = "";
         reconcileSelections();
         render();
       });
       $("clear-selection").addEventListener("click", () => {
         state.selected = new Set();
         state.activePresetId = "";
+        state.editingBotId = "";
+        state.openMenu = "";
         reconcileSelections();
         render();
       });
@@ -2521,14 +2883,14 @@
         apply();
       });
       document.addEventListener("click", (event) => {
-        if (!state.modelMenuOpen) return;
-        if (event.target.closest?.(".combo-model")) return;
-        state.modelMenuOpen = false;
+        if (!state.openMenu) return;
+        if (event.target.closest?.(".combo-menu-host")) return;
+        state.openMenu = "";
         render();
       });
       document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && state.modelMenuOpen) {
-          state.modelMenuOpen = false;
+        if (event.key === "Escape" && state.openMenu) {
+          state.openMenu = "";
           render();
           return;
         }
