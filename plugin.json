@@ -1,6 +1,6 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "description": "Set a common default model and reasoning effort for selected Mira bots from a page inside Mira.",
   "author": {
     "name": "ll905518294",

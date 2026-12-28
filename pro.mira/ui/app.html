@@ -768,24 +768,70 @@
       white-space: nowrap;
     }
 
-    .bot-next {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px 6px;
+    .bot-compare {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
       margin-top: 5px;
       padding-top: 5px;
       border-top: 1px dashed var(--border);
-      font-size: 12px;
     }
 
-    .bot-next .label {
-      color: var(--primary);
+    .compare-field {
+      min-width: 0;
+      display: grid;
+      gap: 1px;
+      padding: 3px 4px;
+      border-radius: 6px;
+    }
+
+    .compare-field.changed {
+      background: color-mix(in srgb, var(--primary) 7%, transparent);
+    }
+
+    .compare-label {
+      color: var(--muted-foreground);
+      font-size: 9px;
       font-weight: 600;
+      letter-spacing: .02em;
+      line-height: 1.3;
     }
 
-    .bot-next .mono {
-      color: var(--foreground);
+    .compare-old,
+    .compare-new {
+      min-width: 0;
+      overflow: hidden;
+      font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+      font-size: 10px;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .compare-old {
+      color: var(--muted-foreground);
+    }
+
+    .compare-new {
+      color: var(--muted-foreground);
+      font-weight: 500;
+    }
+
+    .compare-field.changed .compare-label {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .compare-field.changed .compare-old {
+      opacity: .65;
+    }
+
+    .compare-field.changed .compare-new {
+      padding: 0 2px;
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      color: var(--primary);
+      font-weight: 700;
     }
 
     .card-quick {
@@ -1552,59 +1598,48 @@
       gap: 4px;
     }
 
-    .preview-bar {
-      min-width: 0;
-    }
-
-    .preview-toggle {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      width: 100%;
-      min-height: 30px;
-      padding: 0 9px;
+    .preset-rule-list {
+      flex: 1 1 100%;
+      display: grid;
+      gap: 3px;
+      padding: 6px 7px;
       border-radius: 8px;
-      background: color-mix(in srgb, var(--primary) 6%, var(--background));
-      font-size: 11.5px;
-      font-weight: 500;
-      text-align: left;
+      background: color-mix(in srgb, var(--muted) 45%, var(--background));
     }
 
-    .preview-list {
+    .preset-rule-row {
       display: grid;
-      gap: 6px;
-      max-height: 190px;
-      overflow: auto;
-      padding: 8px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: baseline;
+      gap: 5px;
+      font-size: 10.5px;
+      line-height: 1.35;
+    }
+
+    .preset-rule-tag {
+      padding: 0 5px;
+      border-radius: 999px;
       background: var(--background);
-    }
-
-    .preview-item {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: start;
-      gap: 5px 8px;
-      font-size: 11.5px;
-    }
-
-    .preview-item-name {
-      overflow: hidden;
-      font-weight: 600;
-      text-overflow: ellipsis;
+      color: var(--muted-foreground);
+      font-size: 9.5px;
+      font-weight: 650;
+      line-height: 1.5;
       white-space: nowrap;
     }
 
-    .preview-item-change {
-      grid-column: 1 / -1;
-      color: var(--muted-foreground);
-      overflow-wrap: anywhere;
+    .preset-rule-row.default .preset-rule-tag {
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
+      color: var(--primary);
     }
 
-    .preview-item.unchanged {
-      opacity: .65;
+    .preset-rule-row.override .preset-rule-tag {
+      background: color-mix(in srgb, var(--warn) 10%, transparent);
+      color: var(--warn);
+    }
+
+    .preset-rule-text {
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
 
     @media (max-width: 430px) {
@@ -1743,12 +1778,12 @@
     <section class="card action-pane" aria-label="设置与保存">
       <div class="preset-row" aria-label="预设组合">
         <div id="preset-chips" class="preset-chips"></div>
-        <button id="preset-manage-toggle" class="preset-manage-btn" type="button" aria-expanded="false" aria-controls="preset-manager">管理预设</button>
+        <button id="preset-manage-toggle" class="preset-manage-btn" type="button" aria-expanded="false" aria-controls="preset-manager">规则预设</button>
       </div>
 
       <div id="preset-manager" class="preset-manager" hidden>
         <div class="preset-manager-head">
-          <strong>管理预设</strong>
+          <strong>规则预设</strong>
           <button id="preset-manager-close" class="preset-remove" type="button" aria-label="关闭预设管理">×</button>
         </div>
         <div class="preset-manager-section">
@@ -1760,18 +1795,10 @@
         </div>
         <div class="preset-manager-section">
           <span>已有预设</span>
-          <div class="preset-manager-summary">默认规则按 Bot 当前所属的 Agent 自动套用；特殊 Bot 使用单 Bot 覆盖。</div>
+          <div class="preset-manager-summary">每个预设由「默认规则 + 单 Bot 覆盖」组成；调整卡片或底部设置后，点「保存当前」即可生成。</div>
           <div id="preset-manager-list" class="preset-manager-list"></div>
         </div>
       </div>
-
-      <div id="preview-bar" class="preview-bar" hidden>
-        <button id="preview-toggle" class="preview-toggle" type="button" aria-expanded="false">
-          <span id="preview-summary"></span>
-          <span class="combo-caret" aria-hidden="true">▾</span>
-        </button>
-      </div>
-      <div id="preview-list" class="preview-list" hidden></div>
 
       <div class="combo-row">
         <div class="combo combo-agent combo-menu-host">
@@ -1848,7 +1875,6 @@
         editingBotId: "",
         drafts: {},
         lastSelectedId: "",
-        previewOpen: false,
         showCheckboxes: false,
       };
 
@@ -2039,20 +2065,41 @@
         );
       }
 
+      function effectiveAssistantConfig(assistant) {
+        const target = pendingTarget(assistant);
+        if (target?.model) {
+          return {
+            agent: target.agent || assistant.agent || "",
+            model: target.model,
+            effort: target.effort || assistant.effort || "",
+          };
+        }
+        return {
+          agent: assistant.agent || "",
+          model: assistant.model || "",
+          effort: assistant.effort || "",
+        };
+      }
+
       function capturePresetConfig() {
         const groups = new Map();
-        for (const assistant of state.assistants) {
-          if (!assistant.model || !assistant.agent) continue;
-          if (!groups.has(assistant.agent)) groups.set(assistant.agent, new Map());
-          const counts = groups.get(assistant.agent);
-          const key = `${assistant.model}\u0000${assistant.effort || ""}`;
-          const entry = counts.get(key) || {
-            model: assistant.model,
-            effort: assistant.effort || "",
+        const entries = state.assistants.map((assistant) => ({
+          assistant,
+          config: effectiveAssistantConfig(assistant),
+        }));
+        for (const entry of entries) {
+          const { config } = entry;
+          if (!config.model || !config.agent) continue;
+          if (!groups.has(config.agent)) groups.set(config.agent, new Map());
+          const counts = groups.get(config.agent);
+          const key = `${config.model}\u0000${config.effort || ""}`;
+          const bucket = counts.get(key) || {
+            model: config.model,
+            effort: config.effort || "",
             count: 0,
           };
-          entry.count += 1;
-          counts.set(key, entry);
+          bucket.count += 1;
+          counts.set(key, bucket);
         }
         const defaults = {};
         for (const [agent, counts] of groups.entries()) {
@@ -2068,19 +2115,23 @@
           }
         }
         const overrides = {};
-        for (const assistant of state.assistants) {
-          if (!assistant.model) continue;
-          const fallback = defaults[assistant.agent];
+        for (const entry of entries) {
+          const { assistant, config } = entry;
+          if (!config.model) continue;
+          const fallback = defaults[config.agent];
+          const agentChanged = config.agent !== assistant.agent;
           if (
-            fallback
-            && fallback.model === assistant.model
-            && (fallback.effort || "") === (assistant.effort || "")
+            !agentChanged
+            && fallback
+            && fallback.model === config.model
+            && (fallback.effort || "") === (config.effort || "")
           ) {
             continue;
           }
           overrides[assistant.id] = {
-            model: assistant.model,
-            ...(assistant.effort ? { effort: assistant.effort } : {}),
+            ...(agentChanged ? { agent: config.agent } : {}),
+            model: config.model,
+            ...(config.effort ? { effort: config.effort } : {}),
           };
         }
         return { defaults, overrides };
@@ -2091,15 +2142,17 @@
       }
 
       function autoPresetName() {
-        const withModel = state.assistants.filter((assistant) => assistant.model);
-        const distinct = [...new Set(withModel.map((assistant) => assistant.model))];
+        const withModel = state.assistants
+          .map((assistant) => ({ assistant, config: effectiveAssistantConfig(assistant) }))
+          .filter((item) => item.config.model);
+        const distinct = [...new Set(withModel.map((item) => item.config.model))];
         if (!distinct.length) return "";
         if (distinct.length === 1) return `统一 ${shortModel(distinct[0])}`.slice(0, 24);
-        const main = withModel.find((assistant) => assistant.id === "matrix") || withModel[0];
-        const others = withModel.filter((assistant) => assistant !== main);
-        const otherModels = [...new Set(others.map((assistant) => assistant.model))];
+        const main = withModel.find((item) => item.assistant.id === "matrix") || withModel[0];
+        const others = withModel.filter((item) => item !== main);
+        const otherModels = [...new Set(others.map((item) => item.config.model))];
         if (main && otherModels.length === 1) {
-          return `主 ${shortModel(main.model)} · 其余 ${shortModel(otherModels[0])}`.slice(0, 24);
+          return `主 ${shortModel(main.config.model)} · 其余 ${shortModel(otherModels[0])}`.slice(0, 24);
         }
         return `${distinct.length} 种模型组合`.slice(0, 24);
       }
@@ -2142,7 +2195,6 @@
         state.effort = "";
         state.openMenu = "";
         state.presetManagerOpen = false;
-        state.previewOpen = false;
         state.drafts = {};
         state.result = null;
         state.error = "";
@@ -2634,7 +2686,6 @@
               state.effort = "";
               state.activePresetId = "";
               state.openMenu = "";
-              state.previewOpen = false;
               reconcileSelections();
               render();
             },
@@ -2649,7 +2700,6 @@
                 state.model = item.id;
                 state.activePresetId = "";
                 state.openMenu = "";
-                state.previewOpen = false;
                 reconcileSelections();
                 render();
               },
@@ -2678,7 +2728,6 @@
             state.openMenu = "";
             state.effort = "";
             state.activePresetId = "";
-            state.previewOpen = false;
             reconcileSelections();
             render();
           },
@@ -2693,7 +2742,6 @@
               state.openMenu = "";
               state.effort = item.id;
               state.activePresetId = "";
-              state.previewOpen = false;
               reconcileSelections();
               render();
             },
@@ -2745,11 +2793,28 @@
         state.editingBotId = assistant.id;
         state.lastSelectedId = assistant.id;
         state.openMenu = "";
-        state.previewOpen = false;
         state.result = null;
         state.error = "";
         renderError();
         render();
+      }
+
+      function makeCompareField(label, oldValue, newValue, changed) {
+        const field = document.createElement("div");
+        field.className = `compare-field${changed ? " changed" : ""}`;
+        const fieldLabel = document.createElement("span");
+        fieldLabel.className = "compare-label";
+        fieldLabel.textContent = label;
+        const oldLine = document.createElement("span");
+        oldLine.className = "compare-old";
+        oldLine.textContent = oldValue;
+        oldLine.title = oldValue;
+        const newLine = document.createElement("span");
+        newLine.className = "compare-new";
+        newLine.textContent = newValue;
+        newLine.title = newValue;
+        field.append(fieldLabel, oldLine, newLine);
+        return field;
       }
 
       function renderCardQuick(assistant) {
@@ -3024,7 +3089,6 @@
                 state.editingBotId = "";
                 state.activePresetId = "";
                 state.openMenu = "";
-                state.previewOpen = false;
                 reconcileSelections();
                 render();
                 return;
@@ -3042,7 +3106,6 @@
               state.editingBotId = "";
               state.activePresetId = "";
               state.openMenu = "";
-              state.previewOpen = false;
               reconcileSelections();
               render();
               return;
@@ -3076,7 +3139,6 @@
               state.activePresetId = "";
               state.editingBotId = "";
               state.openMenu = "";
-              state.previewOpen = false;
               reconcileSelections();
               render();
             });
@@ -3125,24 +3187,37 @@
           const shortEffort = { medium: "med", minimal: "min", persistent: "persist" }[effortText] || effortText;
           line.textContent = `${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${shortEffort}`;
 
-          content.append(head, line);
           if (hasTarget && changed) {
-            const next = document.createElement("div");
-            next.className = "bot-next";
-            const label = document.createElement("span");
-            label.className = "label";
-            label.textContent = "保存后";
-            const value = document.createElement("span");
-            value.className = "mono";
-            const targetAgentLabel = availableAgents()
-              .find((agent) => agent.id === (target.agent || assistant.agent))?.label
-              || target.agent
-              || assistant.agent;
-            const parts = [targetAgentLabel, target.model];
-            if (target.effort) parts.push(target.effort);
-            value.textContent = parts.filter(Boolean).join(" · ");
-            next.append(label, value);
-            content.append(next);
+            const targetAgent = target.agent || assistant.agent;
+            const oldAgent = assistant.agentLabel || assistant.agent || "未知";
+            const oldModel = assistant.model || "默认";
+            const oldEffort = assistant.effort || "默认";
+            const targetEffort = target.effort || assistant.effort || "默认";
+            const compare = document.createElement("div");
+            compare.className = "bot-compare";
+            compare.append(
+              makeCompareField(
+                "Agent",
+                oldAgent,
+                agentDisplayName(targetAgent),
+                targetAgent !== assistant.agent,
+              ),
+              makeCompareField(
+                "模型",
+                oldModel,
+                target.model,
+                target.model !== assistant.model,
+              ),
+              makeCompareField(
+                "强度",
+                oldEffort,
+                targetEffort,
+                Boolean(target.effort) && target.effort !== assistant.effort,
+              ),
+            );
+            content.append(head, compare);
+          } else {
+            content.append(head, line);
           }
 
           if (checkbox) card.append(checkbox);
@@ -3197,6 +3272,38 @@
         return parts.join(" · ") || "空白预设";
       }
 
+      function presetRuleEntries(preset) {
+        const rows = [];
+        for (const [agent, target] of Object.entries(preset.defaults || {})) {
+          if (!target?.model) continue;
+          rows.push({
+            tag: "默认",
+            tone: "default",
+            text: `${agentDisplayName(agent)} → ${target.model}${target.effort ? ` · ${target.effort}` : " · 强度保持当前"}`,
+          });
+        }
+        for (const [id, target] of Object.entries(preset.overrides || {})) {
+          if (!target?.model) continue;
+          const name = state.assistants.find((assistant) => assistant.id === id)?.name || id;
+          const agentPart = target.agent ? `${agentDisplayName(target.agent)} / ` : "";
+          rows.push({
+            tag: "覆盖",
+            tone: "override",
+            text: `${name} → ${agentPart}${target.model}${target.effort ? ` · ${target.effort}` : ""}`,
+          });
+        }
+        for (const [id, target] of presetEntries(preset)) {
+          if (!target?.model) continue;
+          const name = state.assistants.find((assistant) => assistant.id === id)?.name || id;
+          rows.push({
+            tag: "逐 Bot",
+            tone: "",
+            text: `${name} → ${target.model}${target.effort ? ` · ${target.effort}` : ""}`,
+          });
+        }
+        return rows;
+      }
+
       function renderPresets() {
         const box = $("preset-chips");
         box.replaceChildren();
@@ -3237,7 +3344,7 @@
         if (!state.presets.length) {
           const empty = document.createElement("span");
           empty.className = "preset-manager-empty";
-          empty.textContent = "还没有预设，可以先调好模型/强度后保存当前组合。";
+          empty.textContent = "还没有预设。调整卡片或底部设置后，点「保存当前」即可生成默认规则和单 Bot 覆盖。";
           managerList.append(empty);
         }
         for (const preset of state.presets) {
@@ -3263,12 +3370,34 @@
           const summary = document.createElement("span");
           summary.className = "preset-manager-summary";
           summary.textContent = presetStats(preset);
+          const rules = document.createElement("div");
+          rules.className = "preset-rule-list";
+          const ruleEntries = presetRuleEntries(preset);
+          if (!ruleEntries.length) {
+            const emptyRule = document.createElement("span");
+            emptyRule.className = "preset-manager-empty";
+            emptyRule.textContent = "这个预设暂时没有规则。";
+            rules.append(emptyRule);
+          } else {
+            for (const rule of ruleEntries) {
+              const row = document.createElement("div");
+              row.className = `preset-rule-row${rule.tone ? ` ${rule.tone}` : ""}`;
+              const tag = document.createElement("span");
+              tag.className = "preset-rule-tag";
+              tag.textContent = rule.tag;
+              const text = document.createElement("span");
+              text.className = "preset-rule-text";
+              text.textContent = rule.text;
+              row.append(tag, text);
+              rules.append(row);
+            }
+          }
           const actions = document.createElement("div");
           actions.className = "preset-manager-actions";
           const update = document.createElement("button");
           update.type = "button";
           update.textContent = "更新为当前";
-          update.title = "用当前 Bot 配置重新生成默认规则和单 Bot 覆盖";
+          update.title = "用当前卡片草稿和底部设置重新生成默认规则与单 Bot 覆盖";
           update.disabled = state.loading || state.applying;
           update.addEventListener("click", () => updatePresetFromCurrent(preset.id));
           const remove = document.createElement("button");
@@ -3277,7 +3406,7 @@
           remove.disabled = state.loading || state.applying;
           remove.addEventListener("click", () => deletePreset(preset.id));
           actions.append(rename, update, remove);
-          item.append(input, summary, actions);
+          item.append(input, summary, rules, actions);
           managerList.append(item);
         }
         $("preset-name").disabled = state.loading || state.applying || !state.assistants.length;
@@ -3350,68 +3479,6 @@
         return availableAgents().find((agent) => agent.id === value)?.label || value || "未知";
       }
 
-      function previewChangeText(item) {
-        const assistant = item.assistant;
-        const target = item.target;
-        if (item.unchanged) return "当前配置不变";
-        const parts = [];
-        const targetAgent = target.agent || assistant.agent;
-        if (targetAgent !== assistant.agent) {
-          parts.push(`Agent ${agentDisplayName(assistant.agent)} → ${agentDisplayName(targetAgent)}`);
-        }
-        if (target.model !== assistant.model) {
-          parts.push(`模型 ${assistant.model || "默认"} → ${target.model}`);
-        }
-        if (target.effort && target.effort !== assistant.effort) {
-          parts.push(`强度 ${assistant.effort || "默认"} → ${target.effort}`);
-        }
-        return parts.length ? parts.join(" · ") : "当前配置不变";
-      }
-
-      function renderPreview(plan) {
-        const bar = $("preview-bar");
-        const list = $("preview-list");
-        const toggle = $("preview-toggle");
-        if (!plan.items.length) {
-          bar.hidden = true;
-          list.hidden = true;
-          toggle.setAttribute("aria-expanded", "false");
-          return;
-        }
-        bar.hidden = false;
-        const parts = [`将修改 ${plan.changes.length} 个`];
-        if (plan.unchanged.length) parts.push(`无变化 ${plan.unchanged.length} 个`);
-        if (plan.problems.length) parts.push(`不兼容 ${plan.problems.length} 个`);
-        $("preview-summary").textContent = parts.join(" · ");
-        toggle.setAttribute("aria-expanded", state.previewOpen ? "true" : "false");
-        list.hidden = !state.previewOpen;
-        list.replaceChildren();
-        if (!state.previewOpen) return;
-
-        const ordered = [...plan.problems, ...plan.changes, ...plan.unchanged];
-        for (const item of ordered) {
-          const row = document.createElement("div");
-          row.className = `preview-item${item.unchanged ? " unchanged" : ""}`;
-          const name = document.createElement("span");
-          name.className = "preview-item-name";
-          name.textContent = item.assistant.name || item.assistant.id;
-          name.title = `${item.assistant.name || item.assistant.id} (${item.assistant.id})`;
-          let badge;
-          if (item.compatibilityInfo.ok === false) {
-            badge = makeBadge(item.compatibilityInfo.reason, "bad");
-          } else if (item.unchanged) {
-            badge = makeBadge("无变化", "");
-          } else {
-            badge = makeBadge("将修改", "primary");
-          }
-          const change = document.createElement("span");
-          change.className = "preview-item-change";
-          change.textContent = previewChangeText(item);
-          row.append(name, badge, change);
-          list.append(row);
-        }
-      }
-
       function render() {
         renderAgentFilter();
         renderModelAndEffort();
@@ -3431,7 +3498,6 @@
         const models = modelChoices();
         const preset = activePreset();
         const plan = buildPendingPlan();
-        renderPreview(plan);
         const canApply = canSave()
           && plan.changes.length > 0
           && plan.problems.length === 0;
@@ -3505,7 +3571,6 @@
             state.showCheckboxes = false;
             state.searchOpen = false;
             state.search = "";
-            state.previewOpen = false;
           }
           reconcileSelections();
         } catch (error) {
@@ -3533,7 +3598,6 @@
           state.applying = false;
           if (data?.ok) {
             state.drafts = {};
-            state.previewOpen = false;
             state.model = "";
             state.effort = "";
           }
@@ -3612,7 +3676,6 @@
         state.editingBotId = "";
         state.showCheckboxes = true;
         state.openMenu = "";
-        state.previewOpen = false;
         reconcileSelections();
         render();
       });
@@ -3624,7 +3687,6 @@
         state.editingBotId = "";
         state.showCheckboxes = false;
         state.openMenu = "";
-        state.previewOpen = false;
         reconcileSelections();
         render();
       });
@@ -3635,10 +3697,6 @@
         event.stopPropagation();
         state.presetManagerOpen = !state.presetManagerOpen;
         state.openMenu = "";
-        render();
-      });
-      $("preview-toggle").addEventListener("click", () => {
-        state.previewOpen = !state.previewOpen;
         render();
       });
       $("preset-manager-close").addEventListener("click", () => {
