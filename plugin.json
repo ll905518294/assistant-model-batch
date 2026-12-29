@@ -1,6 +1,6 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.6",
+  "version": "0.9.7",
   "description": "Batch or individually edit Mira bot default models and reasoning effort, quickly enable or disable bots, and sync task sessions active in the last 30 minutes (10 minutes / 1 hour configurable) by their executing bot.",
   "author": {
     "name": "ll905518294",
@@ -13,7 +13,7 @@
       "apiVersion": 1,
       "displayName": "Bot Model Batch",
       "displayNameZh": "Bot 模型批量设置",
-      "descriptionZh": "在 Mira 内批量或单独修改 Bot 的默认模型与推理强度，支持快速启停 Bot、卡片上下对照、多选和规则预设；默认按执行 Bot 同步最近 30 分钟（可调 10 分钟/1 小时）内勾选的已有任务会话，可取消勾选。",
+      "descriptionZh": "在 Mira 内批量或单独修改 Bot 的默认模型与推理强度，支持快速启停 Bot、双击或悬停打开 Bot 对话窗口、卡片上下对照、多选和规则预设；默认按执行 Bot 同步最近 30 分钟（可调 10 分钟/1 小时）内勾选的已有任务会话，可取消勾选。",
       "icon": "pro.mira/icon.png",
       "cover": "pro.mira/assets/cover.png",
       "screenshots": [
@@ -78,6 +78,13 @@
               "name": "open_chat",
               "title": "Open task card in assistant chat",
               "titleZh": "打开助手对话中的任务话题",
+              "writes": false,
+              "timeoutSec": 20
+            },
+            {
+              "name": "open_bot_chat",
+              "title": "Open a bot chat window",
+              "titleZh": "打开 Bot 对话窗口",
               "writes": false,
               "timeoutSec": 20
             },

@@ -6,6 +6,7 @@ import {
   chatTargetsForSessionKeys,
   clientSnapshot,
   modelAllowedForCredit,
+  openBotChat,
   openChatCard,
   preflightUpdates,
   preflightSessionUpdates,
@@ -693,6 +694,53 @@ async function testOpenChatCard() {
   assert.equal(invalid.code, "invalid");
 }
 
+async function testOpenBotChat() {
+  const calls = [];
+  const cli = {
+    async runJson(args) {
+      calls.push(args);
+      if (args.includes("chatAssistants")) {
+        return {
+          ok: true,
+          frames: [{
+            type: "chatAssistantList",
+            ok: true,
+            assistants: [makeAssistant()],
+          }],
+        };
+      }
+      if (args.includes("dm")) return { room: "dm-ai-matrix+usr_test" };
+      if (args.includes("window")) return { ok: true };
+      throw new Error(`Unexpected fake CLI call: ${args.join(" ")}`);
+    },
+  };
+  const result = await openBotChat(cli, 4970, { id: "matrix" });
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls[1], [
+    "--port",
+    "4970",
+    "chat",
+    "dm",
+    "ai-matrix",
+  ]);
+  assert.deepEqual(calls[2], [
+    "--port",
+    "4970",
+    "chat",
+    "window",
+    "open",
+    "dm-ai-matrix+usr_test",
+  ]);
+  const beforeUnknown = calls.length;
+  const unknown = await openBotChat(cli, 4970, { id: "missing" });
+  assert.equal(unknown.ok, false);
+  assert.equal(unknown.code, "not-found");
+  assert.equal(calls.length, beforeUnknown + 1);
+  const invalid = await openBotChat(cli, 4970, { id: "" });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.code, "invalid");
+}
+
 async function testChatTargetsForRunningSessions() {
   assert.deepEqual(
     chatTargetOfSession(makeSession()),
@@ -1227,6 +1275,7 @@ await testSaveResultIsVerified();
 await testAgentSwitchKeepsConfig();
 await testSessionMappingUsesExecutorOrDispatcher();
 await testOpenChatCard();
+await testOpenBotChat();
 await testChatTargetsForRunningSessions();
 await testSessionPreflightPerBotModels();
 await testApplySyncsSessionsPerExecutingBot();

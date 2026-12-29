@@ -3,6 +3,7 @@ import {
   applyUpdates,
   clientSnapshot,
   createCli,
+  openBotChat,
   openChatCard,
   readChatTargets,
   readSnapshot,
@@ -101,6 +102,18 @@ const TOOLS = [
         seq: { type: "integer" },
         sessionKey: { type: "string" },
       },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "open_bot_chat",
+    description: "Open the direct chat window for one bot.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+      },
+      required: ["id"],
       additionalProperties: false,
     },
   },
@@ -244,6 +257,11 @@ async function callTool(name, args) {
       }
     }
     return toolResult(await openChatCard(cli, port, { room, seq }));
+  }
+  if (name === "open_bot_chat") {
+    const port = await cli.resolvePort();
+    const value = asObject(args);
+    return toolResult(await openBotChat(cli, port, { id: value.id }));
   }
   if (name === "set_bot_enabled") {
     const port = await cli.resolvePort();

@@ -996,6 +996,48 @@
       flex: none;
     }
 
+    .bot-open-btn {
+      display: inline-grid;
+      width: 20px;
+      height: 20px;
+      min-height: 0;
+      padding: 0;
+      place-items: center;
+      flex: none;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted-foreground);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .12s, background .12s, color .12s;
+    }
+
+    .bot-open-btn svg {
+      display: block;
+      width: 13px;
+      height: 13px;
+    }
+
+    .bot-open-btn:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      color: var(--primary);
+    }
+
+    .bot-card:hover .bot-open-btn,
+    .bot-card:focus-within .bot-open-btn,
+    .bot-open-btn:focus-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    @media (hover: none) {
+      .bot-open-btn {
+        opacity: .72;
+        pointer-events: auto;
+      }
+    }
+
     .bot-switch {
       position: relative;
       width: 26px;
@@ -2982,6 +3024,7 @@
             <h3>安全与边界</h3>
             <ul>
             <li>右上角设置中默认勾选“同步更新近期活跃会话”：应用模型后，会同步最近 30 分钟内的候选会话；取消勾选后只改 Bot 默认配置，可在同一面板调整时间范围与勾选，并查看当前配置提示。</li>
+              <li>双击 Bot 卡片，或悬停后点右上角打开按钮，可打开该 Bot 的对话窗口；不会发送消息。</li>
               <li>仅连接本机 Mira；手机端需要连回这台电脑。</li>
               <li>应用时由 Mira 再次确认并逐个保存、回读核验。</li>
             </ul>
@@ -3088,6 +3131,7 @@
         runningBotIds: new Set(),
         disabledGroupOpen: false,
         togglingBotId: "",
+        openingBotChatId: "",
         botOrder: [],
         draggingBotId: "",
         suppressCardClickUntil: 0,
@@ -3096,6 +3140,8 @@
       };
 
       let resultDismissTimer = null;
+      let cardClickTimer = null;
+      const CARD_CLICK_DELAY_MS = 250;
       const PRESET_STORAGE_KEY = "assistant-model-batch.presets.v1";
       const BOT_ORDER_STORAGE_KEY = "assistant-model-batch.bot-order.v1";
       const RUN_ANIMATION_STORAGE_KEY = "assistant-model-batch.run-animation.v1";
@@ -3106,6 +3152,12 @@
           clearTimeout(resultDismissTimer);
           resultDismissTimer = null;
         }
+      }
+
+      function cancelPendingCardClick() {
+        if (!cardClickTimer) return;
+        clearTimeout(cardClickTimer);
+        cardClickTimer = null;
       }
 
       function scheduleResultDismiss(delay = 4500) {
@@ -4830,6 +4882,21 @@
         return button;
       }
 
+      function makeBotOpenButton(assistant) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "bot-open-btn";
+        const label = `打开 ${assistant.name || assistant.id} 的对话`;
+        button.title = label;
+        button.setAttribute("aria-label", label);
+        button.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 4.5h4.5V9M15.2 4.8l-6 6M14.5 11.4v3.1a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          openBotChat(assistant);
+        });
+        return button;
+      }
+
       function updateBotSwitch(button, assistant) {
         const locked = assistant.id === "matrix";
         const checked = assistant.disabled !== true;
@@ -5026,6 +5093,11 @@
             if (Date.now() < state.suppressCardClickUntil) return;
             if (event.target.closest?.(".card-quick")) return;
             if (event.target.matches?.('input[type="checkbox"]')) return;
+            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions")) return;
+            if (event.detail > 1) {
+              cancelPendingCardClick();
+              return;
+            }
             if (event.shiftKey && state.lastSelectedId) {
               const allVisible = visibleAssistants();
               const anchorIndex = allVisible.findIndex(
@@ -5073,7 +5145,18 @@
               render();
               return;
             }
-            openSingleCard(assistant);
+            cancelPendingCardClick();
+            cardClickTimer = setTimeout(() => {
+              cardClickTimer = null;
+              openSingleCard(assistant);
+            }, CARD_CLICK_DELAY_MS);
+          });
+          card.addEventListener("dblclick", (event) => {
+            if (Date.now() < state.suppressCardClickUntil) return;
+            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions")) return;
+            cancelPendingCardClick();
+            event.preventDefault();
+            openBotChat(assistant);
           });
           card.addEventListener("keydown", (event) => {
             if (event.target.closest?.(".card-quick")) return;
@@ -5192,6 +5275,7 @@
             flag.classList.add("compact", "bot-status");
             right.append(flag);
           }
+          right.append(makeBotOpenButton(assistant));
 
           const runningForBot = runningSessionsFor(assistant);
           card.classList.toggle(
@@ -5396,6 +5480,29 @@
           }
         } catch (error) {
           space.ui?.toast?.(serviceErrorText(error));
+        }
+      }
+
+      async function openBotChat(assistant) {
+        if (!assistant || state.openingBotChatId) return;
+        cancelPendingCardClick();
+        if (!window.space?.service?.call) {
+          space.ui?.toast?.("当前 Mira 不支持打开 Bot 对话窗口");
+          return;
+        }
+        state.openingBotChatId = assistant.id;
+        try {
+          const got = await space.service.call("mirasim", "open_bot_chat", {
+            id: assistant.id,
+          });
+          const data = unwrapServiceResult(got);
+          if (got?.isError || data?.ok === false) {
+            throw new Error(data?.message || "无法打开 Bot 对话窗口");
+          }
+        } catch (error) {
+          space.ui?.toast?.(serviceErrorText(error));
+        } finally {
+          state.openingBotChatId = "";
         }
       }
 
@@ -6130,6 +6237,7 @@
       });
       document.addEventListener("click", (event) => {
         let changed = false;
+        if (!event.target.closest?.(".bot-card")) cancelPendingCardClick();
         if (state.openMenu && !event.target.closest?.(".combo-menu-host")) {
           state.openMenu = "";
           changed = true;

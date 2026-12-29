@@ -60,6 +60,7 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
       service: { call: async (service, tool, args) => {
         window.testCalls.push({ service, tool, args });
         if (tool === "open_chat") return { ok: true };
+        if (tool === "open_bot_chat") return { ok: true };
         if (tool === "get_session_targets") {
           const targets = {};
           for (const key of args.sessionKeys) {
@@ -141,6 +142,12 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
   assert.equal(
     await page.evaluate(() => document.querySelector(".run-pill").textContent),
     "运行会话 3",
+  );
+  assert.equal(
+    await page.evaluate(() => Number(getComputedStyle(
+      document.querySelector('[data-bot-id="ui-test"] .bot-open-btn'),
+    ).opacity)),
+    0,
   );
   const beforeConcurrentPoll = await page.evaluate(() => {
     window.testState.deferList = true;
@@ -233,6 +240,17 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
   assert.ok(
     dragHandleHover.handleRight <= dragHandleHover.avatarLeft + 1,
     `drag handle is not left of the avatar: ${JSON.stringify(dragHandleHover)}`,
+  );
+  const openButtonHover = await page.evaluate(() => Number(getComputedStyle(
+    document.querySelector('[data-bot-id="ui-test-2"] .bot-open-btn'),
+  ).opacity));
+  assert.ok(openButtonHover > 0, "hovering the card did not reveal the open button");
+  await page.click('[data-bot-id="ui-test-2"] .bot-open-btn');
+  await page.waitForFunction(
+    () => window.testCalls.some((item) =>
+      item.tool === "open_bot_chat" && item.args.id === "ui-test-2"),
+    undefined,
+    { timeout: 5000 },
   );
   await page.cdp("CSS.forcePseudoState", {
     nodeId: dragCard,
@@ -435,6 +453,20 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
     ["codex:ui-new", "codex:ui-other"],
   );
   assert.ok(!calls.some((item) => item.tool === "apply_batch" || item.tool === "toast"));
+
+  const beforeDoubleClick = await page.evaluate(() =>
+    window.testCalls.filter((item) => item.tool === "open_bot_chat").length);
+  await page.dblclick('[data-bot-id="ui-test"] .bot-line');
+  await page.waitForFunction(
+    (before) => window.testCalls.filter((item) => item.tool === "open_bot_chat").length
+      === before + 1,
+    beforeDoubleClick,
+    { timeout: 5000 },
+  );
+  assert.equal(
+    await page.evaluate(() => Boolean(document.querySelector('[data-bot-id="ui-test"] .card-quick'))),
+    false,
+  );
 
   await page.evaluate(() => { window.testState.rejectOpenSession = true; });
   await page.click(".run-sessions-row:nth-child(2) .run-actions button:first-child");

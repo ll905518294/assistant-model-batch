@@ -17,7 +17,7 @@
 
 ## 项目结构
 
-- `plugin.json`：Mira 插件清单；服务工具为 `get_snapshot`、`apply_batch`、`get_session_targets`、`open_chat`、`set_bot_enabled`。
+- `plugin.json`：Mira 插件清单；服务工具为 `get_snapshot`、`apply_batch`、`get_session_targets`、`open_chat`、`open_bot_chat`、`set_bot_enabled`。
 - `pro.mira/ui/app.html`：单文件插件页面（无 CDN、无 ES module import）。
 - `pro.mira/bridge/bridge-core.mjs`：读取 Bot/会话、预检、保存、同步。
 - `pro.mira/bridge/server.mjs`：本地 MCP 桥接；只接受 `mira-plugin-service` 客户端。

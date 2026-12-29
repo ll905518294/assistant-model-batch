@@ -437,6 +437,36 @@ export function sanitizeSessions(rawSessions, assistants) {
   return out;
 }
 
+async function openChatPlace(cli, port, place, fallbackMessage) {
+  try {
+    const out = await cli.runJson(
+      [
+        "--port",
+        String(port),
+        "chat",
+        "window",
+        "open",
+        place,
+      ],
+      20000,
+    );
+    if (out?.ok === false || out?.result?.ok === false) {
+      return {
+        ok: false,
+        code: "open_chat_failed",
+        message: out?.error || out?.result?.error || fallbackMessage,
+      };
+    }
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      code: "open_chat_failed",
+      message: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
 export async function openChatCard(cli, port, { room, seq } = {}) {
   const roomValue = typeof room === "string" ? room.trim() : "";
   const seqValue = Number.isInteger(seq) && seq > 0 ? seq : 0;
@@ -447,30 +477,66 @@ export async function openChatCard(cli, port, { room, seq } = {}) {
       message: "缺少要打开的任务卡片位置。",
     };
   }
+  return openChatPlace(
+    cli,
+    port,
+    `${roomValue}#${seqValue}/thread`,
+    "无法打开任务话题。",
+  );
+}
+
+export async function openBotChat(cli, port, { id } = {}) {
+  const assistantId = typeof id === "string" ? id.trim() : "";
+  if (!assistantId) {
+    return {
+      ok: false,
+      code: "invalid",
+      message: "缺少 Bot 标识。",
+    };
+  }
   try {
-    const out = await cli.runJson(
-      [
-        "--port",
-        String(port),
-        "chat",
-        "window",
-        "open",
-        `${roomValue}#${seqValue}/thread`,
-      ],
-      20000,
+    const current = await readAssistants(cli, port);
+    const target = current.assistants.find(
+      (assistant) => assistant?.id === assistantId || assistant?.uid === assistantId,
     );
-    if (out?.ok === false || out?.result?.ok === false) {
+    if (!target) {
       return {
         ok: false,
-        code: "open_chat_failed",
-        message: out?.error || out?.result?.error || "无法打开任务话题。",
+        code: "not-found",
+        message: "Bot 已不存在，请刷新后重试。",
       };
     }
-    return { ok: true };
+    const uid = typeof target.uid === "string" && target.uid.trim()
+      ? target.uid.trim()
+      : `ai-${assistantId}`;
+    const opened = await cli.runJson(
+      ["--port", String(port), "chat", "dm", uid],
+      20000,
+    );
+    if (opened?.ok === false || opened?.result?.ok === false) {
+      return {
+        ok: false,
+        code: "open_bot_chat_failed",
+        message: opened?.error || opened?.result?.error || "无法定位 Bot 对话。",
+      };
+    }
+    const room = typeof opened?.room === "string"
+      ? opened.room.trim()
+      : typeof opened?.result?.room === "string"
+        ? opened.result.room.trim()
+        : "";
+    if (!room) {
+      return {
+        ok: false,
+        code: "open_bot_chat_failed",
+        message: "无法定位 Bot 对话。",
+      };
+    }
+    return openChatPlace(cli, port, room, "无法打开 Bot 对话窗口。");
   } catch (error) {
     return {
       ok: false,
-      code: "open_chat_failed",
+      code: "open_bot_chat_failed",
       message: error instanceof Error ? error.message : String(error),
     };
   }
