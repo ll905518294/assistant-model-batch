@@ -34,6 +34,7 @@
 关键事实：
 
 - `setSessionModel` 传 `model: null` 或空串会删除会话覆盖，返回 `{ok:true, model:null}`；传具体模型会写覆盖并**清除该会话的 effort 覆盖**。
+- 宿主按目标模型校验 `effort`：换 Agent/模型但未显式选强度时，若 Bot 原强度不在新模型菜单，`chatAssistantsSave` 会返回 `effort:not-offered`。插件预检用 `kept-effort-not-on-model` 先行拦截，UI 的 `settingCompatibility` 保持同一判断；不要改回静默保留。
 - 没有持久化的 `inherit` / `followDefault` 字段；`followDefault` 只在私聊派发代码里临时计算，不落盘、不向插件 SDK 暴露。
 - 没有批量“把所有会话设为继承”的接口；只能枚举会话后逐个写。
 - 写入会话模型会清除该会话的推理强度覆盖；没有可用的 `setSessionEffort` 原子来恢复。凡涉及同步，UI 必须明确提示，不要把“只改模型”说成完全无副作用。

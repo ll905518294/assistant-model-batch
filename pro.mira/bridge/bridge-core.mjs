@@ -1088,6 +1088,26 @@ export function preflightUpdates(snapshot, currentAssistants, updates, { allowEm
       continue;
     }
 
+    const keptEffort = typeof expected.effort === "string"
+      ? expected.effort.trim()
+      : "";
+    if (
+      effort === undefined
+      && (agent !== current.agent || model !== current.model)
+      && keptEffort
+    ) {
+      const rungs = allowedEfforts(options, model);
+      if (rungs.length && !rungs.some((item) => item.id === keptEffort)) {
+        problems.push({
+          id,
+          field: "effort",
+          code: "kept-effort-not-on-model",
+          value: keptEffort,
+        });
+        continue;
+      }
+    }
+
     const fallbackModel = typeof expected.fallbackModel === "string"
       ? expected.fallbackModel.trim()
       : "";

@@ -94,7 +94,8 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
           ),
             routeByModel: { "test-model-0": "direct", "test-model-1": "relay" },
             ownOnlyModels: ["test-model-0", "test-model-2"],
-            effort: [{ id: "high", label: "high" }] } },
+            effort: [{ id: "high", label: "high" }],
+            effortByModel: { "test-model-3": [{ id: "low", label: "low" }] } } },
           sessions: [{ sessionKey: "codex:ui-test", botId: "ui-test",
             model: "legacy-model", title: "界面测试任务",
             chatRoom: "test-room", chatSeq: 1, updatedAt: Date.now() }],
@@ -153,6 +154,20 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
     ).opacity)),
     0,
   );
+  const pillStability = await page.evaluate(async () => {
+    const before = document.querySelector('[data-bot-id="ui-test"] .run-pill');
+    before.focus();
+    window.testState.watchSessions();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const after = document.querySelector('[data-bot-id="ui-test"] .run-pill');
+    const result = {
+      sameNode: before === after,
+      focused: document.activeElement === after,
+    };
+    after?.blur();
+    return result;
+  });
+  assert.deepEqual(pillStability, { sameNode: true, focused: true });
   const beforeConcurrentPoll = await page.evaluate(() => {
     window.testState.deferList = true;
     const before = window.testState.listCalls;
@@ -255,6 +270,22 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
       item.tool === "open_bot_chat" && item.args.id === "ui-test-2"),
     undefined,
     { timeout: 5000 },
+  );
+  await page.evaluate(() => {
+    document.querySelector('[data-bot-id="ui-test-2"] .bot-open-btn').focus();
+  });
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(
+    () => window.testCalls.filter((item) =>
+      item.tool === "open_bot_chat" && item.args.id === "ui-test-2").length >= 2,
+    undefined,
+    { timeout: 5000 },
+  );
+  assert.equal(
+    await page.evaluate(() =>
+      Boolean(document.querySelector('[data-bot-id="ui-test-2"] .card-quick'))),
+    false,
+    "pressing Enter on a card button opened the editor",
   );
   await page.cdp("CSS.forcePseudoState", {
     nodeId: dragCard,
@@ -494,6 +525,27 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
   assert.equal(expandedCheckboxLayout.hasCheckbox, true);
   assert.equal(expandedCheckboxLayout.expanded, true);
   assert.equal(expandedCheckboxLayout.columns, 3);
+  await page.click("#clear-selection");
+
+  await page.click("#select-all");
+  await page.click("#model-trigger");
+  await page.evaluate(() => {
+    [...document.querySelectorAll("#model-menu .model-option")]
+      .find((item) => item.textContent.includes("test-model-3"))
+      ?.click();
+  });
+  const keptEffortState = await page.evaluate(() => ({
+    applyDisabled: document.querySelector("#apply").disabled,
+    helper: document.querySelector("#helper").textContent,
+    badges: [...document.querySelectorAll('[data-bot-id="ui-test"] .bot-status')]
+      .map((item) => item.textContent),
+  }));
+  assert.equal(keptEffortState.applyDisabled, true);
+  assert.ok(
+    keptEffortState.badges.some((text) => text.includes("新模型不支持当前强度 high")),
+    `missing kept-effort badge: ${JSON.stringify(keptEffortState)}`,
+  );
+  assert.ok(keptEffortState.helper.includes("不兼容"));
   await page.click("#clear-selection");
 
   await page.click('[data-bot-id="ui-test"] .bot-name');

@@ -4215,6 +4215,19 @@
         ) {
           return { ok: false, reason: "强度不可用" };
         }
+        const keptEffort = !effort
+          && (agent !== assistant.agent || model !== assistant.model)
+          ? String(assistant.effort || "").trim()
+          : "";
+        if (keptEffort) {
+          const rungs = allowedEfforts(options, model);
+          if (rungs.length && !rungs.some((item) => item.id === keptEffort)) {
+            return {
+              ok: false,
+              reason: `新模型不支持当前强度 ${keptEffort}，请另选强度`,
+            };
+          }
+        }
         return { ok: true, reason: "可保存" };
       }
 
@@ -4854,37 +4867,60 @@
           .filter((session) => session.status === "running");
       }
 
-      function appendRunPill(right, assistant, expanded, runningForBot) {
+      function appendRunPill(right, assistant, expanded, runningForBot, existing = null) {
         if (
           !state.liveEnabled
           || !state.liveReady
           || (!runningForBot.length && !state.liveError)
         ) {
+          if (existing) existing.remove();
           return null;
         }
         const tone = state.liveError ? "unknown" : "";
         const canExpand = Boolean(runningForBot.length) && !state.liveError;
-        const pill = document.createElement(canExpand ? "button" : "span");
-        if (canExpand) pill.type = "button";
-        pill.className = `run-pill${tone ? ` ${tone}` : ""}${expanded ? " expanded" : ""}`;
-        pill.title = state.liveError
+        const tag = canExpand ? "button" : "span";
+        let pill = existing;
+        if (!pill || pill.tagName.toLowerCase() !== tag) {
+          if (pill) pill.remove();
+          pill = document.createElement(tag);
+          if (canExpand) {
+            pill.type = "button";
+            pill.addEventListener("click", (event) => {
+              event.stopPropagation();
+              const botId = pill.dataset.runBot || "";
+              if (state.expandedRunBotIds.has(botId)) state.expandedRunBotIds.delete(botId);
+              else state.expandedRunBotIds.add(botId);
+              renderLiveState();
+            });
+          }
+          const dot = document.createElement("span");
+          dot.className = "run-dot";
+          const label = document.createElement("span");
+          label.className = "run-label";
+          pill.append(dot, label);
+          pill.dataset.runBot = assistant.id;
+          const switchButton = right.querySelector(".bot-switch");
+          if (switchButton) right.insertBefore(pill, switchButton);
+          else right.append(pill);
+        }
+        const className = `run-pill${tone ? ` ${tone}` : ""}${expanded && canExpand ? " expanded" : ""}`;
+        if (pill.className !== className) pill.className = className;
+        const title = state.liveError
           ? `运行状态读取失败：${state.liveError}`
           : `${runningForBot.length} 个会话正在运行；点按展开或收起。`;
-        if (canExpand) pill.setAttribute("aria-expanded", expanded ? "true" : "false");
-        pill.append(document.createElement("span"));
-        pill.lastElementChild.className = "run-dot";
-        const label = state.liveError ? "状态未知" : `运行会话 ${runningForBot.length}`;
-        pill.append(document.createElement("span"));
-        pill.lastElementChild.textContent = label;
+        if (pill.title !== title) pill.title = title;
         if (canExpand) {
-          pill.addEventListener("click", (event) => {
-            event.stopPropagation();
-            if (expanded) state.expandedRunBotIds.delete(assistant.id);
-            else state.expandedRunBotIds.add(assistant.id);
-            renderLiveState();
-          });
+          pill.setAttribute("aria-expanded", expanded ? "true" : "false");
+        } else {
+          pill.removeAttribute("aria-expanded");
         }
-        right.append(pill);
+        const labelText = state.liveError
+          ? "状态未知"
+          : `运行会话 ${runningForBot.length}`;
+        const labelNode = pill.querySelector(".run-label");
+        if (labelNode && labelNode.textContent !== labelText) {
+          labelNode.textContent = labelText;
+        }
         return pill;
       }
 
@@ -5057,7 +5093,7 @@
           }
         }
         const summary = $("bot-summary");
-        summary.textContent = text;
+        if (summary.textContent !== text) summary.textContent = text;
         summary.title = "运行中会话指正在执行任务的会话，不等同于 Bot 数量。";
       }
 
@@ -5067,10 +5103,11 @@
           "#bot-list .bot-card[data-bot-id], #disabled-bot-list .bot-card[data-bot-id]",
         );
         const byBot = liveSessionsByBot();
+        const assistantsById = new Map(
+          state.assistants.map((assistant) => [assistant.id, assistant]),
+        );
         for (const card of cards) {
-          const assistant = state.assistants.find(
-            (item) => item.id === card.dataset.botId,
-          );
+          const assistant = assistantsById.get(card.dataset.botId);
           if (!assistant) continue;
           const expanded = state.expandedRunBotIds.has(assistant.id);
           card.classList.toggle("expanded", expanded);
@@ -5084,10 +5121,8 @@
             state.runAnimation && state.liveEnabled && running.length > 0,
           );
           const oldPill = right.querySelector(".run-pill");
-          if (oldPill) oldPill.remove();
           const switchButton = right.querySelector(".bot-switch");
-          const pill = appendRunPill(right, assistant, expanded, running);
-          if (pill && switchButton) right.append(switchButton);
+          appendRunPill(right, assistant, expanded, running, oldPill);
           if (switchButton) updateBotSwitch(switchButton, assistant);
           else right.append(makeBotSwitch(assistant));
           const oldPanel = content.querySelector(".run-sessions");
@@ -5254,7 +5289,7 @@
             openBotChat(assistant);
           });
           card.addEventListener("keydown", (event) => {
-            if (event.target.closest?.(".card-quick")) return;
+            if (event.target !== card) return;
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
               openSingleCard(assistant);
@@ -5457,7 +5492,7 @@
         const id = problem?.sessionKey
           ? `${namedSession(problem.sessionKey)}: `
           : problem?.id
-            ? `${problem.id}: `
+            ? `${namedId(problem.id)}: `
             : "";
         const codes = {
           "not-found": "Bot 已不存在",
@@ -5466,6 +5501,7 @@
           "not-on-menu": "模型不在该 Agent 的菜单中",
           "model-not-for-credit": "该模型不适用于 Bot 当前的额度来源，未修改额度来源",
           "not-on-model": "推理强度不适用于该模型",
+          "kept-effort-not-on-model": "新模型没有该 Bot 当前的推理强度，请先另选强度",
             "not-offered": "该设置不在所选 Agent 的可用范围内",
             "not-installed": "该 Agent 没有安装在这台电脑上",
             "platform-only": "该模型只能由平台提供，本机账号不能运行",
@@ -5502,6 +5538,19 @@
       function namedId(id) {
         const found = state.assistants.find((assistant) => assistant.id === id);
         return found?.name ? `${found.name} (${id})` : id;
+      }
+
+      function failureReasonText(reason) {
+        const value = String(reason || "").trim();
+        const reasons = {
+          taken: "配置刚被其他窗口改过，请刷新后重试",
+          "not-found": "Bot 已不存在，请刷新后重试",
+          forbidden: "当前账号没有保存权限",
+          invalid: "Mira 校验未通过",
+          "verify-failed": "保存后回读的配置与目标不一致",
+          "verify-read-failed": "保存后无法回读配置",
+        };
+        return reasons[value] || (value ? `Mira 返回 ${value}` : "");
       }
 
       function namedSession(sessionKey) {
@@ -5804,12 +5853,15 @@
           if (result.sessionApplied) parts.push(`已同步 ${result.sessionApplied} 个任务会话`);
           if (result.sessionSkipped) {
             const skippedByTime = Array.isArray(result.sessionSkips)
-              ? result.sessionSkips.length
+              ? result.sessionSkips.filter((skip) =>
+                skip?.code === "session-out-of-range"
+                || skip?.code === "session-time-unknown"
+                || skip?.code === "session-time-invalid").length
               : 0;
             parts.push(
               skippedByTime
                 ? `${result.sessionSkipped} 个会话跳过（含 ${skippedByTime} 个超出范围或时间不可用）`
-                : `${result.sessionSkipped} 个会话原本已一致`,
+                : `${result.sessionSkipped} 个会话无需写入`,
             );
           }
           const text = parts.length ? parts.join("，") + "。" : "没有需要修改的内容。";
@@ -5828,7 +5880,9 @@
 
         box.classList.add("error");
         if (result.code === "session_apply_failed") {
-          title.textContent = "Bot 已保存，会话同步部分失败";
+          title.textContent = result.applied
+            ? "Bot 已保存，会话同步部分失败"
+            : "会话同步部分失败";
           const parts = [];
           if (result.applied) parts.push(`已保存 ${result.applied} 个 Bot`);
           if (result.sessionApplied) parts.push(`已同步 ${result.sessionApplied} 个会话`);
@@ -5847,10 +5901,16 @@
           const skipped = result.sessionsSkipped
             ? ` ${result.sessionsSkipped} 个会话未同步。`
             : "";
-          body.textContent = `${before}${failureId ? `失败项：${failureId}。` : ""}${skipped}`;
-        } else {
+          const reasonText = problems.length
+            ? ""
+            : failureReasonText(result.failure?.reason);
+          body.textContent = `${before}${failureId ? `失败项：${failureId}。` : ""}${reasonText ? `原因：${reasonText}。` : ""}${skipped}`;
+        } else if (result.code === "invalid") {
           title.textContent = "未做修改";
           body.textContent = result.message || "有 Bot 或任务会话不满足保存条件，请检查下面的项目。";
+        } else {
+          title.textContent = "保存未完成";
+          body.textContent = `${result.message || "Mira 没有返回明确的保存结果。"}${result.partial ? "部分 Bot 可能已保存。" : ""}请刷新页面核对实际配置。`;
         }
         if (problems.length) {
           list.hidden = false;

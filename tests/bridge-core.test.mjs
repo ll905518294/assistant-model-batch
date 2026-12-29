@@ -620,6 +620,44 @@ async function testSaveResultIsVerified() {
   assert.equal(result.failure.problems[0].actual.model, "group/mg-dgz");
 }
 
+async function testModelSwitchRejectsKeptEffortNotOnMenu() {
+  const cli = makeFakeCli([
+    makeAssistant({ effort: "ultra" }),
+    makeAssistant({ id: "developer", name: "Developer", effort: "ultra" }),
+  ]);
+  const snapshot = await snapshotFrom(cli);
+  const before = cli.calls.length;
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [{ id: "matrix", model: "gpt-6.2-sol" }],
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "invalid");
+  assert.equal(result.problems.length, 1);
+  assert.equal(result.problems[0].id, "matrix");
+  assert.equal(result.problems[0].field, "effort");
+  assert.equal(result.problems[0].code, "kept-effort-not-on-model");
+  assert.equal(result.problems[0].value, "ultra");
+  assert.equal(cli.assistants[0].model, "group/mg-dgz");
+  const writes = cli.calls.slice(before)
+    .filter((args) => args.includes("chatAssistantsSave"));
+  assert.equal(writes.length, 0);
+}
+
+async function testKeptEffortAllowedOnNewModelWrites() {
+  const cli = makeFakeCli([makeAssistant({ effort: "high" })]);
+  const snapshot = await snapshotFrom(cli);
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [{ id: "matrix", model: "gpt-6.2-sol" }],
+  });
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.equal(cli.assistants[0].model, "gpt-6.2-sol");
+  assert.equal(cli.assistants[0].effort, "high");
+}
+
 async function testAgentSwitchKeepsConfig() {
   const cli = makeFakeCli([
     makeAssistant(),
@@ -1380,6 +1418,8 @@ await testHostRefusalIsReported();
 await testLargeObjectOmitsIfMatchButKeepsUpsert();
 await testLargeAgentSwitchFallbackUsesTargetAgent();
 await testSaveResultIsVerified();
+await testModelSwitchRejectsKeptEffortNotOnMenu();
+await testKeptEffortAllowedOnNewModelWrites();
 await testAgentSwitchKeepsConfig();
 await testAgentSwitchToSigmaAgentsDropsStaleFallback();
 await testSessionMappingUsesExecutorOrDispatcher();
