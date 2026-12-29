@@ -522,11 +522,20 @@ export async function openBotChat(cli, port, { id } = {}) {
         message: opened?.error || opened?.result?.error || "无法定位 Bot 对话。",
       };
     }
-    const room = typeof opened?.room === "string"
-      ? opened.room.trim()
-      : typeof opened?.result?.room === "string"
-        ? opened.result.room.trim()
-        : "";
+    const room = (() => {
+      const candidates = [opened?.room, opened?.result?.room];
+      for (const candidate of candidates) {
+        if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+        if (candidate && typeof candidate === "object") {
+          for (const key of ["id", "room"]) {
+            if (typeof candidate[key] === "string" && candidate[key].trim()) {
+              return candidate[key].trim();
+            }
+          }
+        }
+      }
+      return "";
+    })();
     if (!room) {
       return {
         ok: false,

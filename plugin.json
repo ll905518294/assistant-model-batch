@@ -1,6 +1,6 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "description": "Batch or individually edit Mira bot default models and reasoning effort, quickly enable or disable bots, and sync task sessions active in the last 30 minutes (10 minutes / 1 hour configurable) by their executing bot.",
   "author": {
     "name": "ll905518294",

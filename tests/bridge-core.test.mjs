@@ -855,7 +855,9 @@ async function testOpenBotChat() {
           }],
         };
       }
-      if (args.includes("dm")) return { room: "dm-ai-matrix+usr_test" };
+      if (args.includes("dm")) {
+        return { room: { id: "dm-ai-matrix+usr_test", kind: "dm" } };
+      }
       if (args.includes("window")) return { ok: true };
       throw new Error(`Unexpected fake CLI call: ${args.join(" ")}`);
     },
@@ -870,6 +872,35 @@ async function testOpenBotChat() {
     "ai-matrix",
   ]);
   assert.deepEqual(calls[2], [
+    "--port",
+    "4970",
+    "chat",
+    "window",
+    "open",
+    "dm-ai-matrix+usr_test",
+  ]);
+  const stringResultCalls = [];
+  const stringCli = {
+    async runJson(args) {
+      stringResultCalls.push(args);
+      if (args.includes("chatAssistants")) {
+        return {
+          ok: true,
+          frames: [{
+            type: "chatAssistantList",
+            ok: true,
+            assistants: [makeAssistant()],
+          }],
+        };
+      }
+      if (args.includes("dm")) return { room: "dm-ai-matrix+usr_test" };
+      if (args.includes("window")) return { ok: true };
+      throw new Error(`Unexpected fake CLI call: ${args.join(" ")}`);
+    },
+  };
+  const stringResult = await openBotChat(stringCli, 4970, { id: "matrix" });
+  assert.equal(stringResult.ok, true);
+  assert.deepEqual(stringResultCalls[2], [
     "--port",
     "4970",
     "chat",
