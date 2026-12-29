@@ -42,6 +42,7 @@ const TOOLS = [
             type: "object",
             properties: {
               id: { type: "string" },
+              agent: { type: "string" },
               model: { type: "string" },
               effort: { type: "string" },
             },

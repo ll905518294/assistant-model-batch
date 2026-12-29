@@ -11,7 +11,8 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
     window.testCalls = [];
     window.testState = {
       disabled: false, listCalls: 0, beforeScrollCalls: 0, storage: {},
-      liveRunning: true, watchSessions: null,
+      liveRunning: true, watchSessions: null, deferList: true,
+      releaseList: null, rejectOpenSession: false,
     };
     window.space = {
       me: async () => ({ role: "owner", canWrite: true }),
@@ -23,11 +24,22 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
       ui: {
         title: () => {},
         toast: (message) => window.testCalls.push({ tool: "toast", message }),
-        openSession: (key) => window.testCalls.push({ tool: "openSession", key }),
+        openSession: (key) => {
+          if (window.testState.rejectOpenSession) {
+            return Promise.reject(new Error("test openSession failure"));
+          }
+          window.testCalls.push({ tool: "openSession", key });
+          return Promise.resolve();
+        },
       },
       sessions: {
         watch: (callback) => { window.testState.watchSessions = callback; },
-        list: async () => { window.testState.listCalls += 1; return ({ sessions:
+        list: async () => {
+          window.testState.listCalls += 1;
+          if (window.testState.deferList) {
+            await new Promise((resolve) => { window.testState.releaseList = resolve; });
+          }
+          return ({ sessions:
           window.testState.liveRunning === false ? [] : [
             {
               key: "codex:ui-test", title: "界面测试任务", status: "running",
@@ -41,8 +53,9 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
               key: "codex:ui-new", title: "新任务", status: "running",
               activity: "thinking", assistant: { id: "ai-ui-test", name: "测试助手" },
             },
-          ],
-        }); },
+            ],
+          });
+        },
       },
       service: { call: async (service, tool, args) => {
         window.testCalls.push({ service, tool, args });
@@ -96,7 +109,29 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
     root.setProperty("--font-sans", "sans-serif");
     root.setProperty("--radius", "8px");
   });
+  await page.waitForFunction(
+    () => document.querySelector("#bot-summary")?.textContent.includes("正在读取运行状态"),
+    undefined,
+    { timeout: 5000 },
+  );
+  assert.equal(
+    await page.evaluate(() => Boolean(document.querySelector(".run-pill"))),
+    false,
+  );
+  await page.evaluate(() => {
+    window.testState.deferList = false;
+    window.testState.releaseList?.();
+  });
   await page.waitForSelector(".run-pill");
+  assert.deepEqual(await page.evaluate(() => ({
+    syncInSettings: !!document.querySelector("#sync-settings-overlay #session-sync-toggle"),
+    helperInSettings: !!document.querySelector("#sync-settings-overlay #helper-row"),
+    syncOnMain: !!document.querySelector("main #session-sync-toggle"),
+    helperOnMain: !!document.querySelector("main #helper-row"),
+  })), {
+    syncInSettings: true, helperInSettings: true,
+    syncOnMain: false, helperOnMain: false,
+  });
   const summaryText = await page.evaluate(
     () => document.querySelector("#bot-summary").textContent,
   );
@@ -107,6 +142,27 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
     await page.evaluate(() => document.querySelector(".run-pill").textContent),
     "运行会话 3",
   );
+  const beforeConcurrentPoll = await page.evaluate(() => {
+    window.testState.deferList = true;
+    const before = window.testState.listCalls;
+    window.testState.watchSessions();
+    return before;
+  });
+  await page.waitForFunction(
+    (before) => window.testState.listCalls === before + 1,
+    beforeConcurrentPoll,
+    { timeout: 5000 },
+  );
+  await page.evaluate(() => window.testState.watchSessions());
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(
+    await page.evaluate(() => window.testState.listCalls),
+    beforeConcurrentPoll + 1,
+  );
+  await page.evaluate(() => {
+    window.testState.deferList = false;
+    window.testState.releaseList?.();
+  });
   assert.equal(
     await page.evaluate(() => document.querySelector("#session-sync-toggle").checked),
     true,
@@ -379,6 +435,16 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
     ["codex:ui-new", "codex:ui-other"],
   );
   assert.ok(!calls.some((item) => item.tool === "apply_batch" || item.tool === "toast"));
+
+  await page.evaluate(() => { window.testState.rejectOpenSession = true; });
+  await page.click(".run-sessions-row:nth-child(2) .run-actions button:first-child");
+  await page.waitForFunction(
+    () => window.testCalls.some((item) =>
+      item.tool === "toast" && item.message.includes("无法打开会话")),
+    undefined,
+    { timeout: 5000 },
+  );
+  await page.evaluate(() => { window.testState.rejectOpenSession = false; });
 
   await page.click("#select-all");
   const expandedCheckboxLayout = await page.evaluate(() => {

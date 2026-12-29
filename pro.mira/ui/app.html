@@ -3081,6 +3081,8 @@
         sessionSelected: new Set(),
         liveError: "",
         liveEnabled: true,
+        liveReady: false,
+        livePollInFlight: false,
         lastLivePoll: 0,
         expandedRunBotIds: new Set(),
         runningBotIds: new Set(),
@@ -3328,30 +3330,41 @@
       }
 
       async function pollLiveSessions() {
-        if (!state.liveEnabled || !window.space?.sessions?.list) return;
-        if (state.applying) return;
+        if (!state.liveEnabled) return;
+        if (!window.space?.sessions?.list) {
+          state.liveReady = true;
+          state.liveError = "当前 Mira 不支持读取运行状态";
+          state.liveSessions = [];
+          renderLiveState();
+          return;
+        }
+        if (state.applying || state.livePollInFlight) return;
         const now = Date.now();
         if (now - state.lastLivePoll < 2500) return;
         state.lastLivePoll = now;
+        state.livePollInFlight = true;
         try {
           const got = await space.sessions.list({ limit: 100 });
           const data = got?.data && typeof got.data === "object" ? got.data : got;
           if (got?.ok === false) {
             state.liveError = got?.error?.message || "无法读取运行状态";
             state.liveSessions = [];
-            renderLiveState();
           } else {
             state.liveError = "";
             state.liveSessions = sanitizeLiveSessions(data?.sessions || [])
               .filter((session) => session.status === "running");
             syncAutoExpandedRuns();
-            renderLiveState();
             void ensureChatTargets(state.liveSessions.map((session) => session.sessionKey));
           }
+          state.liveReady = true;
+          renderLiveState();
         } catch (error) {
           state.liveError = serviceErrorText(error);
           state.liveSessions = [];
+          state.liveReady = true;
           renderLiveState();
+        } finally {
+          state.livePollInFlight = false;
         }
       }
 
@@ -4714,7 +4727,11 @@
       }
 
       function appendRunPill(right, assistant, expanded, runningForBot) {
-        if (!state.liveEnabled || (!runningForBot.length && !state.liveError)) {
+        if (
+          !state.liveEnabled
+          || !state.liveReady
+          || (!runningForBot.length && !state.liveError)
+        ) {
           return null;
         }
         const tone = state.liveError ? "unknown" : "";
@@ -4784,11 +4801,13 @@
             open.className = "run-open-btn";
             open.textContent = "会话";
             open.title = "打开会话页面";
-            open.addEventListener("click", (event) => {
+            open.addEventListener("click", async (event) => {
               event.stopPropagation();
               try {
-                space.ui.openSession(session.sessionKey);
-              } catch {}
+                await space.ui.openSession(session.sessionKey);
+              } catch (error) {
+                space.ui?.toast?.(`无法打开会话：${serviceErrorText(error)}`);
+              }
             });
             actions.append(open);
           }
@@ -4873,9 +4892,13 @@
         ).length;
         let text = `${state.assistants.length} 个 Bot`;
         if (state.liveEnabled) {
-          text += state.liveError
-            ? " · 运行状态未知"
-            : ` · 运行中会话 ${runningTotal}`;
+          if (!state.liveReady) {
+            text += " · 正在读取运行状态";
+          } else {
+            text += state.liveError
+              ? " · 运行状态未知"
+              : ` · 运行中会话 ${runningTotal}`;
+          }
         }
         const summary = $("bot-summary");
         summary.textContent = text;
@@ -6178,7 +6201,6 @@
           ])
             .then(() => render());
         });
-        pollLiveSessions();
         document.addEventListener("visibilitychange", () => {
           if (document.visibilityState !== "visible") return;
           state.lastLivePoll = 0;
@@ -6186,11 +6208,12 @@
         });
         if (typeof space.sessions?.watch === "function") {
           space.sessions.watch(() => {
-            if (state.applying) return;
+            if (document.visibilityState !== "visible" || state.applying) return;
             state.lastLivePoll = 0;
             pollLiveSessions();
           });
         }
+        if (document.visibilityState === "visible") pollLiveSessions();
         setInterval(() => {
           if (document.visibilityState !== "visible") return;
           pollLiveSessions();

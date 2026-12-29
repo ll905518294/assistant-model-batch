@@ -1248,6 +1248,8 @@ async function saveOne(cli, port, plan) {
     "assistants",
     "save",
     plan.id,
+    "--agent",
+    plan.agent,
     "--model",
     plan.model,
   ];
@@ -1275,6 +1277,13 @@ async function saveOne(cli, port, plan) {
       }],
     };
   }
+}
+
+function assistantMatchesPlan(assistant, plan) {
+  if (!assistant || String(assistant.id ?? "") !== plan.id) return false;
+  if (String(assistant.agent ?? "") !== plan.agent) return false;
+  if (String(assistant.model ?? "") !== plan.model) return false;
+  return plan.effort === undefined || String(assistant.effort ?? "") === plan.effort;
 }
 
 async function writeSessionModel(cli, port, plan) {
@@ -1398,6 +1407,69 @@ export async function applyUpdates(
     });
   }
 
+  let final;
+  try {
+    final = await readAssistants(cli, port);
+  } catch (error) {
+    return {
+      ok: false,
+      code: "apply_failed",
+      message: "保存后无法回读 Bot 配置，请刷新后确认实际结果。",
+      partial: results.length > 0,
+      results,
+      failure: {
+        reason: "verify-read-failed",
+        problems: [{
+          field: "read",
+          code: "verify-read-failed",
+          value: error instanceof Error ? error.message : String(error),
+        }],
+      },
+    };
+  }
+
+  const verifiedById = new Map(
+    final.assistants.map((assistant) => [assistant.id, assistant]),
+  );
+  for (const plan of preflight.plans) {
+    const actual = verifiedById.get(plan.id);
+    if (!assistantMatchesPlan(actual, plan)) {
+      return {
+        ok: false,
+        code: "apply_failed",
+        message: "保存后的实际配置与目标不一致，未同步任务会话。",
+        partial: results.length > 0,
+        results,
+        sessionsSkipped:
+          sessionPreflight.plans.length
+          + sessionPreflight.unchanged.length
+          + sessionPreflight.skipped.length,
+        failure: {
+          id: plan.id,
+          reason: "verify-failed",
+          problems: [{
+            field: "assistant",
+            code: "verify-failed",
+            expected: {
+              agent: plan.agent,
+              model: plan.model,
+              ...(plan.effort !== undefined ? { effort: plan.effort } : {}),
+            },
+            actual: actual
+              ? {
+                agent: String(actual.agent ?? ""),
+                model: String(actual.model ?? ""),
+                effort: String(actual.effort ?? ""),
+              }
+              : null,
+          }],
+        },
+        assistants: final.assistants.map(sanitizeAssistant),
+        canEdit: final.canEdit,
+      };
+    }
+  }
+
   const sessionResults = [];
   const sessionFailures = [];
   const sessionSkips = [...sessionPreflight.skipped];
@@ -1494,7 +1566,6 @@ export async function applyUpdates(
     }
   }
 
-  const final = await readAssistants(cli, port);
   const sessionSkipped =
     sessionPreflight.unchanged.length + sessionSkips.length;
   const notes = sessionResults.length ? [SESSION_EFFORT_NOTE] : [];

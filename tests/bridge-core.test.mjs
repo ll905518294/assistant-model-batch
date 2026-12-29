@@ -224,9 +224,11 @@ function makeFakeCli(initialAssistants, initialSessions = [], agentDirectory = [
     if (args.includes("save")) {
       const id = args[args.indexOf("save") + 1];
       const model = args[args.indexOf("--model") + 1];
+      const agentIndex = args.indexOf("--agent");
       const effortIndex = args.indexOf("--effort");
       const target = assistants.find((item) => item.id === id);
       if (!target) return { ok: false, reason: "not-found" };
+      if (agentIndex >= 0) target.agent = args[agentIndex + 1];
       target.model = model;
       if (effortIndex >= 0) target.effort = args[effortIndex + 1];
       target.updatedAt = new Date().toISOString();
@@ -528,6 +530,56 @@ async function testLargeObjectOmitsIfMatchButKeepsUpsert() {
   const parsed = JSON.parse(saveCall[saveCall.indexOf("--args") + 1]);
   assert.equal(Object.prototype.hasOwnProperty.call(parsed, "ifMatch"), false);
   assert.equal(parsed.upsert.job.length, 24000);
+}
+
+async function testLargeAgentSwitchFallbackUsesTargetAgent() {
+  const cli = makeFakeCli([
+    makeAssistant({ job: "x".repeat(40000) }),
+    makeAssistant({
+      id: "reviewer",
+      name: "Reviewer",
+      agent: "claude",
+      model: "claude-a",
+      effort: "medium",
+      uid: "ai-reviewer",
+    }),
+  ]);
+  const snapshot = await snapshotFrom(cli);
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [{ id: "matrix", agent: "claude", model: "claude-a", effort: "medium" }],
+  });
+  assert.equal(result.ok, true);
+  const saveCall = cli.calls.find((args) =>
+    args.includes("save") && !args.includes("chatAssistantsSave"));
+  assert.ok(saveCall, "large config should use the CLI fallback");
+  assert.equal(saveCall[saveCall.indexOf("--agent") + 1], "claude");
+  assert.equal(cli.assistants[0].agent, "claude");
+  assert.equal(cli.assistants[0].model, "claude-a");
+}
+
+async function testSaveResultIsVerified() {
+  const cli = makeFakeCli([makeAssistant()]);
+  const originalRun = cli.runJson;
+  cli.runJson = async (args) => {
+    const output = await originalRun(args);
+    if (args.includes("chatAssistantsSave")) {
+      cli.assistants[0].model = "group/mg-dgz";
+    }
+    return output;
+  };
+  const snapshot = await snapshotFrom(cli);
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [{ id: "matrix", model: "shared/model", effort: "high" }],
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "apply_failed");
+  assert.equal(result.failure.reason, "verify-failed");
+  assert.equal(result.failure.problems[0].expected.model, "shared/model");
+  assert.equal(result.failure.problems[0].actual.model, "group/mg-dgz");
 }
 
 async function testAgentSwitchKeepsConfig() {
@@ -1170,6 +1222,8 @@ await testApplyPreservesConfigAndUsesIfMatch();
 await testRejectsStaleSnapshotWithoutWrites();
 await testHostRefusalIsReported();
 await testLargeObjectOmitsIfMatchButKeepsUpsert();
+await testLargeAgentSwitchFallbackUsesTargetAgent();
+await testSaveResultIsVerified();
 await testAgentSwitchKeepsConfig();
 await testSessionMappingUsesExecutorOrDispatcher();
 await testOpenChatCard();
