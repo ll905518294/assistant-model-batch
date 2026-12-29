@@ -8,8 +8,21 @@ import crypto from "node:crypto";
 const execFileAsync = promisify(execFile);
 const MAX_BUFFER = 32 * 1024 * 1024;
 const MAX_UPDATES = 300;
+const MAX_SESSIONS = 300;
 const MAX_ARG_CHARS = 28000;
 const MAX_IF_MATCH_CHARS = 20000;
+const SESSION_EFFORT_NOTE =
+  "同步会话模型会清除该会话的推理强度覆盖，从下一轮起按 Bot 的强度运行。";
+const SESSION_RANGES = {
+  "10m": 10 * 60 * 1000,
+  "30m": 30 * 60 * 1000,
+  "1h": 60 * 60 * 1000,
+};
+const SESSION_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
+
+export function sessionRangeMs(value) {
+  return SESSION_RANGES[value] ?? 0;
+}
 
 function parseJson(text) {
   const value = String(text ?? "").replace(/^\uFEFF/, "").trim();
@@ -128,6 +141,16 @@ export function createCli({ env = process.env, exec = execFileAsync } = {}) {
         );
         return { ok: true, frames: [frame] };
       }
+      if (atom === "setSessionModel") {
+        const reqId = `ws-${crypto.randomUUID()}`;
+        const frame = await socketRoundTrip(
+          port,
+          { ...parsed, type: "setSessionModel", reqId },
+          (message) => message?.type === "sessionModelSet" && message.reqId === reqId,
+          timeoutMs,
+        );
+        return { ok: true, frames: [frame] };
+      }
       return null;
     }
 
@@ -145,14 +168,18 @@ export function createCli({ env = process.env, exec = execFileAsync } = {}) {
         (message) => message?.type === "catalog" && message.agent === agent,
         timeoutMs,
       );
-      return { agents: [], agent, catalog: frame };
+      return {
+        agents: Array.isArray(frame?.agents) ? frame.agents : [],
+        agent,
+        catalog: frame,
+      };
     }
 
     return null;
   }
 
-  async function runJson(args, timeoutMs = 30000) {
-    const direct = await trySocket(args, timeoutMs);
+  async function runJson(args, timeoutMs = 30000, { preferCli = false } = {}) {
+    const direct = preferCli ? null : await trySocket(args, timeoutMs);
     if (direct) return direct;
     try {
       const { stdout } = await exec(command, ["ui-cli", ...args], {
@@ -291,6 +318,201 @@ export async function readAssistants(cli, port) {
   };
 }
 
+function normalizedBotKey(value) {
+  return String(value ?? "").trim().replace(/^ai-/, "");
+}
+
+function botKeyOf(assistant) {
+  return normalizedBotKey(assistant?.uid || assistant?.id);
+}
+
+function taskExecutor(task) {
+  const assistant = typeof task?.assistant === "string" ? task.assistant.trim() : "";
+  if (assistant) return assistant;
+  return typeof task?.dispatcher === "string" ? task.dispatcher.trim() : "";
+}
+
+function sessionBot(assistants, task) {
+  const executor = taskExecutor(task);
+  if (!executor) return null;
+  const key = normalizedBotKey(executor);
+  return assistants.find((assistant) =>
+    botKeyOf(assistant) === key
+    || normalizedBotKey(assistant?.id) === key
+    || normalizedBotKey(assistant?.uid) === key
+  ) ?? null;
+}
+
+export function chatTargetOfSession(item) {
+  const task = item?.task && typeof item.task === "object" ? item.task : null;
+  if (!task) return null;
+  const origin = task?.origin && typeof task.origin === "object" ? task.origin : null;
+  const doerDm = task?.doerDm && typeof task.doerDm === "object" ? task.doerDm : null;
+  const originRoom = typeof origin?.room === "string" ? origin.room.trim() : "";
+  const originSeq = Number.isFinite(origin?.seq) && origin.seq > 0 ? origin.seq : 0;
+  const recordSeq = Number.isFinite(task?.record) && task.record > 0 ? task.record : 0;
+  const doerRoom = typeof doerDm?.room === "string" ? doerDm.room.trim() : "";
+  const doerSeq = Number.isFinite(doerDm?.seq) && doerDm.seq > 0 ? doerDm.seq : 0;
+  const room = originRoom || doerRoom;
+  const seq = originRoom ? recordSeq || originSeq : doerSeq;
+  return room && seq > 0 ? { room, seq } : null;
+}
+
+export function chatTargetsForSessionKeys(rawSessions, sessionKeys) {
+  const keys = [];
+  const wanted = new Set();
+  for (const raw of Array.isArray(sessionKeys) ? sessionKeys : []) {
+    const key = typeof raw === "string" ? raw.trim() : "";
+    if (!key || wanted.has(key)) continue;
+    wanted.add(key);
+    keys.push(key);
+  }
+  const byKey = new Map();
+  if (wanted.size) {
+    for (const item of Array.isArray(rawSessions) ? rawSessions : []) {
+      const key = typeof item?.sessionKey === "string" ? item.sessionKey.trim() : "";
+      if (!key || !wanted.has(key) || byKey.has(key)) continue;
+      byKey.set(key, item);
+    }
+  }
+  const targets = {};
+  for (const key of keys) {
+    const item = byKey.get(key);
+    targets[key] = item ? chatTargetOfSession(item) : null;
+  }
+  return targets;
+}
+
+export async function readChatTargets(cli, port, sessionKeys) {
+  const keys = (Array.isArray(sessionKeys) ? sessionKeys : [])
+    .map((key) => (typeof key === "string" ? key.trim() : ""))
+    .filter(Boolean);
+  if (!keys.length) return {};
+  const rows = await cli.runJson(
+    ["--port", String(port), "sessions", "--limit", String(MAX_SESSIONS), "--full"],
+    30000,
+  );
+  const list = Array.isArray(rows)
+    ? rows
+    : Array.isArray(rows?.sessions)
+      ? rows.sessions
+      : [];
+  return chatTargetsForSessionKeys(list, keys);
+}
+
+export function sanitizeSessions(rawSessions, assistants) {
+  const out = [];
+  const seen = new Set();
+  for (const item of Array.isArray(rawSessions) ? rawSessions : []) {
+    const task = item?.task;
+    if (!task || typeof task !== "object") continue;
+    const sessionKey = typeof item?.sessionKey === "string" ? item.sessionKey.trim() : "";
+    if (!sessionKey || seen.has(sessionKey)) continue;
+    const bot = sessionBot(assistants, task);
+    if (!bot) continue;
+    const lastActivityAt =
+      Number.isFinite(item?.updatedAt) && item.updatedAt > 0 ? item.updatedAt : 0;
+    if (!lastActivityAt) continue;
+    const chatTarget = chatTargetOfSession(item);
+    const chatRoom = chatTarget?.room || "";
+    const chatSeq = chatTarget?.seq || 0;
+    seen.add(sessionKey);
+    out.push({
+      sessionKey,
+      title: typeof item?.title === "string" ? item.title : "",
+      agent: typeof item?.agent === "string" ? item.agent : "",
+      model: typeof item?.model === "string" ? item.model : "",
+      effort: typeof item?.effort === "string" ? item.effort : "",
+      status: typeof item?.runState === "string" ? item.runState : "",
+      updatedAt: lastActivityAt,
+      lastActivityAt,
+      botId: String(bot.id ?? ""),
+      botName: String(bot.name ?? bot.id ?? ""),
+      executor: taskExecutor(task),
+      dispatcher: typeof task?.dispatcher === "string" ? task.dispatcher : "",
+      chatRoom,
+      chatSeq,
+    });
+  }
+  return out;
+}
+
+export async function openChatCard(cli, port, { room, seq } = {}) {
+  const roomValue = typeof room === "string" ? room.trim() : "";
+  const seqValue = Number.isInteger(seq) && seq > 0 ? seq : 0;
+  if (!roomValue || !seqValue) {
+    return {
+      ok: false,
+      code: "invalid",
+      message: "缺少要打开的任务卡片位置。",
+    };
+  }
+  try {
+    const out = await cli.runJson(
+      [
+        "--port",
+        String(port),
+        "chat",
+        "window",
+        "open",
+        `${roomValue}#${seqValue}/thread`,
+      ],
+      20000,
+    );
+    if (out?.ok === false || out?.result?.ok === false) {
+      return {
+        ok: false,
+        code: "open_chat_failed",
+        message: out?.error || out?.result?.error || "无法打开任务话题。",
+      };
+    }
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      code: "open_chat_failed",
+      message: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+export function chatTargetForSession(sessions, sessionKey) {
+  const key = typeof sessionKey === "string" ? sessionKey.trim() : "";
+  if (!key) return null;
+  const found = (Array.isArray(sessions) ? sessions : [])
+    .find((session) => session?.sessionKey === key);
+  if (
+    !found
+    || typeof found.chatRoom !== "string"
+    || !found.chatRoom
+    || !Number.isInteger(found.chatSeq)
+    || found.chatSeq <= 0
+  ) {
+    return null;
+  }
+  return { room: found.chatRoom, seq: found.chatSeq };
+}
+
+export async function readSessions(cli, port, assistants) {
+  const rows = await cli.runJson(
+    ["--port", String(port), "sessions", "--limit", String(MAX_SESSIONS), "--full"],
+    30000,
+  );
+  const list = Array.isArray(rows)
+    ? rows
+    : Array.isArray(rows?.sessions)
+      ? rows.sessions
+      : [];
+  return {
+    sessions: sanitizeSessions(list, assistants),
+    withoutTime: list.filter(
+      (item) =>
+        item?.task
+        && (!Number.isFinite(item?.updatedAt) || item.updatedAt <= 0),
+    ).length,
+  };
+}
+
 function sanitizeRungs(list) {
   if (!Array.isArray(list)) return [];
   const seen = new Set();
@@ -322,12 +544,52 @@ function sanitizeModels(list) {
     seen.add(item.id);
     out.push({
       id: item.id,
+      ...(typeof item.label === "string" && item.label
+        ? { label: item.label }
+        : {}),
       ...(typeof item.provider === "string" && item.provider
         ? { provider: item.provider }
+        : {}),
+      ...(typeof item.providerName === "string" && item.providerName
+        ? { providerName: item.providerName }
+        : {}),
+      ...(typeof item.maker === "string" && item.maker
+        ? { maker: item.maker }
+        : {}),
+      ...(typeof item.tier === "string" && item.tier
+        ? { tier: item.tier }
+        : {}),
+      ...(typeof item.availableOn === "string" && item.availableOn
+        ? { availableOn: item.availableOn }
         : {}),
     });
   }
   return out;
+}
+
+export function modelAllowedForCredit(options, model, credit) {
+  const id = typeof model === "string" ? model : model?.id;
+  if (!id) return false;
+  if (!credit) return true;
+  const item = Array.isArray(options?.models)
+    ? options.models.find((candidate) => candidate?.id === id)
+    : null;
+  const tier = item?.tier;
+  const route = options?.routeByModel?.[id];
+  const profileModel = id.startsWith("profile:");
+  if (credit === "account") {
+    return route !== "relay"
+      && tier !== "builtin"
+      && (!options?.ownLegRefused || profileModel);
+  }
+  if (credit === "credit" || credit === "space") {
+    return route !== "direct"
+      && route !== "local"
+      && !profileModel
+      && !(Array.isArray(options?.ownOnlyModels)
+        && options.ownOnlyModels.includes(id));
+  }
+  return true;
 }
 
 async function readAgentOptionsFrame(cli, port, agent) {
@@ -366,12 +628,38 @@ function sanitizeAgentOptions(catalog) {
     models: sanitizeModels(catalog.models),
     effort: sanitizeRungs(catalog.effort),
     effortByModel,
+    ...(catalog.routeByModel
+      && typeof catalog.routeByModel === "object"
+      && !Array.isArray(catalog.routeByModel)
+      ? { routeByModel: { ...catalog.routeByModel } }
+      : {}),
+    ...(Array.isArray(catalog.ownOnlyModels)
+      ? { ownOnlyModels: [...catalog.ownOnlyModels] }
+      : {}),
+    ...(catalog.ownLegRefused === true ? { ownLegRefused: true } : {}),
   };
 }
 
 export async function readAgentOptions(cli, port, agent) {
   const out = await readAgentOptionsFrame(cli, port, agent);
   return sanitizeAgentOptions(out?.catalog);
+}
+
+async function readAgentDirectory(cli, port, agent) {
+  const out = await cli.runJson(
+    [
+      "--port",
+      String(port),
+      "chat",
+      "assistants",
+      "options",
+      "--agent",
+      String(agent || "codex"),
+    ],
+    30000,
+    { preferCli: true },
+  );
+  return Array.isArray(out?.agents) ? out.agents : [];
 }
 
 export async function readSnapshot(cli, port) {
@@ -393,7 +681,9 @@ export async function readSnapshot(cli, port) {
       optionsByAgent[agent] = sanitizeAgentOptions(out?.catalog);
       for (const item of Array.isArray(out?.agents) ? out.agents : []) {
         const id = typeof item?.id === "string" ? item.id.trim() : "";
-        if (!id) continue;
+        if (!id || item?.installed === false || item?.canBeAssistant === false) {
+          continue;
+        }
         availableAgents.set(id, {
           id,
           label: typeof item.label === "string" && item.label
@@ -408,6 +698,26 @@ export async function readSnapshot(cli, port) {
       optionsByAgent[agent] = { models: [], effort: [], effortByModel: {} };
     }
   }
+  if (!availableAgents.size) {
+    try {
+      for (const item of await readAgentDirectory(cli, port, agents[0] || "codex")) {
+        const id = typeof item?.id === "string" ? item.id.trim() : "";
+        if (!id || item?.installed === false || item?.canBeAssistant === false) {
+          continue;
+        }
+        availableAgents.set(id, {
+          id,
+          label: typeof item.label === "string" && item.label
+            ? item.label
+            : typeof item.name === "string" && item.name
+              ? item.name
+              : id,
+        });
+      }
+    } catch (error) {
+      optionErrors["(agents)"] = error instanceof Error ? error.message : String(error);
+    }
+  }
   for (const agent of availableAgents.keys()) {
     if (optionsByAgent[agent]) continue;
     try {
@@ -418,12 +728,26 @@ export async function readSnapshot(cli, port) {
     }
   }
 
+  let sessions = [];
+  let sessionsWithoutTime = 0;
+  let sessionsError = "";
+  try {
+    const read = await readSessions(cli, port, list.assistants);
+    sessions = read.sessions;
+    sessionsWithoutTime = read.withoutTime;
+  } catch (error) {
+    sessionsError = error instanceof Error ? error.message : String(error);
+  }
+
   return {
     assistants: list.assistants,
     canEdit: list.canEdit,
     optionsByAgent,
     optionErrors,
     agents: [...availableAgents.values()],
+    sessions,
+    sessionsWithoutTime,
+    sessionsError,
   };
 }
 
@@ -435,6 +759,7 @@ export function sanitizeAssistant(assistant) {
     agentLabel: assistant?.agentLabel ? String(assistant.agentLabel) : "",
     model: assistant?.model ? String(assistant.model) : "",
     effort: assistant?.effort ? String(assistant.effort) : "",
+    ...(assistant?.credit ? { credit: String(assistant.credit) } : {}),
     uid: assistant?.uid ? String(assistant.uid) : "",
     face: assistant?.face ? String(assistant.face) : "",
     disabled: assistant?.disabled === true,
@@ -454,6 +779,128 @@ export function visibleAssistant(assistant) {
   return out;
 }
 
+export function clientSnapshot(snapshot, snapshotId) {
+  return {
+    ok: true,
+    snapshotId,
+    canEdit: snapshot.canEdit,
+    assistants: (snapshot.assistants || []).map(sanitizeAssistant),
+    agents: Array.isArray(snapshot.agents) ? snapshot.agents : [],
+    optionsByAgent: snapshot.optionsByAgent,
+    optionErrors: snapshot.optionErrors,
+    sessions: snapshot.sessions,
+    sessionsWithoutTime: snapshot.sessionsWithoutTime,
+    sessionsError: snapshot.sessionsError,
+  };
+}
+
+export async function setAssistantEnabled(cli, port, { id, enabled } = {}) {
+  const assistantId = typeof id === "string" ? id.trim() : "";
+  if (!assistantId || typeof enabled !== "boolean") {
+    return {
+      ok: false,
+      code: "invalid",
+      message: "缺少 Bot 标识或启用状态。",
+    };
+  }
+  if (assistantId === "matrix" && !enabled) {
+    return {
+      ok: false,
+      code: "preset",
+      message: "Mira Bot 不能停用。",
+    };
+  }
+
+  const current = await readAssistants(cli, port);
+  if (!current.canEdit) {
+    return {
+      ok: false,
+      code: "forbidden",
+      message: "当前账号只能查看，只有 owner 或 admin 可以启停 Bot。",
+    };
+  }
+  const target = current.assistants.find((item) => item?.id === assistantId);
+  if (!target) {
+    return {
+      ok: false,
+      code: "not-found",
+      message: "Bot 已不存在，请刷新后重试。",
+    };
+  }
+  if ((target.disabled === true) === !enabled) {
+    return {
+      ok: true,
+      unchanged: true,
+      assistant: sanitizeAssistant(target),
+    };
+  }
+
+  const upsert = {
+    ...visibleAssistant(target),
+    disabled: enabled ? false : true,
+  };
+  const args = {
+    upsert,
+    ifMatch: visibleAssistant(target),
+  };
+  let updated = null;
+  if (JSON.stringify(args).length <= MAX_ARG_CHARS) {
+    const frame = frameOf(
+      await callAtom(cli, port, "chatAssistantsSave", args, 30000),
+      "chatAssistantsSaved",
+    );
+    if (frame.ok !== true) {
+      const message = frame.reason === "taken"
+        ? "Bot 配置刚发生变化，请刷新后重试。"
+        : hostError(frame);
+      return {
+        ok: false,
+        code: frame.reason || "refused",
+        message,
+        ...(Array.isArray(frame.problems) ? { problems: frame.problems } : {}),
+      };
+    }
+    updated = Array.isArray(frame.assistants)
+      ? frame.assistants.find((item) => item?.id === assistantId)
+      : null;
+  } else {
+    try {
+      const out = await cli.runJson(
+        [
+          "--port",
+          String(port),
+          "chat",
+          "assistants",
+          "save",
+          assistantId,
+          enabled ? "--on" : "--off",
+        ],
+        30000,
+      );
+      if (out?.ok !== true) {
+        return {
+          ok: false,
+          code: out?.reason || "refused",
+          message: hostError(out),
+          ...(Array.isArray(out?.problems) ? { problems: out.problems } : {}),
+        };
+      }
+      const after = await readAssistants(cli, port);
+      updated = after.assistants.find((item) => item?.id === assistantId) || null;
+    } catch (error) {
+      return {
+        ok: false,
+        code: "save_failed",
+        message: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+  return {
+    ok: true,
+    assistant: sanitizeAssistant(updated || { ...target, disabled: !enabled }),
+  };
+}
+
 export function allowedEfforts(options, model) {
   if (
     options?.effortByModel
@@ -470,9 +917,12 @@ function configOnly(assistant) {
   return JSON.stringify(visibleAssistant(assistant));
 }
 
-export function preflightUpdates(snapshot, currentAssistants, updates) {
+export function preflightUpdates(snapshot, currentAssistants, updates, { allowEmpty = false } = {}) {
   const problems = [];
   if (!Array.isArray(updates) || updates.length === 0) {
+    if (allowEmpty) {
+      return { problems: [], plans: [], unchanged: [] };
+    }
     return {
       problems: [{ field: "updates", code: "empty" }],
       plans: [],
@@ -552,6 +1002,16 @@ export function preflightUpdates(snapshot, currentAssistants, updates) {
       problems.push({ id, field: "model", code: "not-on-menu", value: model });
       continue;
     }
+    if (!modelAllowedForCredit(options, model, current.credit)) {
+      problems.push({
+        id,
+        field: "model",
+        code: "model-not-for-credit",
+        value: model,
+        credit: current.credit,
+      });
+      continue;
+    }
     if (
       effort !== undefined
       && !allowedEfforts(options, model).some((item) => item.id === effort)
@@ -579,6 +1039,184 @@ export function preflightUpdates(snapshot, currentAssistants, updates) {
   }
 
   return { problems, plans, unchanged };
+}
+
+export function preflightSessionUpdates(
+  snapshot,
+  currentAssistants,
+  updates,
+  sessionUpdates,
+  { rangeMs = 0, now = Date.now() } = {},
+) {
+  const problems = [];
+  const skipped = [];
+  if (sessionUpdates === undefined || sessionUpdates === null) {
+    return { problems, plans: [], unchanged: [], skipped };
+  }
+  if (!Array.isArray(sessionUpdates)) {
+    return {
+      problems: [{ field: "sessionUpdates", code: "invalid" }],
+      plans: [],
+      unchanged: [],
+      skipped,
+    };
+  }
+  if (sessionUpdates.length > MAX_SESSIONS) {
+    return {
+      problems: [{
+        field: "sessionUpdates",
+        code: "session-too-many",
+        value: String(sessionUpdates.length),
+      }],
+      plans: [],
+      unchanged: [],
+      skipped,
+    };
+  }
+  if (sessionUpdates.length === 0) {
+    return { problems, plans: [], unchanged: [], skipped };
+  }
+  if (!rangeMs) {
+    return {
+      problems: [{ field: "sessionRange", code: "session-range-required" }],
+      plans: [],
+      unchanged: [],
+      skipped,
+    };
+  }
+
+  const targetByBot = new Map();
+  for (const raw of Array.isArray(updates) ? updates : []) {
+    const id = typeof raw?.id === "string" ? raw.id.trim() : "";
+    const model = typeof raw?.model === "string" ? raw.model.trim() : "";
+    if (!id || !model) continue;
+    targetByBot.set(id, {
+      model,
+      agent: typeof raw?.agent === "string" ? raw.agent.trim() : "",
+    });
+  }
+
+  const currentById = new Map(currentAssistants.map((assistant) => [assistant.id, assistant]));
+  const snapshotByKey = new Map(
+    (Array.isArray(snapshot.sessions) ? snapshot.sessions : [])
+      .map((session) => [session.sessionKey, session]),
+  );
+  const seen = new Set();
+  const plans = [];
+  const unchanged = [];
+
+  for (const raw of sessionUpdates) {
+    const sessionKey = typeof raw?.sessionKey === "string" ? raw.sessionKey.trim() : "";
+    if (!sessionKey) {
+      problems.push({ sessionKey: "(missing)", field: "sessionKey", code: "session-empty" });
+      continue;
+    }
+    if (seen.has(sessionKey)) {
+      problems.push({ sessionKey, field: "sessionKey", code: "session-duplicate" });
+      continue;
+    }
+    seen.add(sessionKey);
+
+    const session = snapshotByKey.get(sessionKey);
+    if (!session) {
+      problems.push({ sessionKey, field: "sessionKey", code: "session-not-found" });
+      continue;
+    }
+    const lastActivityAt =
+      Number.isFinite(session.lastActivityAt) && session.lastActivityAt > 0
+        ? session.lastActivityAt
+        : 0;
+    if (!lastActivityAt) {
+      skipped.push({
+        sessionKey,
+        title: session.title || sessionKey,
+        code: "session-time-unknown",
+      });
+      continue;
+    }
+    if (lastActivityAt > now + SESSION_FUTURE_TOLERANCE_MS) {
+      skipped.push({
+        sessionKey,
+        title: session.title || sessionKey,
+        code: "session-time-invalid",
+      });
+      continue;
+    }
+    if (now - lastActivityAt > rangeMs) {
+      skipped.push({
+        sessionKey,
+        title: session.title || sessionKey,
+        code: "session-out-of-range",
+      });
+      continue;
+    }
+    const botId = typeof session.botId === "string" ? session.botId : "";
+    const bot = currentById.get(botId);
+    if (!botId || !bot) {
+      problems.push({ sessionKey, field: "bot", code: "session-bot-missing" });
+      continue;
+    }
+    const target = targetByBot.get(botId);
+    const model = target?.model || (typeof bot.model === "string" ? bot.model.trim() : "");
+    if (!model) {
+      problems.push({ sessionKey, field: "model", code: "session-bot-model-missing" });
+      continue;
+    }
+    const agent = target?.agent || bot.agent;
+    const options = snapshot.optionsByAgent?.[agent];
+    if (!options || !Array.isArray(options.models) || options.models.length === 0) {
+      problems.push({
+        sessionKey,
+        field: "agent",
+        code: snapshot.optionErrors?.[agent]
+          ? "session-options-unavailable"
+          : "session-model-menu-unavailable",
+      });
+      continue;
+    }
+    if (!options.models.some((item) => item.id === model)) {
+      problems.push({
+        sessionKey,
+        field: "model",
+        code: "session-model-not-on-menu",
+        value: model,
+      });
+      continue;
+    }
+    if (!modelAllowedForCredit(options, model, bot.credit)) {
+      problems.push({
+        sessionKey,
+        field: "model",
+        code: "session-model-not-for-credit",
+        value: model,
+        credit: bot.credit,
+      });
+      continue;
+    }
+
+    if (session.model === model) {
+      unchanged.push({
+        sessionKey,
+        botId,
+        botName: bot.name || bot.id,
+        title: session.title || sessionKey,
+        model,
+      });
+      continue;
+    }
+
+    plans.push({
+      sessionKey,
+      botId,
+      botName: bot.name || bot.id,
+      title: session.title || sessionKey,
+      agent,
+      model,
+      expectedModel: session.model,
+    });
+  }
+
+  return { problems, plans, unchanged, skipped };
 }
 
 async function saveOne(cli, port, plan) {
@@ -639,15 +1277,88 @@ async function saveOne(cli, port, plan) {
   }
 }
 
-export async function applyUpdates(cli, { port, snapshot, updates }) {
-  const current = await readAssistants(cli, port);
-  const preflight = preflightUpdates(snapshot, current.assistants, updates);
-  if (preflight.problems.length) {
+async function writeSessionModel(cli, port, plan) {
+  const reqId = `session-${crypto.randomUUID()}`;
+  try {
+    const frame = frameOf(
+      await callAtom(
+        cli,
+        port,
+        "setSessionModel",
+        {
+          reqId,
+          sessionKey: plan.sessionKey,
+          model: plan.model,
+        },
+        30000,
+      ),
+      "sessionModelSet",
+    );
+    if (frame.ok !== true) {
+      return {
+        ok: false,
+        code: frame.reason || "refused",
+      };
+    }
+    return {
+      ok: true,
+      model: typeof frame.model === "string" ? frame.model : plan.model,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      code: "session-write-failed",
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+export async function applyUpdates(
+  cli,
+  { port, snapshot, updates, sessionUpdates = [], sessionRange = "" },
+) {
+  const hasBotUpdates = Array.isArray(updates) && updates.length > 0;
+  const hasSessionUpdates =
+    Array.isArray(sessionUpdates) && sessionUpdates.length > 0;
+  if (!hasBotUpdates && !hasSessionUpdates) {
     return {
       ok: false,
       code: "invalid",
-      message: "有 Bot 不满足保存条件，未做任何修改。",
-      problems: preflight.problems,
+      message: "没有需要保存的 Bot 或任务会话。",
+      problems: [{ field: "updates", code: "empty" }],
+    };
+  }
+  const rangeMs = sessionRangeMs(sessionRange);
+  if (hasSessionUpdates && !rangeMs) {
+    return {
+      ok: false,
+      code: "invalid",
+      message: "同步任务会话前必须选择最近 10 分钟或最近 1 小时。",
+      problems: [{ field: "sessionRange", code: "session-range-required" }],
+    };
+  }
+
+  const current = await readAssistants(cli, port);
+  const preflight = preflightUpdates(
+    snapshot,
+    current.assistants,
+    updates,
+    { allowEmpty: hasSessionUpdates },
+  );
+  const sessionPreflight = preflightSessionUpdates(
+    snapshot,
+    current.assistants,
+    updates,
+    sessionUpdates,
+    { rangeMs, now: Date.now() },
+  );
+  const problems = [...preflight.problems, ...sessionPreflight.problems];
+  if (problems.length) {
+    return {
+      ok: false,
+      code: "invalid",
+      message: "有 Bot 或任务会话不满足保存条件，未做任何修改。",
+      problems,
     };
   }
 
@@ -667,6 +1378,10 @@ export async function applyUpdates(cli, { port, snapshot, updates }) {
         message: "保存被 Mira 拒绝，已保存的 Bot 不会回滚。",
         partial: results.length > 0,
         results,
+        sessionsSkipped:
+          sessionPreflight.plans.length
+          + sessionPreflight.unchanged.length
+          + sessionPreflight.skipped.length,
         failure: {
           id: plan.id,
           reason: frame.reason ?? "invalid",
@@ -683,12 +1398,136 @@ export async function applyUpdates(cli, { port, snapshot, updates }) {
     });
   }
 
+  const sessionResults = [];
+  const sessionFailures = [];
+  const sessionSkips = [...sessionPreflight.skipped];
+  if (sessionPreflight.plans.length) {
+    let currentSessions;
+    try {
+      currentSessions = (await readSessions(cli, port, current.assistants)).sessions;
+    } catch (error) {
+      for (const plan of sessionPreflight.plans) {
+        sessionFailures.push({
+          sessionKey: plan.sessionKey,
+          botId: plan.botId,
+          code: "session-list-unavailable",
+          reason: error instanceof Error ? error.message : String(error),
+        });
+      }
+      currentSessions = null;
+    }
+
+    if (currentSessions) {
+      const freshByKey = new Map(
+        currentSessions.map((session) => [session.sessionKey, session]),
+      );
+      const sessionNow = Date.now();
+      for (const plan of sessionPreflight.plans) {
+        const fresh = freshByKey.get(plan.sessionKey);
+        if (!fresh) {
+          sessionFailures.push({
+            sessionKey: plan.sessionKey,
+            botId: plan.botId,
+            code: "session-not-found",
+          });
+          continue;
+        }
+        const freshActivity =
+          Number.isFinite(fresh.lastActivityAt) && fresh.lastActivityAt > 0
+            ? fresh.lastActivityAt
+            : 0;
+        if (!freshActivity) {
+          sessionSkips.push({
+            sessionKey: plan.sessionKey,
+            title: plan.title,
+            code: "session-time-unknown",
+          });
+          continue;
+        }
+        if (freshActivity > sessionNow + SESSION_FUTURE_TOLERANCE_MS) {
+          sessionSkips.push({
+            sessionKey: plan.sessionKey,
+            title: plan.title,
+            code: "session-time-invalid",
+          });
+          continue;
+        }
+        if (sessionNow - freshActivity > rangeMs) {
+          sessionSkips.push({
+            sessionKey: plan.sessionKey,
+            title: plan.title,
+            code: "session-out-of-range",
+          });
+          continue;
+        }
+        if (fresh.model !== plan.expectedModel) {
+          sessionFailures.push({
+            sessionKey: plan.sessionKey,
+            botId: plan.botId,
+            code: "session-changed",
+            value: `${plan.expectedModel} -> ${fresh.model}`,
+          });
+          continue;
+        }
+        if (fresh.model === plan.model) {
+          continue;
+        }
+        const written = await writeSessionModel(cli, port, plan);
+        if (!written.ok) {
+          sessionFailures.push({
+            sessionKey: plan.sessionKey,
+            botId: plan.botId,
+            code: written.code,
+            ...(written.reason ? { reason: written.reason } : {}),
+          });
+          continue;
+        }
+        sessionResults.push({
+          sessionKey: plan.sessionKey,
+          botId: plan.botId,
+          botName: plan.botName,
+          title: plan.title,
+          model: written.model,
+          effortCleared: true,
+        });
+      }
+    }
+  }
+
   const final = await readAssistants(cli, port);
+  const sessionSkipped =
+    sessionPreflight.unchanged.length + sessionSkips.length;
+  const notes = sessionResults.length ? [SESSION_EFFORT_NOTE] : [];
+  if (sessionFailures.length) {
+    return {
+      ok: false,
+      code: "session_apply_failed",
+      message: "Bot 已保存，但部分任务会话同步失败；已成功的不回滚。",
+      partial: results.length > 0 || sessionResults.length > 0,
+      applied: results.length,
+      unchanged: preflight.unchanged.length,
+      results,
+      sessionApplied: sessionResults.length,
+      sessionSkipped,
+      sessionResults,
+      sessionSkips,
+      sessionFailures,
+      notes,
+      assistants: final.assistants.map(sanitizeAssistant),
+      canEdit: final.canEdit,
+    };
+  }
+
   return {
     ok: true,
     applied: results.length,
     unchanged: preflight.unchanged.length,
     results,
+    sessionApplied: sessionResults.length,
+    sessionSkipped,
+    sessionResults,
+    sessionSkips,
+    notes,
     assistants: final.assistants.map(sanitizeAssistant),
     canEdit: final.canEdit,
   };

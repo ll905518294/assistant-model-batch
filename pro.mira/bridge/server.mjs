@@ -1,9 +1,12 @@
 import crypto from "node:crypto";
 import {
   applyUpdates,
+  clientSnapshot,
   createCli,
+  openChatCard,
+  readChatTargets,
   readSnapshot,
-  sanitizeAssistant,
+  setAssistantEnabled,
 } from "./bridge-core.mjs";
 
 const cli = createCli();
@@ -15,7 +18,8 @@ let queue = Promise.resolve();
 const TOOLS = [
   {
     name: "get_snapshot",
-    description: "Read Mira bots and their available model and reasoning menus.",
+    description:
+      "Read Mira bots, their model menus, and existing task sessions by executing bot.",
     inputSchema: {
       type: "object",
       properties: {},
@@ -24,14 +28,15 @@ const TOOLS = [
   },
   {
     name: "apply_batch",
-    description: "Apply model and reasoning changes to selected Mira bots.",
+    description:
+      "Apply model changes to selected bots and optionally sync selected task sessions.",
     inputSchema: {
       type: "object",
       properties: {
         snapshotId: { type: "string" },
         updates: {
           type: "array",
-          minItems: 1,
+          minItems: 0,
           maxItems: 300,
           items: {
             type: "object",
@@ -44,8 +49,71 @@ const TOOLS = [
             additionalProperties: false,
           },
         },
+        sessionUpdates: {
+          type: "array",
+          minItems: 0,
+          maxItems: 300,
+          items: {
+            type: "object",
+            properties: {
+              sessionKey: { type: "string" },
+            },
+            required: ["sessionKey"],
+            additionalProperties: false,
+          },
+        },
+        sessionRange: {
+          type: "string",
+          enum: ["10m", "30m", "1h"],
+        },
       },
-      required: ["snapshotId", "updates"],
+      required: ["snapshotId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_session_targets",
+    description:
+      "Read which task chat card each session opens, or null when it has no task card.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sessionKeys: {
+          type: "array",
+          minItems: 1,
+          maxItems: 100,
+          items: { type: "string" },
+        },
+      },
+      required: ["sessionKeys"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "open_chat",
+    description:
+      "Open the assistant chat at a task card (room and message seq).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        room: { type: "string" },
+        seq: { type: "integer" },
+        sessionKey: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "set_bot_enabled",
+    description:
+      "Enable or disable one bot immediately, preserving its other settings.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        enabled: { type: "boolean" },
+      },
+      required: ["id", "enabled"],
       additionalProperties: false,
     },
   },
@@ -84,14 +152,7 @@ async function getSnapshot() {
     port,
     createdAt: Date.now(),
   });
-  return {
-    ok: true,
-    snapshotId,
-    canEdit: snapshot.canEdit,
-    assistants: snapshot.assistants.map(sanitizeAssistant),
-    optionsByAgent: snapshot.optionsByAgent,
-    optionErrors: snapshot.optionErrors,
-  };
+  return clientSnapshot(snapshot, snapshotId);
 }
 
 async function applyBatch(args) {
@@ -105,18 +166,41 @@ async function applyBatch(args) {
       message: "配置快照已过期，请刷新后重新确认。",
     };
   }
-  if (!Array.isArray(args.updates)) {
+  const updates = args.updates === undefined ? [] : args.updates;
+  if (!Array.isArray(updates)) {
     return {
       ok: false,
       code: "invalid",
       message: "updates 必须是数组。",
     };
   }
+  if (
+    args.sessionUpdates !== undefined
+    && !Array.isArray(args.sessionUpdates)
+  ) {
+    return {
+      ok: false,
+      code: "invalid",
+      message: "sessionUpdates 必须是数组。",
+    };
+  }
+  if (
+    updates.length === 0
+    && (!Array.isArray(args.sessionUpdates) || args.sessionUpdates.length === 0)
+  ) {
+    return {
+      ok: false,
+      code: "invalid",
+      message: "没有需要保存的 Bot 或任务会话。",
+    };
+  }
 
   const result = await applyUpdates(cli, {
     port: snapshot.port,
     snapshot,
-    updates: args.updates,
+    updates,
+    sessionUpdates: Array.isArray(args.sessionUpdates) ? args.sessionUpdates : [],
+    sessionRange: typeof args.sessionRange === "string" ? args.sessionRange : "",
   });
   snapshots.delete(snapshotId);
   return result;
@@ -131,6 +215,43 @@ async function callTool(name, args) {
   }
   if (name === "get_snapshot") return toolResult(await getSnapshot());
   if (name === "apply_batch") return toolResult(await applyBatch(asObject(args)));
+  if (name === "get_session_targets") {
+    const value = asObject(args);
+    const keys = (Array.isArray(value.sessionKeys) ? value.sessionKeys : [])
+      .map((key) => (typeof key === "string" ? key.trim() : ""))
+      .filter(Boolean)
+      .slice(0, 100);
+    if (!keys.length) return toolResult({ ok: true, targets: {} });
+    const port = await cli.resolvePort();
+    return toolResult({
+      ok: true,
+      targets: await readChatTargets(cli, port, keys),
+    });
+  }
+  if (name === "open_chat") {
+    const port = await cli.resolvePort();
+    const value = asObject(args);
+    let room = typeof value.room === "string" ? value.room.trim() : "";
+    let seq = Number.isInteger(value.seq) && value.seq > 0 ? value.seq : 0;
+    if ((!room || !seq) && typeof value.sessionKey === "string" && value.sessionKey.trim()) {
+      const sessionKey = value.sessionKey.trim();
+      const targets = await readChatTargets(cli, port, [sessionKey]);
+      const target = targets[sessionKey];
+      if (target) {
+        room = target.room;
+        seq = target.seq;
+      }
+    }
+    return toolResult(await openChatCard(cli, port, { room, seq }));
+  }
+  if (name === "set_bot_enabled") {
+    const port = await cli.resolvePort();
+    const value = asObject(args);
+    return toolResult(await setAssistantEnabled(cli, port, {
+      id: value.id,
+      enabled: value.enabled,
+    }));
+  }
   return toolFailure("not_found", `未知工具：${name}`);
 }
 

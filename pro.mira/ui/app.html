@@ -302,6 +302,129 @@
       background: color-mix(in srgb, var(--primary) 10%, transparent);
     }
 
+    .run-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--ok);
+      font-size: 10px;
+      font-weight: 650;
+      line-height: 1.4;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .run-pill:hover:not(:disabled) {
+      background: none;
+    }
+
+    .run-pill .run-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .run-pill.unknown {
+      color: var(--muted-foreground);
+    }
+
+    .run-pill.expanded {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .run-pill.waiting {
+      color: var(--warn);
+    }
+
+    .run-pill.error {
+      color: var(--bad);
+    }
+
+    .run-sessions {
+      grid-column: 1 / -1;
+      max-height: 104px;
+      overflow-y: auto;
+      padding: 1px 0 1px 7px;
+      border: 0;
+      border-left: 2px solid color-mix(in srgb, var(--muted-foreground) 22%, transparent);
+      background: none;
+      display: grid;
+      gap: 2px;
+      cursor: default;
+    }
+
+    .run-sessions-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .run-sessions-info {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .run-sessions-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--foreground);
+      line-height: 1.35;
+      flex: 1;
+    }
+
+    .run-sessions-meta {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--muted-foreground);
+      font-size: 9.5px;
+      line-height: 1.3;
+      flex: none;
+    }
+
+    .run-open-btn {
+      min-height: 20px;
+      padding: 0 6px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--background);
+      color: var(--muted-foreground);
+      font-size: 9.5px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .run-open-btn:hover {
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+    }
+
+    .run-open-btn.chat-action {
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+    }
+
+    .run-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex: none;
+    }
+
     .table-card {
       overflow: auto;
     }
@@ -619,7 +742,7 @@
       flex: 1;
       min-height: 0;
       overflow: auto;
-      padding: 0 2px 4px;
+      padding: 4px 2px 6px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -640,24 +763,31 @@
     .bot-list {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 6px;
+      gap: 10px;
     }
 
     .bot-card {
+      position: relative;
+      isolation: isolate;
       display: grid;
-      grid-template-columns: 18px 26px minmax(0, 1fr);
+      grid-template-columns: 16px 24px minmax(0, 1fr);
       align-items: center;
-      gap: 7px;
-      padding: 8px 9px;
+      gap: 5px;
+      padding: 5px 8px;
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 8px;
       background: var(--card);
       cursor: pointer;
       transition: border-color .12s, background .12s;
     }
 
+    .bot-card > * {
+      position: relative;
+      z-index: 1;
+    }
+
     .bot-card.no-check {
-      grid-template-columns: 26px minmax(0, 1fr);
+      grid-template-columns: 24px minmax(0, 1fr);
     }
 
     .bot-card:hover {
@@ -693,14 +823,148 @@
       opacity: .8;
     }
 
+    .bot-card.disabled,
+    .bot-card.disabled.selected,
+    .bot-card.disabled.unchanged {
+      opacity: .52;
+      filter: grayscale(1);
+      background: color-mix(in srgb, var(--muted) 30%, var(--card));
+    }
+
+    .bot-card.disabled:hover {
+      opacity: .7;
+    }
+
+    .bot-card.running {
+      border-color: color-mix(in srgb, var(--ok) 46%, var(--border));
+    }
+
+    .bot-card.running::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: inherit;
+      background: linear-gradient(
+        105deg,
+        transparent 18%,
+        color-mix(in srgb, var(--ok) 9%, transparent) 42%,
+        color-mix(in srgb, var(--ok) 20%, transparent) 50%,
+        color-mix(in srgb, var(--ok) 9%, transparent) 58%,
+        transparent 82%
+      );
+      background-size: 220% 100%;
+      background-repeat: no-repeat;
+      pointer-events: none;
+      opacity: .78;
+      animation: bot-running-card 3.2s ease-in-out infinite;
+    }
+
+    @keyframes bot-running-card {
+      from {
+        background-position: 120% 0;
+      }
+      to {
+        background-position: -120% 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bot-card.running::after {
+        background: color-mix(in srgb, var(--ok) 8%, transparent);
+        animation: none;
+      }
+    }
+
+    .bot-card.dragging {
+      opacity: .4;
+    }
+
+    .bot-card.drop-before {
+      box-shadow: 0 -2px 0 0 var(--primary);
+    }
+
+    .bot-card.drop-after {
+      box-shadow: 0 2px 0 0 var(--primary);
+    }
+
+    .drag-handle {
+      position: absolute;
+      left: var(--handle-left, 21px);
+      top: 50%;
+      z-index: 3;
+      display: inline-grid;
+      width: 7px;
+      height: 18px;
+      transform: translateY(-50%);
+      place-items: center;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      color: var(--muted-foreground);
+      opacity: 0;
+      pointer-events: none;
+      cursor: grab;
+      transition: opacity .12s;
+    }
+
+    .drag-handle svg {
+      display: block;
+      width: 6px;
+      height: 13px;
+    }
+
+    .bot-card.no-check .drag-handle {
+      --handle-left: 1px;
+    }
+
+    .bot-card:hover .drag-handle,
+    .bot-card:focus-visible .drag-handle,
+    .bot-card.dragging .drag-handle {
+      opacity: .85;
+      pointer-events: auto;
+    }
+
+    .disabled-bots {
+      margin-top: 1px;
+    }
+
+    .disabled-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: 28px;
+      padding: 4px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--muted) 35%, var(--card));
+      color: var(--muted-foreground);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .disabled-toggle .disabled-caret {
+      font-size: 10px;
+      transition: transform .12s;
+    }
+
+    .disabled-toggle[aria-expanded="true"] .disabled-caret {
+      transform: rotate(180deg);
+    }
+
+    .disabled-bot-list {
+      margin-top: 7px;
+    }
+
     .bot-card input {
       margin: 0;
     }
 
     .bot-avatar {
       display: inline-grid;
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       place-items: center;
       overflow: hidden;
       border-radius: 7px;
@@ -722,7 +986,71 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 5px;
+      gap: 4px;
+    }
+
+    .bot-head-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+    }
+
+    .bot-switch {
+      position: relative;
+      width: 26px;
+      height: 15px;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--muted-foreground) 28%, var(--border));
+      flex: none;
+      transition: background .12s;
+    }
+
+    .bot-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--background);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 18%);
+      transition: transform .12s, background .12s;
+    }
+
+    .bot-switch[aria-checked="true"] {
+      background: var(--primary);
+    }
+
+    .bot-switch[aria-checked="true"]::after {
+      transform: translateX(11px);
+      background: var(--primary-foreground);
+    }
+
+    .bot-switch[aria-checked="true"]:hover:not(:disabled) {
+      background: var(--primary);
+      filter: brightness(.94);
+    }
+
+    .bot-switch[aria-checked="false"]:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--muted-foreground) 42%, var(--border));
+    }
+
+    .bot-switch:disabled {
+      cursor: default;
+      opacity: .5;
+    }
+
+    .bot-switch.locked {
+      opacity: .35;
+    }
+
+    .bot-switch.busy::after {
+      opacity: .55;
     }
 
     .bot-title {
@@ -737,8 +1065,8 @@
       display: inline-block;
       overflow: hidden;
       font-weight: 750;
-      font-size: 13.5px;
-      line-height: 1.35;
+      font-size: 13px;
+      line-height: 1.3;
       text-overflow: ellipsis;
       white-space: nowrap;
       min-width: 0;
@@ -746,13 +1074,13 @@
 
     .bot-line {
       display: block;
-      margin-top: 2px;
+      margin-top: 1px;
       overflow: hidden;
       color: color-mix(in srgb, var(--foreground) 76%, var(--muted-foreground));
       font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 550;
-      line-height: 1.4;
+      line-height: 1.35;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -1040,18 +1368,18 @@
       }
 
       .bot-card {
-        grid-template-columns: 22px 28px minmax(0, 1fr);
-        gap: 8px;
-        padding: 9px 10px;
+        grid-template-columns: 20px 24px minmax(0, 1fr);
+        gap: 6px;
+        padding: 7px 8px;
       }
 
       .bot-card.no-check {
-        grid-template-columns: 28px minmax(0, 1fr);
+        grid-template-columns: 24px minmax(0, 1fr);
       }
 
       .bot-avatar {
-        width: 28px;
-        height: 28px;
+        width: 24px;
+        height: 24px;
       }
     }
 
@@ -1114,7 +1442,7 @@
     }
 
     .bot-pane .scroll-area {
-      padding: 0 2px 2px;
+      padding: 6px 2px 4px;
     }
 
     .action-pane {
@@ -1159,6 +1487,205 @@
     .action-row #refresh {
       min-height: 30px;
       padding: 0 10px;
+    }
+
+    .session-sync {
+      display: grid;
+      gap: 6px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+    }
+
+    .session-sync.simple {
+      display: block;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    .session-sync.simple label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted-foreground);
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+    }
+
+    .session-sync.simple input {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+    }
+
+    .sync-settings-sheet {
+      width: min(560px, 100%);
+    }
+
+    .sync-settings-body {
+      gap: 10px;
+    }
+
+    .run-animation-setting {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+    }
+
+    .run-animation-copy {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .run-animation-copy strong {
+      font-size: 12.5px;
+      font-weight: 650;
+    }
+
+    .run-animation-copy span {
+      color: var(--muted-foreground);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .sync-settings-body .session-sync-list {
+      max-height: min(320px, 45vh);
+    }
+
+    .session-sync-head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .session-sync-head label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .session-sync-head input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+    }
+
+    .session-sync-head select {
+      min-height: 28px;
+      max-width: 152px;
+      padding: 0 22px 0 7px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--background);
+      color: inherit;
+      font-size: 11px;
+    }
+
+    .session-sync-count {
+      margin-left: auto;
+      color: var(--muted-foreground);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .session-sync-note {
+      color: var(--muted-foreground);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .session-sync-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .session-sync-actions button {
+      min-height: 26px;
+      padding: 0 8px;
+      border-radius: 7px;
+      font-size: 11px;
+    }
+
+    .session-sync-list {
+      display: grid;
+      gap: 3px;
+      max-height: 176px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .session-row {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 4px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .session-row:hover {
+      background: var(--layer-hover);
+    }
+
+    .session-row input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+    }
+
+    .session-row-main {
+      min-width: 0;
+      display: grid;
+      gap: 1px;
+    }
+
+    .session-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 11.5px;
+      font-weight: 620;
+    }
+
+    .session-meta {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--muted-foreground);
+      font-size: 10.5px;
+    }
+
+    .session-target {
+      max-width: 230px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .session-target.changed {
+      color: var(--primary);
+    }
+
+    .session-target.same {
+      color: var(--muted-foreground);
     }
 
     @media (max-width: 430px) {
@@ -1254,6 +1781,25 @@
       display: block;
       width: 100%;
       height: 100%;
+    }
+
+    .combo-icon .brand-icon-tile {
+      display: grid;
+      width: 16px;
+      height: 16px;
+      padding: 2px;
+      box-sizing: border-box;
+      place-items: center;
+      border-radius: 4px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .combo-icon .brand-icon-tile img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
 
     .combo select {
@@ -1808,8 +2354,16 @@
     }
 
     .icon-btn {
+      display: inline-grid;
       width: 30px;
       padding: 0;
+      place-items: center;
+    }
+
+    .icon-btn svg {
+      display: block;
+      width: 15px;
+      height: 15px;
     }
 
     .guide-btn {
@@ -1846,6 +2400,10 @@
 
     .bot-avatar {
       border-radius: 9px;
+    }
+
+    .bot-head .run-pill {
+      flex: none;
     }
 
     .preset-chip,
@@ -2178,16 +2736,19 @@
           </svg>
           <div class="pane-heading">
             <strong>Bot 模型批量设置</strong>
-            <span id="bot-summary" class="muted">共 0 个</span>
+            <span id="bot-summary" class="muted">0 个 Bot</span>
           </div>
         </div>
         <div class="pane-actions">
+          <button id="search-toggle" class="search-toggle icon-btn" type="button" aria-label="搜索 Bot" title="搜索 Bot" aria-expanded="false" aria-controls="search-row">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12.4 12.4L17 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
           <button id="guide-toggle" class="guide-btn" type="button" aria-label="打开图文使用指南" title="图文使用指南" aria-expanded="false" aria-controls="guide-overlay">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5c2.4-.5 4.4 0 6.5 1.4v10c-2.1-1.4-4.1-1.9-6.5-1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16.5 4.5c-2.4-.5-4.4 0-6.5 1.4v10c2.1-1.4 4.1-1.9 6.5-1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
             <span>指南</span>
           </button>
-          <button id="search-toggle" class="search-toggle icon-btn" type="button" aria-label="搜索 Bot" title="搜索 Bot" aria-expanded="false" aria-controls="search-row">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12.4 12.4L17 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <button id="sync-settings-toggle" class="icon-btn" type="button" aria-label="设置" title="设置（同步与显示）" aria-expanded="false" aria-controls="sync-settings-overlay">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.43 7.43 0 0 0 .05-.94 7.43 7.43 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7.3 7.3 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.43 7.43 0 0 0-.05.94 7.43 7.43 0 0 0 .05.94L2.86 14.52a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96a7.3 7.3 0 0 0 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7.3 7.3 0 0 0 1.62-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
           </button>
         </div>
       </div>
@@ -2212,6 +2773,13 @@
           <div id="loading" class="loading">正在读取 Bot 配置...</div>
           <div id="empty" class="empty" hidden>没有可读取的 Bot。</div>
           <div id="bot-list" class="bot-list" role="list" hidden></div>
+          <div id="disabled-bots" class="disabled-bots" hidden>
+            <button id="disabled-toggle" class="disabled-toggle" type="button" aria-expanded="false" aria-controls="disabled-bot-list">
+              <span id="disabled-toggle-label">已停用</span>
+              <span class="disabled-caret" aria-hidden="true">▾</span>
+            </button>
+            <div id="disabled-bot-list" class="bot-list disabled-bot-list" role="list" hidden></div>
+          </div>
         </section>
       </div>
     </section>
@@ -2243,13 +2811,13 @@
 
       <div class="combo-row">
         <div class="combo combo-agent combo-menu-host">
-          <button id="agent-trigger" class="combo-button" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="按 Agent 筛选">
+          <button id="agent-trigger" class="combo-button" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="统一 Agent">
             <span id="agent-icon" class="combo-icon" aria-hidden="true"></span>
             <span class="combo-label">Agent</span>
             <span id="agent-value" class="combo-value">保持当前</span>
             <span class="combo-caret" aria-hidden="true">▾</span>
           </button>
-          <div id="agent-menu" class="combo-menu" role="listbox" aria-label="按 Agent 筛选" hidden></div>
+          <div id="agent-menu" class="combo-menu" role="listbox" aria-label="统一 Agent" hidden></div>
         </div>
         <div class="combo combo-model combo-menu-host">
           <button id="model-trigger" class="combo-button" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="统一模型" disabled>
@@ -2271,9 +2839,6 @@
         </div>
       </div>
 
-      <div id="helper-row" class="helper-row" hidden>
-        <span id="helper" class="helper"></span>
-      </div>
     </section>
 
     <section class="action-row" aria-label="保存">
@@ -2286,6 +2851,58 @@
       <button id="apply" type="button" class="primary" disabled>应用</button>
     </section>
   </main>
+
+  <div id="sync-settings-overlay" class="guide-overlay sync-settings-overlay" hidden>
+    <section class="guide-sheet sync-settings-sheet" role="dialog" aria-modal="true" aria-labelledby="sync-settings-title">
+      <header class="guide-head">
+        <div>
+            <span class="guide-kicker">设置</span>
+            <h2 id="sync-settings-title">同步与显示设置</h2>
+        </div>
+        <button id="sync-settings-close" class="guide-close" type="button" aria-label="关闭设置" title="关闭">×</button>
+      </header>
+      <div class="guide-scroll sync-settings-body">
+        <div id="session-sync" class="session-sync simple">
+          <label id="session-sync-label" for="session-sync-toggle" title="同步更新近期活跃会话">
+            <input id="session-sync-toggle" type="checkbox" checked />
+            <span>同步更新近期活跃会话</span>
+          </label>
+        </div>
+        <div id="helper-row" class="helper-row" hidden>
+          <span id="helper" class="helper"></span>
+        </div>
+        <div class="run-animation-setting">
+          <div class="run-animation-copy">
+            <strong>运行卡片动画</strong>
+            <span>Bot 有会话运行时，整张卡片底色轻微流动，不遮挡按钮。</span>
+          </div>
+          <button id="run-animation-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭运行卡片动画" title="点击关闭运行卡片动画"></button>
+        </div>
+        <div class="run-animation-setting">
+          <div class="run-animation-copy">
+            <strong>运行会话自动展开</strong>
+            <span>Bot 开始运行任务时自动展开会话列表，运行结束后自动收起；仍可点按“运行会话”手动切换。</span>
+          </div>
+          <button id="run-auto-expand-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭运行会话自动展开" title="点击关闭运行会话自动展开"></button>
+        </div>
+        <div class="session-sync-head">
+          <label for="session-range">时间范围</label>
+          <select id="session-range" aria-label="任务会话时间范围">
+            <option value="10m">最近 10 分钟</option>
+            <option value="30m">最近 30 分钟（默认）</option>
+            <option value="1h">最近 1 小时</option>
+          </select>
+          <span id="session-sync-count" class="session-sync-count"></span>
+        </div>
+        <div id="session-sync-note" class="session-sync-note"></div>
+        <div id="session-sync-tools" class="session-sync-actions">
+          <button id="session-select-all" type="button">全选需变更</button>
+          <button id="session-select-none" type="button">清空</button>
+        </div>
+        <div id="session-sync-list" class="session-sync-list"></div>
+      </div>
+    </section>
+  </div>
 
   <div id="guide-overlay" class="guide-overlay" hidden>
     <section class="guide-sheet" role="dialog" aria-modal="true" aria-labelledby="guide-title">
@@ -2306,7 +2923,7 @@
           <article class="guide-step">
             <span class="guide-step-num">01</span>
             <h3>选 Bot</h3>
-            <p>点卡片或全选；支持 Ctrl/Cmd 增减、Shift 连选，也可以在底部按 Agent 筛选。</p>
+            <p>点卡片或全选；支持 Ctrl/Cmd 增减、Shift 连选，也可以按住头像左侧拖动把手调整顺序。</p>
           </article>
           <article class="guide-step">
             <span class="guide-step-num">02</span>
@@ -2358,13 +2975,13 @@
             <ul>
               <li>全部 Bot 统一使用打工仔模型。</li>
               <li>主 Bot 用上下文模型，其余 Bot 用默认模型。</li>
-              <li>按 Agent 分组筛选后，只调整某一类 Bot。</li>
+              <li>先选中多个 Bot，再在底部统一设置目标 Agent（列表不会被筛掉）。</li>
             </ul>
           </section>
           <section class="guide-section">
             <h3>安全与边界</h3>
             <ul>
-              <li>只改 Bot 的默认配置，不改已有会话。</li>
+            <li>右上角设置中默认勾选“同步更新近期活跃会话”：应用模型后，会同步最近 30 分钟内的候选会话；取消勾选后只改 Bot 默认配置，可在同一面板调整时间范围与勾选，并查看当前配置提示。</li>
               <li>仅连接本机 Mira；手机端需要连回这台电脑。</li>
               <li>应用时由 Mira 再次确认并逐个保存、回读核验。</li>
             </ul>
@@ -2373,8 +2990,8 @@
 
         <div class="guide-faq">
           <details>
-            <summary>为什么有的 Bot 显示“无变化”？</summary>
-            <p>它当前已经是目标配置，不需要重复写入；卡片会淡化显示，避免你误以为还要保存一次。</p>
+            <summary>为什么有的 Bot 卡片变淡了？</summary>
+            <p>它当前已经是目标配置，不需要重复写入；卡片会淡化显示，不再额外标注文字。</p>
           </details>
           <details>
             <summary>双击预设会发生什么？</summary>
@@ -2390,6 +3007,20 @@
   </div>
 
   <script>
+    window.OFFICIAL_BRAND_ICONS = {
+      openai: "data:image/svg+xml,%3csvg%20fill='%23000'%20fill-rule='evenodd'%20viewBox='0%200%2024%2024'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M9.205%208.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357%201.356-.523%202.117-.523%202.854%200%204.662%202.212%204.662%204.566%200%20.167%200%20.357-.024.547l-4.71-2.759a.797.797%200%2000-.856%200l-5.97%203.473zm10.609%208.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473%201.95-1.118a.433.433%200%2001.476%200l4.543%202.617c1.309.76%202.189%202.378%202.189%203.948%200%201.808-1.07%203.473-2.76%204.163zM7.802%2012.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545%201.95-4.472%204.591-4.472%201%200%201.927.333%202.712.928L8.23%205.067c-.285.166-.428.404-.428.737v6.898zM12%2015.128l-2.795-1.57v-3.33L12%208.658l2.795%201.57v3.33L12%2015.128zm1.796%207.23c-1%200-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974%201.142c.167.095.238.238.238.428v5.233c0%202.545-1.974%204.472-4.614%204.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482%204.482%200%20014.21%206.327v5.423c0%20.333.143.571.428.738l5.947%203.449-1.95%201.118a.432.432%200%2001-.476%200zm-.262%203.9c-2.688%200-4.662-2.021-4.662-4.519%200-.19.024-.38.047-.57l4.686%202.71c.286.167.571.167.856%200l5.97-3.448v2.26c0%20.19-.07.333-.237.428l-4.543%202.616c-.619.357-1.356.523-2.117.523zm5.899%202.83a5.947%205.947%200%20005.827-4.756C22.287%2018.339%2024%2015.84%2024%2013.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498%200-3.401-2.759-5.947-5.946-5.947-.642%200-1.26.095-1.88.31A5.962%205.962%200%200010.205%200a5.947%205.947%200%2000-5.827%204.757C1.713%205.447%200%207.945%200%2010.49c0%201.666.713%203.283%201.998%204.448-.119.5-.19%201-.19%201.499%200%203.401%202.759%205.946%205.946%205.946.642%200%201.26-.095%201.88-.309a5.96%205.96%200%20004.162%201.713z'%3e%3c/path%3e%3c/svg%3e",
+      anthropic: "data:image/svg+xml,%3csvg%20viewBox='0%200%2024%2024'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M4.709%2015.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0%2011.784l.055-.352.48-.321.686.06%201.52.103%202.278.158%201.652.097%202.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686%201.908%201.476%202.491%201.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97%202.97%200%2001-.104-.729L6.283.134%206.696%200l.996.134.42.364.62%201.414%201.002%202.229%201.555%203.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286%201.851-.559%202.903-.364%201.942h.212l.243-.242.985-1.306%201.652-2.064.73-.82.85-.904.547-.431h1.033l.76%201.129-.34%201.166-1.064%201.347-.881%201.142-1.264%201.7-.79%201.36.073.11.188-.02%202.856-.606%201.543-.28%201.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061%201.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093%201.068%202.006%201.81%202.509%202.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649%202.345%203.521.122%201.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674%207.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434%201.967-2.18%202.945-1.726%201.845-.414.164-.717-.37.067-.662.401-.589%202.388-3.036%201.44-1.882.93-1.086-.006-.158h-.055L4.132%2018.56l-1.13.146-.487-.456.061-.746.231-.243%201.908-1.312-.006.006z'%20fill='%23D97757'%20fill-rule='nonzero'%3e%3c/path%3e%3c/svg%3e",
+      gemini: "data:image/svg+xml,%3csvg%20viewBox='0%200%2024%2024'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M20.616%2010.835a14.147%2014.147%200%2001-4.45-3.001%2014.111%2014.111%200%2001-3.678-6.452.503.503%200%2000-.975%200%2014.134%2014.134%200%2001-3.679%206.452%2014.155%2014.155%200%2001-4.45%203.001c-.65.28-1.318.505-2.002.678a.502.502%200%20000%20.975c.684.172%201.35.397%202.002.677a14.147%2014.147%200%20014.45%203.001%2014.112%2014.112%200%20013.679%206.453.502.502%200%2000.975%200c.172-.685.397-1.351.677-2.003a14.145%2014.145%200%20013.001-4.45%2014.113%2014.113%200%20016.453-3.678.503.503%200%20000-.975%2013.245%2013.245%200%2001-2.003-.678z'%20fill='%233186FF'%3e%3c/path%3e%3cpath%20d='M20.616%2010.835a14.147%2014.147%200%2001-4.45-3.001%2014.111%2014.111%200%2001-3.678-6.452.503.503%200%2000-.975%200%2014.134%2014.134%200%2001-3.679%206.452%2014.155%2014.155%200%2001-4.45%203.001c-.65.28-1.318.505-2.002.678a.502.502%200%20000%20.975c.684.172%201.35.397%202.002.677a14.147%2014.147%200%20014.45%203.001%2014.112%2014.112%200%20013.679%206.453.502.502%200%2000.975%200c.172-.685.397-1.351.677-2.003a14.145%2014.145%200%20013.001-4.45%2014.113%2014.113%200%20016.453-3.678.503.503%200%20000-.975%2013.245%2013.245%200%2001-2.003-.678z'%20fill='url(%23lobe-icons-gemini-0-_R_0_)'%3e%3c/path%3e%3cpath%20d='M20.616%2010.835a14.147%2014.147%200%2001-4.45-3.001%2014.111%2014.111%200%2001-3.678-6.452.503.503%200%2000-.975%200%2014.134%2014.134%200%2001-3.679%206.452%2014.155%2014.155%200%2001-4.45%203.001c-.65.28-1.318.505-2.002.678a.502.502%200%20000%20.975c.684.172%201.35.397%202.002.677a14.147%2014.147%200%20014.45%203.001%2014.112%2014.112%200%20013.679%206.453.502.502%200%2000.975%200c.172-.685.397-1.351.677-2.003a14.145%2014.145%200%20013.001-4.45%2014.113%2014.113%200%20016.453-3.678.503.503%200%20000-.975%2013.245%2013.245%200%2001-2.003-.678z'%20fill='url(%23lobe-icons-gemini-1-_R_0_)'%3e%3c/path%3e%3cpath%20d='M20.616%2010.835a14.147%2014.147%200%2001-4.45-3.001%2014.111%2014.111%200%2001-3.678-6.452.503.503%200%2000-.975%200%2014.134%2014.134%200%2001-3.679%206.452%2014.155%2014.155%200%2001-4.45%203.001c-.65.28-1.318.505-2.002.678a.502.502%200%20000%20.975c.684.172%201.35.397%202.002.677a14.147%2014.147%200%20014.45%203.001%2014.112%2014.112%200%20013.679%206.453.502.502%200%2000.975%200c.172-.685.397-1.351.677-2.003a14.145%2014.145%200%20013.001-4.45%2014.113%2014.113%200%20016.453-3.678.503.503%200%20000-.975%2013.245%2013.245%200%2001-2.003-.678z'%20fill='url(%23lobe-icons-gemini-2-_R_0_)'%3e%3c/path%3e%3cdefs%3e%3clinearGradient%20gradientUnits='userSpaceOnUse'%20id='lobe-icons-gemini-0-_R_0_'%20x1='7'%20x2='11'%20y1='15.5'%20y2='12'%3e%3cstop%20stop-color='%2308B962'%3e%3c/stop%3e%3cstop%20offset='1'%20stop-color='%2308B962'%20stop-opacity='0'%3e%3c/stop%3e%3c/linearGradient%3e%3clinearGradient%20gradientUnits='userSpaceOnUse'%20id='lobe-icons-gemini-1-_R_0_'%20x1='8'%20x2='11.5'%20y1='5.5'%20y2='11'%3e%3cstop%20stop-color='%23F94543'%3e%3c/stop%3e%3cstop%20offset='1'%20stop-color='%23F94543'%20stop-opacity='0'%3e%3c/stop%3e%3c/linearGradient%3e%3clinearGradient%20gradientUnits='userSpaceOnUse'%20id='lobe-icons-gemini-2-_R_0_'%20x1='3.5'%20x2='17.5'%20y1='13.5'%20y2='12'%3e%3cstop%20stop-color='%23FABC12'%3e%3c/stop%3e%3cstop%20offset='.46'%20stop-color='%23FABC12'%20stop-opacity='0'%3e%3c/stop%3e%3c/linearGradient%3e%3c/defs%3e%3c/svg%3e",
+      deepseek: "data:image/svg+xml,%3csvg%20viewBox='0%200%2024%2024'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M23.748%204.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434%201.202-.422%201.84.027%201.436.633%202.58%201.838%203.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526%205.526%200%2001-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365%2011.365%200%2000-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055%203.055%200%2001-.465.137%209.597%209.597%200%2000-2.883-.102c-1.885.21-3.39%201.102-4.497%202.623C.082%208.606-.231%2010.684.152%2012.85c.403%202.284%201.569%204.175%203.36%205.653%201.858%201.533%203.997%202.284%206.438%202.14%201.482-.085%203.133-.284%204.994-1.86.47.234.962.327%201.78.397.63.059%201.236-.03%201.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926%201.096-1.296%202.746-2.642%203.392-7.003.05-.347.007-.565%200-.845-.004-.17.035-.237.23-.256a4.173%204.173%200%20001.545-.475c1.396-.763%201.96-2.015%202.093-3.517.02-.23-.004-.467-.247-.588zM11.581%2018c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696%204.696%200%20011.529-.039c2.132.312%203.946%201.265%205.468%202.774.868.86%201.525%201.887%202.202%202.891.72%201.066%201.494%202.082%202.48%202.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306%200%2001.415-.287.302.302%200%2001.2.288.306.306%200%2001-.31.307.303.303%200%2001-.304-.308zm3.11%201.596c-.2.081-.399.151-.59.16a1.245%201.245%200%2001-.798-.254c-.274-.23-.47-.358-.552-.758a1.73%201.73%200%2001.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559%200%2001-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136%201.146.016.352.144.618.408%201.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z'%20fill='%234D6BFE'%3e%3c/path%3e%3c/svg%3e",
+      kimi: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB8AAAAfCAYAAAAfrhY5AAADPElEQVR4Ab3B3WuWZRwA4Ot3P8/m5pyklZV9YDmEmGBQSNGJoIQRQaeOoEJJxSiSiKKvLQLpqH8gDDqLQKGCoA4qC4tMMajWh6RgWbJpOSTd+/HcFc/BkLX5bmLXFf4POcfyEb1Vt75Gw+TN1zl3cGs0w+U2nNNVXFskrwm3Cr9XLU+PnTJauKxyLF2nvyy8JWzAcqyIZF1/j3eSy2lYFNwiu0PoQqDACsnapBYIBMLcBQKBQCB8K1KpR0iy8K+QUeVwvkSJblPaaKJycYECXQgXaq0bVI22UMoyQpY1ZB93VT4LrMarKNX+xA6Mm11gCTZjPcKUSbyHN64ZzjcqPRdZV0WVsu/SQrtPnHW6xPVYj1JtHH0YN7PAYmzDM1hoSgMHsQftky85Ojhi++RS4R9HFqj8pm04qsBGvItSbQxrccx/S1iEF7EVfQhkNLEPj+MImmZRmpsCi/ECtqEHgYwmDmA7jqHlIkqdS+jDs3gMJQIZTRzG/ZhAWwdKnQkswgh2oESoNbEPW3AGlQ6VLi6wFM9jK0qE2iT2Ywd+QWUOSrMLXIkRPIwehNp57MeDGEPbHJVmltCPl/EQehHIaOB9PIExtMxDabpAgX7swiNYgEBGAx/gSZxA2zyVpku4AjuxBSVCrYUvsRmnULkEpekW4XUMokSY0sIunEF2iQoMYAhJLWEZCoQLJdyDjFFMIpunAgMYQlILJITpEhbibqzEN5hA2zwUGMAQkuna+AsVEgKBbqzCRnyNMbTMUYEBDCGZktHGUWzHIaxBL5JaiSV4AH04jAayDhUYwBCSKW2cwBD24St8gTVYhkAgoQdrcRcO4g9UOlBgAENIam0cx3qMooUKv2IvrsZqJAQCBW7CJpzET2gjm0WBAQwhqZ3FZhxC25SM8/gIP+J29CEhkNCNDbgPgziGcTMoTdfA92i5UEYbE3gbR/AK7kQPAgX6cBtW4VOMmkEyXUZlZhnncACb8CYmUKkFSnRjgVkk89fEGJ7CoziOBiodKpFRoVLLyDpT4Sz24iB24l7cgArZLAr0YiWO4mf8gD04p3MVzuBD7MYnOI3PcdwMAl3oRqi10ETb3AUSCiRUaJjB3z6v8FYLzHaWAAAAAElFTkSuQmCC",
+      qwen: "data:image/svg+xml,%3csvg%20viewBox='0%200%2024%2024'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M12.604%201.34c.393.69.784%201.382%201.174%202.075a.18.18%200%2000.157.091h5.552c.174%200%20.322.11.446.327l1.454%202.57c.19.337.24.478.024.837-.26.43-.513.864-.76%201.3l-.367.658c-.106.196-.223.28-.04.512l2.652%204.637c.172.301.111.494-.043.77-.437.785-.882%201.564-1.335%202.34-.159.272-.352.375-.68.37-.777-.016-1.552-.01-2.327.016a.099.099%200%2000-.081.05%20575.097%20575.097%200%2001-2.705%204.74c-.169.293-.38.363-.725.364-.997.003-2.002.004-3.017.002a.537.537%200%2001-.465-.271l-1.335-2.323a.09.09%200%2000-.083-.049H4.982c-.285.03-.553-.001-.805-.092l-1.603-2.77a.543.543%200%2001-.002-.54l1.207-2.12a.198.198%200%20000-.197%20550.951%20550.951%200%2001-1.875-3.272l-.79-1.395c-.16-.31-.173-.496.095-.965.465-.813.927-1.625%201.387-2.436.132-.234.304-.334.584-.335a338.3%20338.3%200%20012.589-.001.124.124%200%2000.107-.063l2.806-4.895a.488.488%200%2001.422-.246c.524-.001%201.053%200%201.583-.006L11.704%201c.341-.003.724.032.9.34zm-3.432.403a.06.06%200%2000-.052.03L6.254%206.788a.157.157%200%2001-.135.078H3.253c-.056%200-.07.025-.041.074l5.81%2010.156c.025.042.013.062-.034.063l-2.795.015a.218.218%200%2000-.2.116l-1.32%202.31c-.044.078-.021.118.068.118l5.716.008c.046%200%20.08.02.104.061l1.403%202.454c.046.081.092.082.139%200l5.006-8.76.783-1.382a.055.055%200%2001.096%200l1.424%202.53a.122.122%200%2000.107.062l2.763-.02a.04.04%200%2000.035-.02.041.041%200%20000-.04l-2.9-5.086a.108.108%200%20010-.113l.293-.507%201.12-1.977c.024-.041.012-.062-.035-.062H9.2c-.059%200-.073-.026-.043-.077l1.434-2.505a.107.107%200%20000-.114L9.225%201.774a.06.06%200%2000-.053-.031zm6.29%208.02c.046%200%20.058.02.034.06l-.832%201.465-2.613%204.585a.056.056%200%2001-.05.029.058.058%200%2001-.05-.029L8.498%209.841c-.02-.034-.01-.052.028-.054l.216-.012%206.722-.012z'%20fill='url(%23lobe-icons-qwen-_R_0_)'%20fill-rule='nonzero'%3e%3c/path%3e%3cdefs%3e%3clinearGradient%20id='lobe-icons-qwen-_R_0_'%20x1='0%25'%20x2='100%25'%20y1='0%25'%20y2='0%25'%3e%3cstop%20offset='0%25'%20stop-color='%236336E7'%20stop-opacity='.84'%3e%3c/stop%3e%3cstop%20offset='100%25'%20stop-color='%236F69F7'%20stop-opacity='.84'%3e%3c/stop%3e%3c/linearGradient%3e%3c/defs%3e%3c/svg%3e",
+      doubao: "data:image/svg+xml,%3csvg%20viewBox='0%200%2024%2024'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M5.31%2015.756c.172-3.75%201.883-5.999%202.549-6.739-3.26%202.058-5.425%205.658-6.358%208.308v1.12C1.501%2021.513%204.226%2024%207.59%2024a6.59%206.59%200%20002.2-.375c.353-.12.7-.248%201.039-.378.913-.899%201.65-1.91%202.243-2.992-4.877%202.431-7.974.072-7.763-4.5l.002.001z'%20fill='%231E37FC'%3e%3c/path%3e%3cpath%20d='M22.57%2010.283c-1.212-.901-4.109-2.404-7.397-2.8.295%203.792.093%208.766-2.1%2012.773a12.782%2012.782%200%2001-2.244%202.992c3.764-1.448%206.746-3.457%208.596-5.219%202.82-2.683%203.353-5.178%203.361-6.66a2.737%202.737%200%2000-.216-1.084v-.002z'%20fill='%2337E1BE'%3e%3c/path%3e%3cpath%20d='M14.303%201.867C12.955.7%2011.248%200%209.39%200%207.532%200%205.883.677%204.545%201.807%202.791%203.29%201.627%205.557%201.5%208.125v9.201c.932-2.65%203.097-6.25%206.357-8.307.5-.318%201.025-.595%201.569-.829%201.883-.801%203.878-.932%205.746-.706-.222-2.83-.718-5.002-.87-5.617h.001z'%20fill='%23A569FF'%3e%3c/path%3e%3cpath%20d='M17.305%204.961a199.47%20199.47%200%2001-1.08-1.094c-.202-.213-.398-.419-.586-.622l-1.333-1.378c.151.615.648%202.786.869%205.617%203.288.395%206.185%201.898%207.396%202.8-1.306-1.275-3.475-3.487-5.266-5.323z'%20fill='%231E37FC'%3e%3c/path%3e%3c/svg%3e",
+      glm: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAFl0lEQVR42u2bXYgVZRjHz033iyBFBkJEJJJFEHYTIdkHoSISW61bnKLAlW4iWlooBSH8uJBgRZEtjGDbIEmFBcUualEvV9GbNbvaiLzoJlpPxz3j2afzm3Vqzuw877wz887McduFBz3nzDnz/v/P5/s879RqFn8ick9K7r97FXhuIpYL8ExELFfwViQsd/BGEqpc0J9zC7XZm+3atV/atQtX7vTxL69LJaFMsJMXvPrIkduy5YO/Ze3WW9K3aU6VZ99ryM5Pm3L0ZEtcklIqeEADAMAmsDYCIePnvFNOSSgKOOaM9vKCjpMNb+QnojDwAHehbRvZfaApWFhmElwCx0fLAh61hqzxwRn4YydbraSA1oskVKZ1vvNxJxOMn/VY+BIz5nUnHfqf28YRAmSpBExe9OpptA7oo9+1MvksJO3/at7XtOkeXFMKAQc6N7IFPtQJVJ3AKI7ijK9p0/3SuEKh4NE4Cy4i05jcYucnTSmMABvwmKkrjZuKK5M72LqZc/AEtujNf/9Daj9Ni3x7XuTwNyL7vhQZHhUZOtgtvM/nXDc9I/LzrEhCvaGug8rTKQE24IObAhgQgNz8vsjGd7IL34ccfi+OEC0D8b4zAoj2JuBkgktX2zJ2enGxeQAnyfZh8e8DyawN0rU1OSGAiGpKdatfaMi7n7VzazqL4DKnfmznygaJF5gCDeCfeqtdOvCoaOujr5CLAMpbk+k/MVg9eGT1i/FKYlOWmYAk03/01VZq3yUoBlF+8uJSCbIE1725t2IC2GbqQa9pFb0BM3VZ5K9GtlzP96avL/4OBJbmAmg/q9+TBVh0EcUPv0vgC9/vycF2rmIotfbX9XtqRA5SU9HCfQIi1r/uuU+DWuR/4OVGrG8XpXEbIp55u2kshLjGpJglb9Bn07T/+MCdLvCHJ7L7tyvRlHXo68WqtFNS13BLawLYSWm+HwY/dqYarUeUpbrqpWvt+7imk1lOsN6J8zJuRYCW+sJprxfAm7TP+8E1QWlOVoqz1q4XpA2N0SDyE3x6AbxJ+x9+7v3r/2GrjbMCq01PYP4EvLIifZ4SPdgDdIqrejRFGwnYr2x5H9qyWPhQrfUCeNPWnPZboP244imqwK4XQ0r+f3j77dgvVyG02Gz6gVSPcfUKVpGagEd2zIsplZQJ3mT64Y7wvi/iCRg7Lb9lIqDq4EdZa+oGhyN/OP3FVaypCWDzQxemSgK0+kRrfkQDoBUBWnvp/pcalVkAmjftTbRhCKaemgBT729gz4JU4fNJQ5ABZQbw0WiGGADb2o2IA2XW/cwFk8ZgfK5tebX+wdS0rDGWwlqbedXzt+T49+VYwTHFFW2nwZr/J9YBpjiArH+tWWgtgNZtJs1Jo3BN+4mVYOAGpl5g/8i8FBHoODTl4hyAFvziiiC1IcII27QIBpMuhp6MtgBuO2LHOkxtLhN4rCJVUzTJFFk0i09LBNdnOTGWNPc3gde0n9gWT4rCYc2M3D3tgVbDwnsA3n2wKba/FzNp7jN1jrW6X8v91oMR+gNVnvuJmzR3dYln9IAXNv1UPcE8luBKsCiT1m/MSm141G6ynJS1rA9Cad3XsoD7Q5KZ/1pcNuBv/OrwfABMbhry/O6QS9C4GFklDjj3JHjhw2mmz2k6V6nS1hwBZ0LksX5PHnwl+4FIqkq+/9yuloyfW/A7Tew2g9Mjg3uzH6zAQtIUaxmPx0kdlp+uL/iTGTpGAGJwEh5U8n+Ez9Zua/qd5ehswZVA2MQP8a3vQo7JwfLYGXPuLUvyDGiczemS0lERGsdl8u5NnJ4YxzWKPiN098DUCRdb88KeF2BxU5dlDRpKc9BBi+hYGOS67keU+tQIORlS0B51O6Ciwvt8DliuL7IB8799YqxnnxxbeXZw5enRlWeIV54irwL4P9XeW4vKIiWAAAAAAElFTkSuQmCC",
+      grok: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjU2LjAwIDU2LjAwIDQwMC4wMCA0MDAuMDAiIGZpbGw9IiMwMDAiPgo8IS0tIEdyb2sgbWFyayDigJQgdGhlIHR3byBpbmsgcGF0aHMgb2YgZ3Jvay5jb20vaW1hZ2VzL2Zhdmljb24uc3ZnLCB2ZXJiYXRpbSwgd2l0aG91dCB0aGF0IGZpbGUncwogICAgIHBsYXRlL2JsdXIvc2hhZG93IHNjYWZmb2xkaW5nOyB2aWV3Qm94IGNyb3BwZWQgc3F1YXJlIHRvIHRoZSBpbmsgc28gaXQgcmVhZHMgYXMgYSBCQVJFIG1hcmsuIC0tPgo8cGF0aCBkPSJNMjEwLjQ4NCAzMTIuNzU5TDM0My40NjUgMjEwLjM4M0MzNDkuOTg0IDIwNS4zNjQgMzU5LjMwMiAyMDcuMzIyIDM2Mi40MDggMjE1LjExN0MzNzguNzU4IDI1Ni4yMzEgMzcxLjQ1NCAzMDUuNjQgMzM4LjkyNSAzMzkuNTYzQzMwNi4zOTcgMzczLjQ4NyAyNjEuMTM3IDM4MC45MjcgMjE5Ljc2OCAzNjMuOTgzTDE3NC41NzcgMzg1LjgwM0MyMzkuMzk0IDQzMi4wMDggMzE4LjEwNCA0MjAuNTgxIDM2Ny4yODkgMzY5LjI1MUM0MDYuMzAzIDMyOC41NjQgNDE4LjM4NiAyNzMuMTA0IDQwNy4wODggMjIzLjA5MUw0MDcuMTkgMjIzLjE5OEMzOTAuODA3IDE0OS43MjYgNDExLjIxOCAxMjAuMzU5IDQ1My4wMyA2MC4zMDcyQzQ1NC4wMiA1OC44ODMzIDQ1NS4wMSA1Ny40NTk1IDQ1NiA1Nkw0MDAuOTc4IDExMy4zODJWMTEzLjIwNEwyMTAuNDUgMzEyLjc5NCIvPgo8cGF0aCBkPSJNMTgzLjA0MiAzMzcuNjQxQzEzNi41MTkgMjkxLjI5NCAxNDQuNTQgMjE5LjU2NyAxODQuMjM2IDE3OC4yMDNDMjEzLjU5IDE0Ny41OSAyNjEuNjgzIDEzNS4wOTYgMzAzLjY2NiAxNTMuNDY0TDM0OC43NTUgMTMxLjc1QzM0MC42MzIgMTI1LjYyNyAzMzAuMjIxIDExOS4wNDIgMzE4LjI3NSAxMTQuNDE0QzI2NC4yNzcgOTEuMjQwNyAxOTkuNjMgMTAyLjc3NCAxNTUuNzM1IDE0OC41MTZDMTEzLjUxMyAxOTIuNTQ5IDEwMC4yMzYgMjYwLjI1NCAxMjMuMDM2IDMxOC4wMjdDMTQwLjA2OSAzNjEuMjA2IDExMi4xNDggMzkxLjc0OCA4NC4wMjI5IDQyMi41NzVDNzQuMDU2MSA0MzMuNTAzIDY0LjA1NTMgNDQ0LjQzMSA1NiA0NTZMMTgzLjAwNyAzMzcuNjc3Ii8+Cjwvc3ZnPgo=",
+      opencode: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ijk2IDk2IDMyMCAzMjAiIGZpbGw9IiMwMDAiPgo8IS0tIE9wZW5Db2RlIG1hcmsg4oCUIHRoZSB0d28gcGF0aHMgb2Ygb3BlbmNvZGUuYWkvZmF2aWNvbi5zdmcsIHdpdGhvdXQgdGhhdCBmaWxlJ3MgZGFyayBwbGF0ZTsKICAgICB0aGUgaW5uZXIgYmxvY2sga2VlcHMgaXRzIGxpZ2h0ZXIgdG9uZSBhcyBpbmsgYXQgcmVkdWNlZCBvcGFjaXR5LiB2aWV3Qm94IGNyb3BwZWQgc3F1YXJlIHRvIHRoZSBpbmsuIC0tPgo8cGF0aCBkPSJNMzIwIDIyNFYzNTJIMTkyVjIyNEgzMjBaIiBmaWxsLW9wYWNpdHk9IjAuNDUiLz4KPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0zODQgNDE2SDEyOFY5NkgzODRWNDE2Wk0zMjAgMTYwSDE5MlYzNTJIMzIwVjE2MFoiLz4KPC9zdmc+Cg==",
+    };
+  </script>
+  <script>
     (() => {
       const $ = (id) => document.getElementById(id);
 
@@ -2400,6 +3031,15 @@
         $("guide-toggle").setAttribute("aria-expanded", open ? "true" : "false");
         if (open) $("guide-close").focus();
         else $("guide-toggle").focus();
+      }
+
+      function setSyncSettingsOpen(open) {
+        const overlay = $("sync-settings-overlay");
+        overlay.hidden = !open;
+        document.body.classList.toggle("guide-open", open);
+        $("sync-settings-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) $("sync-settings-close").focus();
+        else $("sync-settings-toggle").focus();
       }
 
       const state = {
@@ -2417,7 +3057,7 @@
         selected: new Set(),
         model: "",
         effort: "",
-        agentFilter: "",
+        agentTarget: "",
         search: "",
         searchOpen: false,
         presets: [],
@@ -2428,10 +3068,36 @@
         drafts: {},
         lastSelectedId: "",
         showCheckboxes: false,
+        sessionSync: true,
+        sessionAutoSelect: true,
+        sessionRange: "30m",
+        sessions: [],
+        liveSessions: [],
+        chatTargets: {},
+        chatTargetsLoading: false,
+        lastTargetFetch: 0,
+        sessionsWithoutTime: 0,
+        sessionsError: "",
+        sessionSelected: new Set(),
+        liveError: "",
+        liveEnabled: true,
+        lastLivePoll: 0,
+        expandedRunBotIds: new Set(),
+        runningBotIds: new Set(),
+        disabledGroupOpen: false,
+        togglingBotId: "",
+        botOrder: [],
+        draggingBotId: "",
+        suppressCardClickUntil: 0,
+        runAnimation: true,
+        runAutoExpand: true,
       };
 
       let resultDismissTimer = null;
       const PRESET_STORAGE_KEY = "assistant-model-batch.presets.v1";
+      const BOT_ORDER_STORAGE_KEY = "assistant-model-batch.bot-order.v1";
+      const RUN_ANIMATION_STORAGE_KEY = "assistant-model-batch.run-animation.v1";
+      const RUN_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.run-auto-expand.v1";
 
       function clearResultDismiss() {
         if (resultDismissTimer) {
@@ -2498,14 +3164,237 @@
         return Array.isArray(options?.effort) ? options.effort : [];
       }
 
+      function creditOf(assistant) {
+        const credit = assistant?.credit;
+        return credit === "account" || credit === "credit" || credit === "space"
+          ? credit
+          : "";
+      }
+
+      function creditLabel(assistant) {
+        const credit = creditOf(assistant);
+        if (credit === "account") return "本机账号";
+        if (credit === "credit") return "个人额度";
+        if (credit === "space") return "空间额度";
+        return "";
+      }
+
+      function modelAllowedForCredit(options, item, credit) {
+        if (!credit) return true;
+        const id = typeof item === "string" ? item : item?.id;
+        if (!id) return false;
+        const route = options?.routeByModel?.[id];
+        const profileModel = id.startsWith("profile:");
+        if (credit === "account") {
+          return route !== "relay"
+            && item?.tier !== "builtin"
+            && (!options?.ownLegRefused || profileModel);
+        }
+        if (credit === "credit" || credit === "space") {
+          return route !== "direct"
+            && route !== "local"
+            && !profileModel
+            && !(Array.isArray(options?.ownOnlyModels)
+              && options.ownOnlyModels.includes(id));
+        }
+        return true;
+      }
+
+      function effectiveAgentFor(assistant) {
+        return state.agentTarget || assistant?.agent || "";
+      }
+
+      function modelsForAssistant(assistant, agent = assistant?.agent) {
+        const options = optionsFor(agent);
+        const credit = creditOf(assistant);
+        return (Array.isArray(options.models) ? options.models : []).filter(
+          (item) => modelAllowedForCredit(options, item, credit),
+        );
+      }
+
       function selectedAssistants() {
         return state.assistants.filter((assistant) => state.selected.has(assistant.id));
       }
 
+      const SESSION_RANGE_MS = {
+        "10m": 10 * 60 * 1000,
+        "30m": 30 * 60 * 1000,
+        "1h": 60 * 60 * 1000,
+      };
+      const SESSION_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
+
+      function sessionInRange(session) {
+        const rangeMs = SESSION_RANGE_MS[state.sessionRange] || 0;
+        if (!rangeMs) return false;
+        const last = Number.isFinite(session?.lastActivityAt)
+          ? session.lastActivityAt
+          : Number(session?.updatedAt);
+        if (!Number.isFinite(last) || last <= 0) return false;
+        const now = Date.now();
+        if (last > now + SESSION_FUTURE_TOLERANCE_MS) return false;
+        return now - last <= rangeMs;
+      }
+
+      function sessionBot(session) {
+        if (!session || typeof session.botId !== "string") return null;
+        return state.assistants.find((assistant) => assistant.id === session.botId) || null;
+      }
+
+      function sessionTarget(session) {
+        const bot = sessionBot(session);
+        if (!bot) return "";
+        const target = pendingTarget(bot);
+        return target?.model || bot.model || "";
+      }
+
+      function syncableSessions() {
+        return state.sessions.filter((session) => {
+          if (!session || typeof session.sessionKey !== "string" || !session.sessionKey) {
+            return false;
+          }
+          if (!state.selected.has(session.botId)) return false;
+          if (!sessionInRange(session)) return false;
+          return Boolean(sessionTarget(session));
+        });
+      }
+
+      function selectedSessionUpdates() {
+        if (!state.sessionSync || !state.sessionRange) return [];
+        return syncableSessions()
+          .filter((session) =>
+            state.sessionSelected.has(session.sessionKey)
+            && session.model !== sessionTarget(session)
+          )
+          .map((session) => ({ sessionKey: session.sessionKey }));
+      }
+
+      function sessionsNeedingChange() {
+        return syncableSessions().filter(
+          (session) => session.model !== sessionTarget(session),
+        );
+      }
+
+      function reconcileSessionSelections() {
+        const all = syncableSessions();
+        const available = new Set(all.map((session) => session.sessionKey));
+        const next = new Set(
+          [...state.sessionSelected].filter((key) => available.has(key)),
+        );
+        if (state.sessionSync && state.sessionAutoSelect) {
+          for (const session of all) {
+            if (session.model !== sessionTarget(session)) {
+              next.add(session.sessionKey);
+            }
+          }
+        }
+        state.sessionSelected = next;
+      }
+
+      function sanitizeLiveSessions(sessions) {
+        const rows = Array.isArray(sessions) ? sessions : [];
+        const byKey = new Map(
+          state.sessions.map((session) => [session.sessionKey, session]),
+        );
+        const next = [];
+        for (const raw of rows) {
+          const key = typeof raw?.key === "string" ? raw.key.trim() : "";
+          if (!key) continue;
+          const status = raw.status === "running"
+            || raw.status === "waiting"
+            || raw.status === "error"
+            ? raw.status
+            : raw.status === "idle"
+              ? "idle"
+              : "";
+          if (!status) continue;
+          const existing = byKey.get(key);
+          const assistant = raw.assistant && typeof raw.assistant === "object"
+            ? raw.assistant
+            : null;
+          const assistantId = botMatchKey(assistant?.id) || existing?.botId || "";
+          next.push({
+            sessionKey: key,
+            title: typeof raw.title === "string" ? raw.title : existing?.title || "",
+            agent: typeof raw.agent === "string" ? raw.agent : existing?.agent || "",
+            status,
+            activity: typeof raw.activity === "string" ? raw.activity : "",
+            updatedAt: Number.isFinite(raw?.updatedAt) ? raw.updatedAt : existing?.updatedAt || 0,
+            model: existing?.model || "",
+            botId: assistantId,
+            botName: assistant?.name || existing?.botName || assistantId,
+          });
+        }
+        return next;
+      }
+
+      async function pollLiveSessions() {
+        if (!state.liveEnabled || !window.space?.sessions?.list) return;
+        if (state.applying) return;
+        const now = Date.now();
+        if (now - state.lastLivePoll < 2500) return;
+        state.lastLivePoll = now;
+        try {
+          const got = await space.sessions.list({ limit: 100 });
+          const data = got?.data && typeof got.data === "object" ? got.data : got;
+          if (got?.ok === false) {
+            state.liveError = got?.error?.message || "无法读取运行状态";
+            state.liveSessions = [];
+            renderLiveState();
+          } else {
+            state.liveError = "";
+            state.liveSessions = sanitizeLiveSessions(data?.sessions || [])
+              .filter((session) => session.status === "running");
+            syncAutoExpandedRuns();
+            renderLiveState();
+            void ensureChatTargets(state.liveSessions.map((session) => session.sessionKey));
+          }
+        } catch (error) {
+          state.liveError = serviceErrorText(error);
+          state.liveSessions = [];
+          renderLiveState();
+        }
+      }
+
+      function botMatchKey(value) {
+        return String(value ?? "").trim().replace(/^ai-/, "");
+      }
+
+      function liveSessionsByBot() {
+        const map = new Map();
+        for (const session of state.liveSessions) {
+          if (!session.botId) continue;
+          const key = botMatchKey(session.botId);
+          if (!map.has(key)) map.set(key, []);
+          map.get(key).push(session);
+        }
+        return map;
+      }
+
+      function syncAutoExpandedRuns() {
+        const runningKeys = new Set(
+          state.liveSessions
+            .filter((session) => session.status === "running" && session.botId)
+            .map((session) => botMatchKey(session.botId)),
+        );
+        const runningIds = new Set(
+          state.assistants
+            .filter((assistant) => runningKeys.has(botMatchKey(assistant.id)))
+            .map((assistant) => assistant.id),
+        );
+        for (const id of [...state.expandedRunBotIds]) {
+          if (!runningIds.has(id)) state.expandedRunBotIds.delete(id);
+        }
+        if (state.runAutoExpand) {
+          for (const id of runningIds) {
+            if (!state.runningBotIds.has(id)) state.expandedRunBotIds.add(id);
+          }
+        }
+        state.runningBotIds = runningIds;
+      }
+
       function visibleAssistants() {
         const query = state.search.trim().toLowerCase();
-        return state.assistants.filter((assistant) => {
-          if (state.agentFilter && assistant.agent !== state.agentFilter) return false;
+        return orderedAssistants().filter((assistant) => {
           if (!query) return true;
           return `${assistant.name || ""} ${assistant.id || ""}`.toLowerCase().includes(query);
         });
@@ -2589,7 +3478,7 @@
         }
         if (state.selected.has(assistant.id) && state.model) {
           return normalizeTarget(assistant, {
-            agent: assistant.agent,
+            agent: state.agentTarget || assistant.agent,
             model: state.model,
             effort: state.effort,
           });
@@ -2626,10 +3515,14 @@
       }
 
       function buildPendingPlan() {
-        return buildPlanFor(
+        const plan = buildPlanFor(
           pendingTarget,
           (assistant) => state.selected.has(assistant.id) || Boolean(state.drafts?.[assistant.id]),
         );
+        return {
+          ...plan,
+          sessionUpdates: state.sessionSync ? selectedSessionUpdates() : [],
+        };
       }
 
       function buildPresetPlan(preset) {
@@ -2761,10 +3654,157 @@
         }
       }
 
+      async function loadBotOrder() {
+        try {
+          const raw = await space.storage?.get?.(BOT_ORDER_STORAGE_KEY);
+          const ids = Array.isArray(raw) ? raw : Array.isArray(raw?.ids) ? raw.ids : [];
+          state.botOrder = [...new Set(
+            ids.filter((id) => typeof id === "string" && id.trim()).map((id) => id.trim()),
+          )];
+        } catch {
+          state.botOrder = [];
+        }
+        syncBotOrder();
+      }
+
+      async function persistBotOrder() {
+        try {
+          await space.storage?.set?.(BOT_ORDER_STORAGE_KEY, {
+            version: 1,
+            ids: state.botOrder,
+          });
+        } catch {
+          // The page still keeps this session's order when storage is unavailable.
+        }
+      }
+
+      async function loadRunAnimation() {
+        try {
+          const raw = await space.storage?.get?.(RUN_ANIMATION_STORAGE_KEY);
+          const enabled = typeof raw === "boolean"
+            ? raw
+            : raw && typeof raw === "object" && "enabled" in raw
+              ? raw.enabled !== false
+              : true;
+          state.runAnimation = enabled;
+        } catch {
+          state.runAnimation = true;
+        }
+      }
+
+      async function persistRunAnimation() {
+        try {
+          await space.storage?.set?.(RUN_ANIMATION_STORAGE_KEY, {
+            version: 1,
+            enabled: state.runAnimation,
+          });
+        } catch {
+          // The page still keeps this session's preference when storage is unavailable.
+        }
+      }
+
+      function updateRunAnimationToggle() {
+        const button = $("run-animation-toggle");
+        if (!button) return;
+        button.setAttribute("aria-checked", state.runAnimation ? "true" : "false");
+        button.setAttribute(
+          "aria-label",
+          state.runAnimation ? "关闭运行卡片动画" : "开启运行卡片动画",
+        );
+        button.title = state.runAnimation
+          ? "点击关闭运行卡片动画"
+          : "点击开启运行卡片动画";
+      }
+
+      async function loadRunAutoExpand() {
+        try {
+          const raw = await space.storage?.get?.(RUN_AUTO_EXPAND_STORAGE_KEY);
+          const enabled = typeof raw === "boolean"
+            ? raw
+            : raw && typeof raw === "object" && "enabled" in raw
+              ? raw.enabled !== false
+              : true;
+          state.runAutoExpand = enabled;
+        } catch {
+          state.runAutoExpand = true;
+        }
+      }
+
+      async function persistRunAutoExpand() {
+        try {
+          await space.storage?.set?.(RUN_AUTO_EXPAND_STORAGE_KEY, {
+            version: 1,
+            enabled: state.runAutoExpand,
+          });
+        } catch {
+          // The page still keeps this session's preference when storage is unavailable.
+        }
+      }
+
+      function updateRunAutoExpandToggle() {
+        const button = $("run-auto-expand-toggle");
+        if (!button) return;
+        button.setAttribute("aria-checked", state.runAutoExpand ? "true" : "false");
+        button.setAttribute(
+          "aria-label",
+          state.runAutoExpand ? "关闭运行会话自动展开" : "开启运行会话自动展开",
+        );
+        button.title = state.runAutoExpand
+          ? "点击关闭运行会话自动展开"
+          : "点击开启运行会话自动展开";
+      }
+
+      function syncBotOrder() {
+        if (!state.assistants.length) return;
+        const ids = new Set(state.assistants.map((assistant) => assistant.id));
+        const next = state.botOrder.filter((id) => ids.has(id));
+        for (const assistant of state.assistants) {
+          if (!next.includes(assistant.id)) next.push(assistant.id);
+        }
+        state.botOrder = next;
+      }
+
+      function orderedAssistants() {
+        const positions = new Map(state.botOrder.map((id, index) => [id, index]));
+        return [...state.assistants].sort((left, right) => {
+          const leftIndex = positions.get(left.id);
+          const rightIndex = positions.get(right.id);
+          if (leftIndex === undefined && rightIndex === undefined) return 0;
+          if (leftIndex === undefined) return 1;
+          if (rightIndex === undefined) return -1;
+          return leftIndex - rightIndex;
+        });
+      }
+
+      function reorderBot(sourceId, targetId, placeAfter = false) {
+        if (!sourceId || !targetId || sourceId === targetId) return;
+        syncBotOrder();
+        const next = [...state.botOrder];
+        const sourceIndex = next.indexOf(sourceId);
+        const targetIndex = next.indexOf(targetId);
+        if (sourceIndex < 0 || targetIndex < 0) return;
+        next.splice(sourceIndex, 1);
+        const nextTargetIndex = next.indexOf(targetId);
+        next.splice(nextTargetIndex + (placeAfter ? 1 : 0), 0, sourceId);
+        state.botOrder = next;
+        state.suppressCardClickUntil = Date.now() + 300;
+        renderRows();
+        persistBotOrder();
+      }
+
+      function clearDragIndicators() {
+        for (const card of document.querySelectorAll(
+          "#bot-list .bot-card, #disabled-bot-list .bot-card",
+        )) {
+          card.classList.remove("dragging", "drop-before", "drop-after");
+        }
+      }
+
       function loadPreset(preset) {
         if (!preset || state.loading || state.applying) return;
         state.activePresetId = preset.id;
         state.editingBotId = "";
+        state.agentTarget = "";
         state.model = "";
         state.effort = "";
         state.openMenu = "";
@@ -2883,7 +3923,8 @@
         state.error = "";
         state.presetManagerOpen = false;
         renderError();
-        if (!plan.changes.length) {
+        const sessionUpdates = selectedSessionUpdates();
+        if (!plan.changes.length && !sessionUpdates.length) {
           state.result = {
             ok: true,
             applied: 0,
@@ -2893,7 +3934,7 @@
           render();
           return;
         }
-        applyUpdates(plan.updates);
+        applyUpdates(plan.updates, sessionUpdates);
       }
 
       function canSave() {
@@ -2903,7 +3944,7 @@
       function modelChoices() {
         const selected = selectedAssistants();
         if (!selected.length) return [];
-        const agents = [...new Set(selected.map((assistant) => assistant.agent))];
+        const agents = [...new Set(selected.map((assistant) => effectiveAgentFor(assistant)))];
         const order = [];
         const models = new Map();
         for (const agent of agents) {
@@ -2911,7 +3952,10 @@
             if (!item || typeof item.id !== "string" || !item.id || models.has(item.id)) continue;
             models.set(item.id, {
               id: item.id,
+              label: typeof item.label === "string" ? item.label : "",
               provider: typeof item.provider === "string" ? item.provider : "",
+              providerName: typeof item.providerName === "string" ? item.providerName : "",
+              maker: typeof item.maker === "string" ? item.maker : "",
               count: 0,
             });
             order.push(item.id);
@@ -2919,20 +3963,28 @@
         }
         for (const assistant of selected) {
           const seen = new Set();
-          for (const item of optionsFor(assistant.agent).models || []) {
+          for (const item of optionsFor(effectiveAgentFor(assistant)).models || []) {
             if (!item?.id || seen.has(item.id)) continue;
             seen.add(item.id);
             const model = models.get(item.id);
             if (model) model.count += 1;
           }
         }
-        return order.map((id) => models.get(id));
+        return order
+          .map((id) => models.get(id))
+          .filter((model) => selected.every((assistant) => {
+            const options = optionsFor(effectiveAgentFor(assistant));
+            const item = (options.models || []).find(
+              (candidate) => candidate?.id === model.id,
+            );
+            return item && modelAllowedForCredit(options, item, creditOf(assistant));
+          }));
       }
 
       function effortChoices() {
         const selected = selectedAssistants();
         if (!selected.length || !state.model) return [];
-        const agents = [...new Set(selected.map((assistant) => assistant.agent))];
+        const agents = [...new Set(selected.map((assistant) => effectiveAgentFor(assistant)))];
         const order = [];
         const efforts = new Map();
         for (const agent of agents) {
@@ -2949,7 +4001,7 @@
           }
         }
         for (const assistant of selected) {
-          const options = optionsFor(assistant.agent);
+          const options = optionsFor(effectiveAgentFor(assistant));
           if (!(options.models || []).some((item) => item.id === state.model)) continue;
           const seen = new Set();
           for (const item of allowedEfforts(options, state.model)) {
@@ -2965,6 +4017,7 @@
       function reconcileSelections() {
         const ids = new Set(state.assistants.map((assistant) => assistant.id));
         state.selected = new Set([...state.selected].filter((id) => ids.has(id)));
+        reconcileSessionSelections();
 
         if (state.activePresetId) {
           state.model = "";
@@ -3005,8 +4058,16 @@
         if (!(options.models || []).length && state.optionErrors?.[agent]) {
           return { ok: false, reason: "模型菜单读取失败" };
         }
-        const modelOk = (options.models || []).some((item) => item.id === model);
+        const chosen = (options.models || []).find((item) => item.id === model);
+        const modelOk = Boolean(chosen);
         if (!modelOk) return { ok: false, reason: "模型不可用" };
+        if (!modelAllowedForCredit(options, chosen, creditOf(assistant))) {
+          const label = creditLabel(assistant);
+          return {
+            ok: false,
+            reason: label ? `当前为${label}，该模型不可用` : "该模型额度来源不可用",
+          };
+        }
         if (
           effort
           && !allowedEfforts(options, model).some((item) => item.id === effort)
@@ -3109,16 +4170,49 @@
         return letterIcon(hashColor(value || text), text);
       }
 
-      function modelIconSvg(model, provider) {
-        const value = `${model || ""} ${provider || ""}`.toLowerCase();
-        if (value.includes("claude") || value.includes("anthropic")) return iconBadge("#d97757", ICON_CLAUDE);
-        if (value.includes("gemini") || value.includes("google")) return iconBadge("#4f46e5", ICON_GEMINI);
-        if (value.includes("group/") || value.includes("magpie~group")) return iconBadge("#7c3aed", ICON_GROUP);
-        if (value.includes("doubao")) return iconBadge("#3370ff", letterBody("D"));
-        if (value.includes("kimi")) return iconBadge("#111827", letterBody("K"));
-        if (value.includes("glm") || value.includes("zai")) return iconBadge("#2563eb", letterBody("Z"));
-        if (value.includes("gpt") || value.includes("openai") || value.includes("codex")) return iconBadge("#111827", ICON_CODEX);
-        if (value.includes("magpie")) return iconBadge("#111827", letterBody("M"));
+      function modelBrandFor(model, item) {
+        const details = item && typeof item === "object" ? item : {};
+        const maker = String(details.maker || "").toLowerCase();
+        if (maker.includes("openai")) return "openai";
+        if (maker.includes("anthropic")) return "anthropic";
+        if (maker.includes("google")) return "gemini";
+        if (maker.includes("moonshot")) return "kimi";
+        if (maker.includes("alibaba")) return "qwen";
+        if (maker.includes("bytedance")) return "doubao";
+        if (maker.includes("deepseek")) return "deepseek";
+        if (maker.includes("zhipu") || maker.includes("zai")) return "glm";
+        if (maker.includes("xai")) return "grok";
+        const value = [
+          details.providerName,
+          details.provider,
+          model,
+        ].filter(Boolean).join(" ").toLowerCase();
+        if (value.includes("opencode")) return "opencode";
+        if (value.includes("claude") || value.includes("anthropic")) return "anthropic";
+        if (value.includes("gemini") || value.includes("google")) return "gemini";
+        if (value.includes("deepseek")) return "deepseek";
+        if (value.includes("doubao")) return "doubao";
+        if (value.includes("kimi") || value.includes("moonshot")) return "kimi";
+        if (value.includes("qwen")) return "qwen";
+        if (value.includes("glm") || value.includes("zai")) return "glm";
+        if (value.includes("grok") || value.includes("xai")) return "grok";
+        if (value.includes("gpt") || value.includes("openai") || value.includes("codex")) return "openai";
+        return "";
+      }
+
+      function modelIconSvg(model, item) {
+        const brand = modelBrandFor(model, item);
+        const icon = brand
+          ? window.OFFICIAL_BRAND_ICONS?.[brand]
+          : "";
+        if (icon) {
+          return `<span class="brand-icon-tile"><img src="${icon}" alt="" draggable="false"></span>`;
+        }
+        const details = item && typeof item === "object" ? item : { provider: item };
+        const value = `${model || ""} ${details.providerName || ""} ${details.provider || ""}`.toLowerCase();
+        if (value.includes("group/") || value.includes("magpie~group")) {
+          return iconBadge("#7c3aed", ICON_GROUP);
+        }
         return iconBadge("#64748b", ICON_MODEL);
       }
 
@@ -3149,33 +4243,33 @@
       function renderAgentFilter() {
         const trigger = $("agent-trigger");
         const menu = $("agent-menu");
-        const agents = new Map();
-        for (const assistant of state.assistants) {
-          if (!assistant.agent) continue;
-          const label = assistant.agentLabel || assistant.agent;
-          agents.set(assistant.agent, label);
+        const agents = new Map(
+          availableAgents().map((agent) => [agent.id, agent.label || agent.id]),
+        );
+        if (state.agentTarget && !agents.has(state.agentTarget)) {
+          state.agentTarget = "";
         }
-        if (state.agentFilter && !agents.has(state.agentFilter)) {
-          state.agentFilter = "";
-        }
-        const selectedLabel = state.agentFilter
-          ? agents.get(state.agentFilter) || state.agentFilter
+        const selectedLabel = state.agentTarget
+          ? agents.get(state.agentTarget) || state.agentTarget
           : "保持当前";
         $("agent-value").textContent = selectedLabel;
-        $("agent-icon").innerHTML = agentIconSvg(state.agentFilter, selectedLabel);
+        $("agent-icon").innerHTML = agentIconSvg(state.agentTarget, selectedLabel);
         trigger.disabled = state.loading || state.applying || state.assistants.length === 0;
         trigger.setAttribute(
           "aria-expanded",
           state.openMenu === "agent" && !trigger.disabled ? "true" : "false",
         );
+        const menuScrollTop = menu.scrollTop;
         menu.replaceChildren();
         menu.append(makeMenuOption({
           label: "保持当前",
           iconHtml: agentIconSvg("", "保持当前"),
-          selected: state.agentFilter === "",
+          selected: state.agentTarget === "",
           onPick: () => {
             state.openMenu = "";
-            state.agentFilter = "";
+            state.agentTarget = "";
+            state.model = "";
+            state.effort = "";
             state.activePresetId = "";
             state.editingBotId = "";
             state.drafts = {};
@@ -3187,24 +4281,12 @@
           menu.append(makeMenuOption({
             label,
             iconHtml: agentIconSvg(value, label),
-            selected: state.agentFilter === value,
+            selected: state.agentTarget === value,
             onPick: () => {
               state.openMenu = "";
-              state.agentFilter = value;
-                  if (state.editingBotId) {
-                    state.model = "";
-                    state.effort = "";
-                  }
-              state.selected = new Set(
-                state.assistants
-                  .filter(
-                    (assistant) => assistant.agent === value
-                      && !assistant.disabled
-                      && assistant.runnable !== false,
-                  )
-                  .map((assistant) => assistant.id),
-              );
-              state.lastSelectedId = "";
+              state.agentTarget = value;
+              state.model = "";
+              state.effort = "";
               state.drafts = {};
               state.activePresetId = "";
               state.editingBotId = "";
@@ -3214,6 +4296,7 @@
           }));
         }
         menu.hidden = state.openMenu !== "agent" || trigger.disabled;
+        menu.scrollTop = menuScrollTop;
       }
 
       function renderModelAndEffort() {
@@ -3222,27 +4305,39 @@
         const effortTrigger = $("effort-trigger");
         const effortMenu = $("effort-menu");
         const models = modelChoices();
-        const selectedCount = selectedAssistants().length;
+        const selectedList = selectedAssistants();
+        const selectedCount = selectedList.length;
+        const sourceLabels = [...new Set(
+          selectedList.map(creditLabel).filter(Boolean),
+        )];
+        const sourceHint = sourceLabels.length
+          ? `额度来源：${sourceLabels.join("、")}`
+          : "";
         const preset = activePreset();
 
         const chosenModel = models.find((item) => item.id === state.model);
         $("model-icon").innerHTML = preset
           ? iconBadge("#7c3aed", ICON_GROUP)
-          : modelIconSvg(state.model, chosenModel?.provider || "");
+          : modelIconSvg(state.model, chosenModel || {});
         $("model-value").textContent = preset
           ? "已载入预设"
           : !selectedCount
             ? "先选择 Bot"
             : !models.length
-              ? "没有可用模型"
+              ? (sourceLabels.length ? "没有共同可用模型" : "没有可用模型")
               : state.model || "保持当前";
-        modelTrigger.title = preset ? `当前预设：${preset.name}` : "选择模型";
+        modelTrigger.title = preset
+          ? `当前预设：${preset.name}`
+          : sourceHint
+            ? `选择模型（${sourceHint}）`
+            : "选择模型";
         modelTrigger.disabled = state.loading || state.applying || !selectedCount || !models.length;
         modelTrigger.setAttribute(
           "aria-expanded",
           state.openMenu === "model" && !modelTrigger.disabled ? "true" : "false",
         );
 
+        const modelScrollTop = modelMenu.scrollTop;
         modelMenu.replaceChildren();
         if (!selectedCount) {
           const empty = document.createElement("div");
@@ -3252,7 +4347,9 @@
         } else if (!models.length) {
           const empty = document.createElement("div");
           empty.className = "preset-empty";
-          empty.textContent = "没有可用模型";
+          empty.textContent = sourceLabels.length
+            ? "没有共同可用模型"
+            : "没有可用模型";
           modelMenu.append(empty);
         } else {
           modelMenu.append(makeMenuOption({
@@ -3271,7 +4368,7 @@
           for (const item of models) {
             modelMenu.append(makeMenuOption({
               label: item.id,
-              iconHtml: modelIconSvg(item.id, item.provider || ""),
+              iconHtml: modelIconSvg(item.id, item),
               selected: item.id === state.model && !preset,
               onPick: () => {
                 clearSelectedDrafts();
@@ -3285,6 +4382,7 @@
           }
         }
         modelMenu.hidden = state.openMenu !== "model" || modelTrigger.disabled;
+        modelMenu.scrollTop = modelScrollTop;
 
         const efforts = effortChoices();
         $("effort-icon").innerHTML = iconBadge("#b45309", ICON_EFFORT);
@@ -3296,6 +4394,7 @@
           "aria-expanded",
           state.openMenu === "effort" && !effortTrigger.disabled ? "true" : "false",
         );
+        const effortScrollTop = effortMenu.scrollTop;
         effortMenu.replaceChildren();
         effortMenu.append(makeMenuOption({
           label: "保持当前",
@@ -3326,6 +4425,7 @@
           }));
         }
         effortMenu.hidden = state.openMenu !== "effort" || effortTrigger.disabled;
+        effortMenu.scrollTop = effortScrollTop;
       }
 
       function openSingleCard(assistant) {
@@ -3334,6 +4434,7 @@
         state.editingBotId = assistant.id;
         state.lastSelectedId = assistant.id;
         const target = cardTarget(assistant);
+        state.agentTarget = "";
         state.model = target.model || "";
         state.effort = target.effort || "";
         state.activePresetId = "";
@@ -3373,6 +4474,7 @@
         state.openMenu = "";
         state.result = null;
         state.error = "";
+        reconcileSessionSelections();
         renderError();
         render();
       }
@@ -3407,7 +4509,7 @@
           || assistant.agentLabel
           || targetAgent;
         const options = optionsFor(targetAgent);
-        const models = options.models || [];
+        const models = modelsForAssistant(assistant, targetAgent);
         const efforts = allowedEfforts(options, currentTarget.model);
         const chosenModel = models.find((item) => item.id === currentTarget.model);
         const effortLabel = currentTarget.effort
@@ -3451,8 +4553,11 @@
         const modelButton = document.createElement("button");
         modelButton.type = "button";
         modelButton.className = "quick-trigger";
-        modelButton.title = "单独设置模型";
-        addIcon(modelButton, modelIconSvg(currentTarget.model, chosenModel?.provider || ""));
+        const sourceLabel = creditLabel(assistant);
+        modelButton.title = sourceLabel
+          ? `单独设置模型（仅显示${sourceLabel}可用模型）`
+          : "单独设置模型";
+        addIcon(modelButton, modelIconSvg(currentTarget.model, chosenModel || {}));
         const modelText = document.createElement("span");
         modelText.className = "quick-trigger-text";
         modelText.textContent = currentTarget.model || "选择模型";
@@ -3508,7 +4613,7 @@
               selected: agent.id === targetAgent,
               onPick: () => {
                 const nextOptions = optionsFor(agent.id);
-                const nextModels = nextOptions.models || [];
+                const nextModels = modelsForAssistant(assistant, agent.id);
                 let nextModel = currentTarget.model;
                 if (!nextModels.some((item) => item.id === nextModel)) {
                   nextModel = nextModels[0]?.id || "";
@@ -3537,7 +4642,7 @@
           for (const item of models) {
             box.append(makeMenuOption({
               label: item.id,
-              iconHtml: modelIconSvg(item.id, item.provider || ""),
+              iconHtml: modelIconSvg(item.id, item),
               selected: item.id === currentTarget.model,
               onPick: () => {
                 const nextEfforts = allowedEfforts(options, item.id);
@@ -3592,16 +4697,263 @@
         return quick;
       }
 
+      const RUN_ACTIVITY_TEXT = {
+        thinking: "思考中",
+        files: "读文件",
+        command: "执行命令",
+        search: "搜索",
+        web: "浏览网页",
+        tool: "调用工具",
+        agents: "子任务",
+        other: "其他",
+      };
+
+      function runningSessionsFor(assistant) {
+        return (liveSessionsByBot().get(botMatchKey(assistant.id)) || [])
+          .filter((session) => session.status === "running");
+      }
+
+      function appendRunPill(right, assistant, expanded, runningForBot) {
+        if (!state.liveEnabled || (!runningForBot.length && !state.liveError)) {
+          return null;
+        }
+        const tone = state.liveError ? "unknown" : "";
+        const canExpand = Boolean(runningForBot.length) && !state.liveError;
+        const pill = document.createElement(canExpand ? "button" : "span");
+        if (canExpand) pill.type = "button";
+        pill.className = `run-pill${tone ? ` ${tone}` : ""}${expanded ? " expanded" : ""}`;
+        pill.title = state.liveError
+          ? `运行状态读取失败：${state.liveError}`
+          : `${runningForBot.length} 个会话正在运行；点按展开或收起。`;
+        if (canExpand) pill.setAttribute("aria-expanded", expanded ? "true" : "false");
+        pill.append(document.createElement("span"));
+        pill.lastElementChild.className = "run-dot";
+        const label = state.liveError ? "状态未知" : `运行会话 ${runningForBot.length}`;
+        pill.append(document.createElement("span"));
+        pill.lastElementChild.textContent = label;
+        if (canExpand) {
+          pill.addEventListener("click", (event) => {
+            event.stopPropagation();
+            if (expanded) state.expandedRunBotIds.delete(assistant.id);
+            else state.expandedRunBotIds.add(assistant.id);
+            renderLiveState();
+          });
+        }
+        right.append(pill);
+        return pill;
+      }
+
+      function makeRunPanel(assistant, runningForBot) {
+        const panel = document.createElement("div");
+        panel.className = "run-sessions";
+        panel.dataset.runBot = assistant.id;
+        for (const session of runningForBot) {
+          const row = document.createElement("div");
+          row.className = "run-sessions-row";
+          const info = document.createElement("div");
+          info.className = "run-sessions-info";
+          const title = document.createElement("div");
+          title.className = "run-sessions-title";
+          title.textContent = session.title || session.sessionKey;
+          const meta = document.createElement("div");
+          meta.className = "run-sessions-meta";
+          const activity = RUN_ACTIVITY_TEXT[session.activity] || session.activity;
+          meta.textContent = activity || "运行中";
+          info.append(title, meta);
+          row.append(info);
+          const actions = document.createElement("div");
+          actions.className = "run-actions";
+          const chatTarget = sessionChatTarget(session.sessionKey);
+          if (chatTarget && window.space?.service?.call) {
+            const chat = document.createElement("button");
+            chat.type = "button";
+            chat.className = "run-open-btn chat-action";
+            chat.textContent = "任务话题";
+            chat.title = "打开助手对话中的任务话题卡片";
+            chat.addEventListener("click", (event) => {
+              event.stopPropagation();
+              const target = sessionChatTarget(session.sessionKey);
+              if (!target) return;
+              openTaskChat(target.room, target.seq);
+            });
+            actions.append(chat);
+          }
+          if (session.sessionKey && typeof space.ui?.openSession === "function") {
+            const open = document.createElement("button");
+            open.type = "button";
+            open.className = "run-open-btn";
+            open.textContent = "会话";
+            open.title = "打开会话页面";
+            open.addEventListener("click", (event) => {
+              event.stopPropagation();
+              try {
+                space.ui.openSession(session.sessionKey);
+              } catch {}
+            });
+            actions.append(open);
+          }
+          if (actions.childNodes.length) row.append(actions);
+          panel.append(row);
+        }
+        return panel;
+      }
+
+      function makeBotSwitch(assistant) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "bot-switch";
+        button.setAttribute("role", "switch");
+        updateBotSwitch(button, assistant);
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          toggleBotEnabled(assistant);
+        });
+        return button;
+      }
+
+      function updateBotSwitch(button, assistant) {
+        const locked = assistant.id === "matrix";
+        const checked = assistant.disabled !== true;
+        const busy = state.togglingBotId === assistant.id;
+        button.setAttribute("aria-checked", checked ? "true" : "false");
+        button.setAttribute("aria-label", locked
+          ? "Mira Bot 不能停用"
+          : `${checked ? "停用" : "启用"} ${assistant.name || assistant.id}`);
+        button.title = locked
+          ? "Mira Bot 不能停用"
+          : !canSave()
+            ? "当前账号只能查看，只有 owner 或 admin 可以启停 Bot"
+            : busy
+              ? "正在保存..."
+              : checked
+                ? "点击停用这个 Bot；已开始的会话不会因此中断"
+                : "点击启用这个 Bot";
+        button.disabled = locked || !canSave()
+          || state.loading || state.applying || busy;
+        button.classList.toggle("locked", locked);
+        button.classList.toggle("busy", busy);
+      }
+
+      async function toggleBotEnabled(assistant) {
+        if (
+          !assistant
+          || assistant.id === "matrix"
+          || state.loading
+          || state.applying
+          || state.togglingBotId
+          || !canSave()
+        ) return;
+        const enabled = assistant.disabled === true;
+        state.togglingBotId = assistant.id;
+        state.openMenu = "";
+        render();
+        try {
+          const got = await space.service.call("mirasim", "set_bot_enabled", {
+            id: assistant.id,
+            enabled,
+          });
+          const data = unwrapServiceResult(got);
+          if (got?.isError || data?.ok === false) {
+            throw new Error(data?.message || "启停 Bot 失败");
+          }
+          const local = state.assistants.find((item) => item.id === assistant.id);
+          if (local && data.assistant) local.disabled = data.assistant.disabled === true;
+          await load({ preserveSelection: true });
+        } catch (error) {
+          space.ui?.toast?.(serviceErrorText(error));
+        } finally {
+          state.togglingBotId = "";
+          if (!state.loading) renderLiveState();
+        }
+      }
+
+      function updateLiveSummary() {
+        const runningTotal = state.liveSessions.filter(
+          (session) => session.status === "running",
+        ).length;
+        let text = `${state.assistants.length} 个 Bot`;
+        if (state.liveEnabled) {
+          text += state.liveError
+            ? " · 运行状态未知"
+            : ` · 运行中会话 ${runningTotal}`;
+        }
+        const summary = $("bot-summary");
+        summary.textContent = text;
+        summary.title = "运行中会话指正在执行任务的会话，不等同于 Bot 数量。";
+      }
+
+      function renderLiveState() {
+        updateLiveSummary();
+        const cards = document.querySelectorAll(
+          "#bot-list .bot-card[data-bot-id], #disabled-bot-list .bot-card[data-bot-id]",
+        );
+        const byBot = liveSessionsByBot();
+        for (const card of cards) {
+          const assistant = state.assistants.find(
+            (item) => item.id === card.dataset.botId,
+          );
+          if (!assistant) continue;
+          const expanded = state.expandedRunBotIds.has(assistant.id);
+          card.classList.toggle("expanded", expanded);
+          const right = card.querySelector(".bot-head-right");
+          const content = card.querySelector(".bot-content");
+          if (!right || !content) continue;
+          const running = (byBot.get(botMatchKey(assistant.id)) || [])
+            .filter((session) => session.status === "running");
+          card.classList.toggle(
+            "running",
+            state.runAnimation && state.liveEnabled && running.length > 0,
+          );
+          const oldPill = right.querySelector(".run-pill");
+          if (oldPill) oldPill.remove();
+          const switchButton = right.querySelector(".bot-switch");
+          const pill = appendRunPill(right, assistant, expanded, running);
+          if (pill && switchButton) right.append(switchButton);
+          if (switchButton) updateBotSwitch(switchButton, assistant);
+          else right.append(makeBotSwitch(assistant));
+          const oldPanel = content.querySelector(".run-sessions");
+          const oldScrollTop = oldPanel?.scrollTop || 0;
+          if (oldPanel) oldPanel.remove();
+          if (expanded && state.liveEnabled && running.length) {
+            const panel = makeRunPanel(assistant, running);
+            panel.scrollTop = oldScrollTop;
+            content.append(panel);
+          }
+        }
+      }
+
       function renderRows() {
         const list = $("bot-list");
+        const disabledList = $("disabled-bot-list");
+        const listShell = list.closest(".list-shell");
+        const scrollArea = list.closest(".scroll-area");
+        const scrollTop = scrollArea?.scrollTop || 0;
+        const oldCardMenu = listShell?.querySelector(".card-options");
+        const oldCardMenuKey = state.openMenu;
+        const oldCardMenuTop = oldCardMenu?.scrollTop || 0;
+        const oldRunScroll = new Map(
+          [...(listShell?.querySelectorAll(".run-sessions") || [])].map(
+            (panel) => [panel.dataset.runBot || "", panel.scrollTop],
+          ),
+        );
         list.replaceChildren();
+        disabledList.replaceChildren();
         const hasData = state.assistants.length > 0;
         const visible = visibleAssistants();
+        const activeVisible = visible.filter((assistant) => !assistant.disabled);
+        const disabledVisible = visible.filter((assistant) => assistant.disabled);
         const showEmpty = !state.loading && visible.length === 0;
 
         $("loading").hidden = !state.loading || hasData;
         $("empty").hidden = !showEmpty;
-        $("bot-list").hidden = !hasData || visible.length === 0;
+        $("bot-list").hidden = !hasData || activeVisible.length === 0;
+        $("disabled-bots").hidden = !hasData || disabledVisible.length === 0;
+        $("disabled-bot-list").hidden = !state.disabledGroupOpen;
+        $("disabled-toggle-label").textContent = `已停用 ${disabledVisible.length} 个 Bot`;
+        $("disabled-toggle").setAttribute(
+          "aria-expanded",
+          state.disabledGroupOpen ? "true" : "false",
+        );
         if (showEmpty) {
           $("empty").textContent = hasData ? "当前筛选下没有 Bot。" : "没有可读取的 Bot。";
         }
@@ -3614,7 +4966,12 @@
           return part;
         };
 
-        for (const assistant of visible) {
+        const groups = [
+          { container: list, assistants: activeVisible },
+          { container: disabledList, assistants: disabledVisible },
+        ];
+        for (const group of groups) {
+          for (const assistant of group.assistants) {
           const target = pendingTarget(assistant);
           const hasTarget = Boolean(target?.model);
           const compatibilityInfo = target?.model
@@ -3633,12 +4990,17 @@
             && !unchanged;
           const selected = state.selected.has(assistant.id);
           const editing = state.editingBotId === assistant.id;
-          const showCheckbox = state.showCheckboxes;
+          const expanded = state.expandedRunBotIds.has(assistant.id);
+          const showCheckbox = state.showCheckboxes && !assistant.disabled;
           const card = document.createElement("div");
-          card.className = `bot-card${showCheckbox ? "" : " no-check"}${selected ? " selected" : ""}${editing ? " editing" : ""}${compatibilityInfo.ok === false ? " incompatible" : ""}${changed ? " will-change" : ""}${unchanged ? " unchanged" : ""}`;
+          card.className = `bot-card${showCheckbox ? "" : " no-check"}${selected ? " selected" : ""}${editing ? " editing" : ""}${assistant.disabled ? " disabled" : ""}${compatibilityInfo.ok === false ? " incompatible" : ""}${changed ? " will-change" : ""}${unchanged ? " unchanged" : ""}`;
+          card.dataset.botId = assistant.id;
+          card.draggable = !assistant.disabled;
+          card.classList.toggle("expanded", expanded);
           card.setAttribute("role", "listitem");
           card.tabIndex = 0;
           card.addEventListener("click", (event) => {
+            if (Date.now() < state.suppressCardClickUntil) return;
             if (event.target.closest?.(".card-quick")) return;
             if (event.target.matches?.('input[type="checkbox"]')) return;
             if (event.shiftKey && state.lastSelectedId) {
@@ -3697,6 +5059,62 @@
               openSingleCard(assistant);
             }
           });
+          card.addEventListener("dragstart", (event) => {
+            if (
+              state.loading
+              || state.applying
+              || state.openMenu
+              || event.target.closest?.("button,input,select,textarea,a,label,.card-quick")
+            ) {
+              event.preventDefault();
+              return;
+            }
+            state.draggingBotId = assistant.id;
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", assistant.id);
+            card.classList.add("dragging");
+          });
+          card.addEventListener("dragend", () => {
+            state.draggingBotId = "";
+            clearDragIndicators();
+          });
+          card.addEventListener("dragover", (event) => {
+            if (
+              !state.draggingBotId
+              || state.draggingBotId === assistant.id
+              || state.loading
+              || state.applying
+            ) {
+              return;
+            }
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            const rect = card.getBoundingClientRect();
+            const placeAfter = event.clientY >= rect.top + rect.height / 2;
+            for (const item of listShell.querySelectorAll(".bot-card")) {
+              item.classList.remove("drop-before", "drop-after");
+            }
+            card.classList.add(placeAfter ? "drop-after" : "drop-before");
+          });
+          card.addEventListener("dragleave", (event) => {
+            if (!card.contains(event.relatedTarget)) {
+              card.classList.remove("drop-before", "drop-after");
+            }
+          });
+          card.addEventListener("drop", (event) => {
+            const sourceId = state.draggingBotId
+              || event.dataTransfer.getData("text/plain");
+            if (!sourceId || sourceId === assistant.id) {
+              clearDragIndicators();
+              return;
+            }
+            event.preventDefault();
+            const rect = card.getBoundingClientRect();
+            const placeAfter = event.clientY >= rect.top + rect.height / 2;
+            state.draggingBotId = "";
+            clearDragIndicators();
+            reorderBot(sourceId, assistant.id, placeAfter);
+          });
 
           let checkbox = null;
           if (showCheckbox) {
@@ -3737,26 +5155,29 @@
           if (compatibilityInfo.ok === false) {
             statusText = compatibilityInfo.reason;
             statusTone = "bad";
-          } else if (assistant.disabled) {
-            statusText = "已停用";
-            statusTone = "warn";
           } else if (!assistant.runnable) {
             statusText = "不可运行";
             statusTone = "warn";
           } else if (changed) {
             statusText = "将修改";
             statusTone = "primary";
-          } else if (unchanged) {
-            statusText = "无变化";
-            statusTone = "";
           }
+          const right = document.createElement("div");
+          right.className = "bot-head-right";
           if (statusText) {
             const flag = makeBadge(statusText, statusTone);
             flag.classList.add("compact", "bot-status");
-            head.append(title, flag);
-          } else {
-            head.append(title);
+            right.append(flag);
           }
+
+          const runningForBot = runningSessionsFor(assistant);
+          card.classList.toggle(
+            "running",
+            state.runAnimation && state.liveEnabled && runningForBot.length > 0,
+          );
+          appendRunPill(right, assistant, expanded, runningForBot);
+          right.append(makeBotSwitch(assistant));
+          head.append(title, right);
 
           const line = document.createElement("div");
           line.className = "bot-line";
@@ -3797,24 +5218,51 @@
             content.append(head, line);
           }
 
+          if (expanded && state.liveEnabled && runningForBot.length) {
+            content.append(makeRunPanel(assistant, runningForBot));
+          }
+
           if (checkbox) card.append(checkbox);
           card.append(avatar, content);
+          if (!assistant.disabled) {
+            const dragHandle = document.createElement("span");
+            dragHandle.className = "drag-handle";
+            dragHandle.title = "拖动排序";
+            dragHandle.setAttribute("aria-hidden", "true");
+            dragHandle.innerHTML = '<svg viewBox="0 0 10 14" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="2" r="1.2"/><circle cx="7.5" cy="2" r="1.2"/><circle cx="2.5" cy="7" r="1.2"/><circle cx="7.5" cy="7" r="1.2"/><circle cx="2.5" cy="12" r="1.2"/><circle cx="7.5" cy="12" r="1.2"/></g></svg>';
+            card.append(dragHandle);
+          }
           if (editing) card.append(renderCardQuick(assistant));
           const targetTitle = hasTarget
             ? ` · 目标 ${target.model}${target.effort ? ` · ${target.effort}` : ""}`
             : "";
-          card.title = `${assistant.name || assistant.id} (${assistant.id}) · ${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${assistant.effort || "默认"}${targetTitle}`;
-          list.append(card);
+          card.title = `${assistant.name || assistant.id} (${assistant.id}) · ${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${assistant.effort || "默认"}${targetTitle}${assistant.disabled ? "" : " · 可拖动排序"}`;
+          group.container.append(card);
+          }
+        }
+        if (scrollArea) scrollArea.scrollTop = scrollTop;
+        const newCardMenu = listShell?.querySelector(".card-options");
+        if (newCardMenu && state.openMenu === oldCardMenuKey) {
+          newCardMenu.scrollTop = oldCardMenuTop;
+        }
+        for (const panel of listShell?.querySelectorAll(".run-sessions") || []) {
+          const top = oldRunScroll.get(panel.dataset.runBot || "");
+          if (top !== undefined) panel.scrollTop = top;
         }
       }
 
       function problemText(problem) {
-        const id = problem?.id ? `${problem.id}: ` : "";
+        const id = problem?.sessionKey
+          ? `${namedSession(problem.sessionKey)}: `
+          : problem?.id
+            ? `${problem.id}: `
+            : "";
         const codes = {
           "not-found": "Bot 已不存在",
           removed: "Bot 已被移除",
           changed: "配置在读取后发生了变化，请刷新后重试",
           "not-on-menu": "模型不在该 Agent 的菜单中",
+          "model-not-for-credit": "该模型不适用于 Bot 当前的额度来源，未修改额度来源",
           "not-on-model": "推理强度不适用于该模型",
           "options-unavailable": "无法读取该 Agent 的模型菜单",
           "model-menu-unavailable": "该 Agent 没有可用模型菜单",
@@ -3822,6 +5270,22 @@
           empty: "缺少模型",
           invalid: "参数无效",
           "too-many": "提交的 Bot 数量过多",
+          "session-empty": "会话标识为空",
+          "session-duplicate": "同一个会话被重复提交",
+          "session-not-found": "会话已不存在或不再是任务会话",
+          "session-bot-missing": "找不到该会话的执行 Bot",
+          "session-bot-model-missing": "执行 Bot 还没设置模型",
+          "session-options-unavailable": "无法读取执行 Bot 的模型菜单",
+          "session-model-menu-unavailable": "执行 Bot 没有可用模型菜单",
+          "session-model-not-on-menu": "目标模型不在执行 Bot 的模型菜单中",
+          "session-model-not-for-credit": "目标模型不适用于该 Bot 当前的额度来源",
+          "session-changed": "会话模型在读取后发生了变化，已跳过以免覆盖手动选择",
+          "session-list-unavailable": "无法重新读取任务会话",
+          "session-write-failed": "写入会话模型失败",
+          "session-range-required": "同步任务会话前必须选择有效的时间范围（10 分钟 / 30 分钟 / 1 小时）",
+          "session-out-of-range": "会话已超出所选时间范围，已跳过",
+          "session-time-unknown": "会话没有可确认的最后活动时间，已跳过",
+          "session-time-invalid": "会话时间异常，已跳过",
         };
         const detail = codes[problem?.code] || problem?.code || "保存条件不满足";
         return `${id}${detail}${problem?.value ? `（${problem.value}）` : ""}`;
@@ -3830,6 +5294,86 @@
       function namedId(id) {
         const found = state.assistants.find((assistant) => assistant.id === id);
         return found?.name ? `${found.name} (${id})` : id;
+      }
+
+      function namedSession(sessionKey) {
+        const found = state.sessions.find((session) => session.sessionKey === sessionKey);
+        const live = state.liveSessions.find((session) => session.sessionKey === sessionKey);
+        const title = found?.title || live?.title;
+        return title ? `${title} (${sessionKey})` : sessionKey;
+      }
+
+      function normalizeChatTarget(room, seq) {
+        const roomText = typeof room === "string" ? room.trim() : "";
+        if (!roomText || !Number.isInteger(seq) || seq <= 0) return null;
+        return { room: roomText, seq };
+      }
+
+      function sessionChatTarget(sessionKey) {
+        const key = typeof sessionKey === "string" ? sessionKey.trim() : "";
+        if (!key) return null;
+        if (Object.prototype.hasOwnProperty.call(state.chatTargets, key)) {
+          const known = state.chatTargets[key];
+          return normalizeChatTarget(known?.room, known?.seq);
+        }
+        const found = state.sessions.find((session) => session.sessionKey === key);
+        return found ? normalizeChatTarget(found.chatRoom, found.chatSeq) : null;
+      }
+
+      async function ensureChatTargets(sessionKeys) {
+        if (state.chatTargetsLoading || !window.space?.service?.call) return;
+        const unknown = [];
+        for (const raw of Array.isArray(sessionKeys) ? sessionKeys : []) {
+          const key = typeof raw === "string" ? raw.trim() : "";
+          if (!key || Object.prototype.hasOwnProperty.call(state.chatTargets, key)) continue;
+          if (!unknown.includes(key)) unknown.push(key);
+        }
+        if (!unknown.length) return;
+        const now = Date.now();
+        if (now - state.lastTargetFetch < 2500) return;
+        state.lastTargetFetch = now;
+        state.chatTargetsLoading = true;
+        try {
+          const got = await space.service.call("mirasim", "get_session_targets", {
+            sessionKeys: unknown.slice(0, 100),
+          });
+          const data = unwrapServiceResult(got);
+          if (
+            got?.isError
+            || data?.ok === false
+            || !data?.targets
+            || typeof data.targets !== "object"
+          ) {
+            return;
+          }
+          let changed = false;
+          for (const key of unknown) {
+            if (!Object.prototype.hasOwnProperty.call(data.targets, key)) continue;
+            const value = data.targets[key];
+            state.chatTargets[key] = normalizeChatTarget(value?.room, value?.seq);
+            changed = true;
+          }
+          if (changed && !state.loading) renderLiveState();
+        } catch {} finally {
+          state.chatTargetsLoading = false;
+        }
+      }
+
+      async function openTaskChat(room, seq) {
+        const target = normalizeChatTarget(room, seq);
+        if (!target) return;
+        try {
+          const got = await space.service.call("mirasim", "open_chat", {
+            room: target.room,
+            seq: target.seq,
+          });
+          const data = unwrapServiceResult(got);
+          if (got?.isError || data?.ok === false) {
+            throw new Error(data?.message || "打开任务话题失败");
+          }
+        } catch (error) {
+          space.ui?.toast?.(serviceErrorText(error));
+        }
       }
 
       function presetStats(preset) {
@@ -3883,6 +5427,11 @@
 
       function renderPresets() {
         const box = $("preset-chips");
+        const boxScrollLeft = box.scrollLeft;
+        const manager = $("preset-manager");
+        const managerScrollTop = manager.scrollTop;
+        const managerList = $("preset-manager-list");
+        const managerListScrollTop = managerList.scrollTop;
         box.replaceChildren();
         if (!state.presets.length) {
           const empty = document.createElement("span");
@@ -3916,7 +5465,6 @@
         toggle.setAttribute("aria-expanded", state.presetManagerOpen ? "true" : "false");
         $("preset-manager").hidden = !state.presetManagerOpen;
 
-        const managerList = $("preset-manager-list");
         managerList.replaceChildren();
         if (!state.presets.length) {
           const empty = document.createElement("span");
@@ -3988,6 +5536,9 @@
         }
         $("preset-name").disabled = state.loading || state.applying || !state.assistants.length;
         $("preset-save").disabled = state.loading || state.applying || !state.assistants.length;
+        box.scrollLeft = boxScrollLeft;
+        manager.scrollTop = managerScrollTop;
+        managerList.scrollTop = managerListScrollTop;
       }
 
       function renderResult() {
@@ -4010,6 +5561,7 @@
             ...problem,
             id: result.failure.id,
           })) : []),
+          ...(Array.isArray(result.sessionFailures) ? result.sessionFailures : []),
         ];
 
         if (result.ok) {
@@ -4018,7 +5570,21 @@
           const parts = [];
           if (result.applied) parts.push(`已保存 ${result.applied} 个 Bot`);
           if (result.unchanged) parts.push(`${result.unchanged} 个原本已是目标设置`);
-          body.textContent = parts.length ? parts.join("，") + "。" : "没有需要修改的内容。";
+          if (result.sessionApplied) parts.push(`已同步 ${result.sessionApplied} 个任务会话`);
+          if (result.sessionSkipped) {
+            const skippedByTime = Array.isArray(result.sessionSkips)
+              ? result.sessionSkips.length
+              : 0;
+            parts.push(
+              skippedByTime
+                ? `${result.sessionSkipped} 个会话跳过（含 ${skippedByTime} 个超出范围或时间不可用）`
+                : `${result.sessionSkipped} 个会话原本已一致`,
+            );
+          }
+          const text = parts.length ? parts.join("，") + "。" : "没有需要修改的内容。";
+          body.textContent = result.notes?.length
+            ? `${text}${result.notes.join("")}`
+            : text;
           return;
         }
 
@@ -4030,16 +5596,30 @@
         }
 
         box.classList.add("error");
-        if (result.code === "apply_failed") {
+        if (result.code === "session_apply_failed") {
+          title.textContent = "Bot 已保存，会话同步部分失败";
+          const parts = [];
+          if (result.applied) parts.push(`已保存 ${result.applied} 个 Bot`);
+          if (result.sessionApplied) parts.push(`已同步 ${result.sessionApplied} 个会话`);
+          if (result.sessionSkipped) parts.push(`${result.sessionSkipped} 个会话跳过`);
+          if (result.sessionFailures?.length) {
+            parts.push(`${result.sessionFailures.length} 个会话失败`);
+          }
+          const text = parts.length ? parts.join("；") + "。" : "";
+          body.textContent = `${text}${result.notes?.length ? result.notes.join("") : ""}`;
+        } else if (result.code === "apply_failed") {
           title.textContent = result.partial ? "部分保存后失败" : "保存失败";
           const before = result.results?.length
             ? `已保存 ${result.results.length} 个 Bot，之后保存失败；已保存的不会回滚。`
             : "没有 Bot 被保存。";
           const failureId = result.failure?.id ? namedId(result.failure.id) : "";
-          body.textContent = `${before}${failureId ? `失败项：${failureId}。` : ""}`;
+          const skipped = result.sessionsSkipped
+            ? ` ${result.sessionsSkipped} 个会话未同步。`
+            : "";
+          body.textContent = `${before}${failureId ? `失败项：${failureId}。` : ""}${skipped}`;
         } else {
           title.textContent = "未做修改";
-          body.textContent = result.message || "有 Bot 不满足保存条件，请检查下面的项目。";
+          body.textContent = result.message || "有 Bot 或任务会话不满足保存条件，请检查下面的项目。";
         }
         if (problems.length) {
           list.hidden = false;
@@ -4056,9 +5636,109 @@
         return availableAgents().find((agent) => agent.id === value)?.label || value || "未知";
       }
 
+      function renderSessionSync() {
+        const toggle = $("session-sync-toggle");
+        const range = $("session-range");
+        const count = $("session-sync-count");
+        const note = $("session-sync-note");
+        const tools = $("session-sync-tools");
+        const list = $("session-sync-list");
+        const all = syncableSessions();
+        const needingChange = sessionsNeedingChange();
+        const unknownTimeNote = state.sessionsWithoutTime
+          ? `另有 ${state.sessionsWithoutTime} 个会话时间不可用，未计入。`
+          : "";
+        const selected = all.filter(
+          (session) =>
+            state.sessionSelected.has(session.sessionKey)
+            && session.model !== sessionTarget(session),
+        ).length;
+
+        if (!SESSION_RANGE_MS[state.sessionRange]) state.sessionRange = "30m";
+        const rangeLabel = { "10m": "10 分钟", "30m": "30 分钟", "1h": "1 小时" }[state.sessionRange];
+        range.value = state.sessionRange;
+        range.disabled = state.loading || state.applying;
+        toggle.disabled =
+          state.loading || state.applying || all.length === 0;
+        toggle.checked = state.sessionSync;
+        count.textContent = `预计更新 ${selected} 条`;
+        $("session-sync-label").title =
+          `开启后，把新模型同步到最近 ${rangeLabel} 内活动、且模型不同的任务会话；`
+          + `同步会清除这些会话的推理强度覆盖。当前已选 ${selected} 条，可在右上角齿轮中修改时间范围与勾选。`;
+
+        if (state.sessionsError) {
+          note.textContent = `读取任务会话失败：${state.sessionsError}`;
+        } else if (!all.length) {
+          note.textContent = state.sessionsWithoutTime
+            ? `范围内没有可同步的任务会话；另有 ${state.sessionsWithoutTime} 个会话时间不可用，未计入。Bot 默认模型仍会正常保存。`
+            : "范围内没有可同步的任务会话；Bot 默认模型仍会正常保存。";
+        } else if (state.sessionSync) {
+          note.textContent =
+            "只同步勾选的任务会话；未勾选的保留原模型。同步模型会清除该会话的推理强度覆盖，从下一轮起按 Bot 的强度运行。"
+            + unknownTimeNote;
+        } else {
+          note.textContent =
+            `已按最近 ${rangeLabel} 预选；当前已取消勾选，重新打开“同步更新近期活跃会话”后才会写入。`
+            + unknownTimeNote;
+        }
+
+        tools.hidden = false;
+        list.hidden = false;
+        $("session-select-all").disabled =
+          state.loading || state.applying || needingChange.length === 0;
+        $("session-select-none").disabled =
+          state.loading || state.applying || selected === 0;
+
+        const listScrollTop = list.scrollTop;
+        list.replaceChildren();
+        for (const session of all) {
+          const target = sessionTarget(session);
+          const same = session.model === target;
+          const row = document.createElement("label");
+          row.className = "session-row";
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = !same && state.sessionSelected.has(session.sessionKey);
+          checkbox.disabled = state.loading || state.applying || same;
+          checkbox.addEventListener("change", () => {
+            state.sessionAutoSelect = false;
+            if (checkbox.checked) state.sessionSelected.add(session.sessionKey);
+            else state.sessionSelected.delete(session.sessionKey);
+            render();
+          });
+
+          const main = document.createElement("span");
+          main.className = "session-row-main";
+          const title = document.createElement("span");
+          title.className = "session-title";
+          title.textContent = session.title || session.sessionKey;
+          const meta = document.createElement("span");
+          meta.className = "session-meta";
+          meta.textContent = [
+            session.botName || session.botId,
+            session.status,
+            session.sessionKey,
+          ].filter(Boolean).join(" · ");
+          main.append(title, meta);
+
+          const targetText = document.createElement("span");
+          targetText.className = `session-target ${same ? "same" : "changed"}`;
+          targetText.textContent = same
+            ? "已一致"
+            : `${session.model || "默认"} → ${target}`;
+          targetText.title = same ? "已经是目标模型" : `${session.model || "默认"} 改为 ${target}`;
+
+          row.append(checkbox, main, targetText);
+          list.append(row);
+        }
+        list.scrollTop = listScrollTop;
+      }
+
       function render() {
         renderAgentFilter();
         renderModelAndEffort();
+        renderSessionSync();
         renderRows();
         renderPresets();
         renderResult();
@@ -4071,12 +5751,15 @@
         searchToggle.disabled = state.loading || state.applying;
 
         const selected = selectedAssistants();
-        $("bot-summary").textContent = `共 ${visibleAssistants().length} 个 · 已选 ${selected.length} 个`;
+        updateLiveSummary();
+        updateRunAnimationToggle();
+        updateRunAutoExpandToggle();
         const models = modelChoices();
         const preset = activePreset();
         const plan = buildPendingPlan();
+        const sessionCount = plan.sessionUpdates.length;
         const canApply = canSave()
-          && plan.changes.length > 0
+          && (plan.changes.length > 0 || sessionCount > 0)
           && plan.problems.length === 0;
         const applyButton = $("apply");
         applyButton.disabled = state.loading || state.applying || !canApply;
@@ -4084,6 +5767,10 @@
           ? "保存中..."
           : preset
             ? `应用预设：${plan.changes.length} 个 Bot`
+            : plan.changes.length && sessionCount
+              ? `应用 ${plan.changes.length} 个 Bot · 同步 ${sessionCount} 个会话`
+              : sessionCount
+                ? `同步 ${sessionCount} 个会话`
             : plan.changes.length
               ? `应用到 ${plan.changes.length} 个 Bot`
               : "应用";
@@ -4095,6 +5782,10 @@
           helperText = "当前账号只能查看，只有 owner 或 admin 可以保存 Bot 配置。";
         } else if (plan.problems.length) {
           helperText = `有 ${plan.problems.length} 个 Bot 与目标设置不兼容，请查看应用前预览。`;
+        } else if (sessionCount && !plan.changes.length) {
+          helperText = "只同步勾选的任务会话；Bot 默认模型不变。同步会清除这些会话的推理强度覆盖。";
+        } else if (sessionCount) {
+          helperText = `将更新 ${plan.changes.length} 个 Bot，并同步 ${sessionCount} 个任务会话；同步会清除这些会话的推理强度覆盖。`;
         } else if (plan.items.length && plan.changes.length === 0) {
           helperText = "当前配置已经符合所选设置，没有需要应用的变更。";
         } else if (selected.length && !models.length) {
@@ -4130,6 +5821,7 @@
           state.snapshotId = data.snapshotId || "";
           state.canEdit = data.canEdit === true;
           state.assistants = Array.isArray(data.assistants) ? data.assistants : [];
+          syncBotOrder();
           state.agents = Array.isArray(data.agents)
             ? data.agents.filter((agent) => agent && typeof agent.id === "string" && agent.id)
             : [];
@@ -4139,8 +5831,22 @@
           state.optionErrors = data.optionErrors && typeof data.optionErrors === "object"
             ? data.optionErrors
             : {};
+          state.sessions = Array.isArray(data.sessions) ? data.sessions : [];
+          for (const session of state.sessions) {
+            if (!session || typeof session.sessionKey !== "string" || !session.sessionKey) continue;
+            state.chatTargets[session.sessionKey] = normalizeChatTarget(
+              session.chatRoom,
+              session.chatSeq,
+            );
+          }
+          state.sessionsWithoutTime = Number.isFinite(data.sessionsWithoutTime)
+            ? data.sessionsWithoutTime
+            : 0;
+          state.sessionsError = typeof data.sessionsError === "string"
+            ? data.sessionsError
+            : "";
           if (!preserveSelection) {
-            state.agentFilter = "";
+            state.agentTarget = "";
             state.selected = new Set();
             state.drafts = {};
             state.lastSelectedId = "";
@@ -4148,6 +5854,10 @@
             state.showCheckboxes = false;
             state.searchOpen = false;
             state.search = "";
+            state.sessionSync = true;
+            state.sessionAutoSelect = true;
+            state.sessionRange = "30m";
+            state.sessionSelected = new Set();
           }
           reconcileSelections();
         } catch (error) {
@@ -4159,8 +5869,14 @@
         }
       }
 
-      async function applyUpdates(updates) {
-        if (!updates.length || !state.snapshotId || state.applying) return;
+      async function applyUpdates(updates, sessionUpdates = []) {
+        if (
+          (!updates.length && !sessionUpdates.length)
+          || !state.snapshotId
+          || state.applying
+        ) {
+          return;
+        }
         clearResultDismiss();
         state.applying = true;
         state.error = "";
@@ -4170,6 +5886,8 @@
           const got = await space.service.call("mirasim", "apply_batch", {
             snapshotId: state.snapshotId,
             updates,
+            sessionUpdates,
+            ...(state.sessionRange ? { sessionRange: state.sessionRange } : {}),
           });
           const data = unwrapServiceResult(got);
           state.result = data;
@@ -4178,6 +5896,7 @@
             state.drafts = {};
             state.model = "";
             state.effort = "";
+            state.agentTarget = "";
           }
           await load({ preserveSelection: true });
           state.result = data;
@@ -4198,9 +5917,10 @@
           return;
         }
         const plan = buildPendingPlan();
+        const sessionUpdates = selectedSessionUpdates();
         if (!state.snapshotId || state.applying) return;
-        if (plan.problems.length || !plan.changes.length) return;
-        applyUpdates(plan.updates);
+        if (plan.problems.length || (!plan.changes.length && !sessionUpdates.length)) return;
+        applyUpdates(plan.updates, sessionUpdates);
       }
 
       $("bot-search").addEventListener("input", (event) => {
@@ -4239,6 +5959,43 @@
         state.openMenu = state.openMenu === "effort" ? "" : "effort";
         render();
       });
+      $("session-sync-toggle").addEventListener("change", (event) => {
+        state.sessionSync = event.target.checked;
+        if (!SESSION_RANGE_MS[state.sessionRange]) state.sessionRange = "30m";
+        if (state.sessionSync) {
+          state.sessionAutoSelect = state.sessionSelected.size === 0;
+          if (state.sessionAutoSelect) {
+            state.sessionSelected = new Set(
+              sessionsNeedingChange().map((session) => session.sessionKey),
+            );
+          }
+        } else {
+          state.sessionAutoSelect = false;
+        }
+        render();
+      });
+      $("session-range").addEventListener("change", (event) => {
+        state.sessionRange = SESSION_RANGE_MS[event.target.value]
+          ? event.target.value
+          : "30m";
+        state.sessionSelected = new Set(
+          sessionsNeedingChange().map((session) => session.sessionKey),
+        );
+        state.sessionAutoSelect = true;
+        render();
+      });
+      $("session-select-all").addEventListener("click", () => {
+        state.sessionSelected = new Set(
+          sessionsNeedingChange().map((session) => session.sessionKey),
+        );
+        state.sessionAutoSelect = true;
+        render();
+      });
+      $("session-select-none").addEventListener("click", () => {
+        state.sessionSelected = new Set();
+        state.sessionAutoSelect = false;
+        render();
+      });
       $("select-all").addEventListener("click", () => {
         const visible = visibleAssistants()
           .filter((assistant) => !assistant.disabled && assistant.runnable !== false);
@@ -4260,6 +6017,7 @@
       });
       $("clear-selection").addEventListener("click", () => {
         state.selected = new Set();
+        state.agentTarget = "";
         state.lastSelectedId = "";
         state.drafts = {};
         state.activePresetId = "";
@@ -4291,8 +6049,22 @@
           savePreset();
         }
       });
+      $("sync-settings-toggle").addEventListener("click", () => {
+        setGuideOpen(false);
+        setSyncSettingsOpen(true);
+      });
+      $("sync-settings-close").addEventListener("click", () => {
+        setSyncSettingsOpen(false);
+      });
+      $("sync-settings-overlay").addEventListener("click", (event) => {
+        if (event.target === $("sync-settings-overlay")) setSyncSettingsOpen(false);
+      });
       $("guide-toggle").addEventListener("click", (event) => {
         event.stopPropagation();
+        setSyncSettingsOpen(false);
+        state.editingBotId = "";
+        state.openMenu = "";
+        render();
         setGuideOpen(true);
       });
       $("guide-close").addEventListener("click", () => {
@@ -4304,10 +6076,47 @@
       $("apply").addEventListener("click", () => {
         apply();
       });
+      $("run-animation-toggle").addEventListener("click", () => {
+        state.runAnimation = !state.runAnimation;
+        updateRunAnimationToggle();
+        renderLiveState();
+        persistRunAnimation();
+      });
+      $("run-auto-expand-toggle").addEventListener("click", () => {
+        state.runAutoExpand = !state.runAutoExpand;
+        updateRunAutoExpandToggle();
+        if (state.runAutoExpand) {
+          for (const id of state.runningBotIds) state.expandedRunBotIds.add(id);
+        }
+        syncAutoExpandedRuns();
+        renderLiveState();
+        persistRunAutoExpand();
+      });
+      $("disabled-toggle").addEventListener("click", () => {
+        state.disabledGroupOpen = !state.disabledGroupOpen;
+        if (!state.disabledGroupOpen) {
+          const editing = state.assistants.find(
+            (assistant) => assistant.id === state.editingBotId,
+          );
+          if (editing?.disabled) {
+            state.editingBotId = "";
+            state.openMenu = "";
+          }
+        }
+        renderRows();
+      });
       document.addEventListener("click", (event) => {
         let changed = false;
         if (state.openMenu && !event.target.closest?.(".combo-menu-host")) {
           state.openMenu = "";
+          changed = true;
+        }
+        if (
+          state.editingBotId
+          && !event.target.closest?.(".bot-card")
+          && !event.target.closest?.(".guide-overlay")
+        ) {
+          state.editingBotId = "";
           changed = true;
         }
         if (
@@ -4321,8 +6130,17 @@
         if (changed) render();
       });
       document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !$("sync-settings-overlay").hidden) {
+          setSyncSettingsOpen(false);
+          return;
+        }
         if (event.key === "Escape" && !$("guide-overlay").hidden) {
           setGuideOpen(false);
+          return;
+        }
+        if (event.key === "Escape" && state.editingBotId) {
+          state.editingBotId = "";
+          render();
           return;
         }
         if (event.key === "Escape" && state.openMenu) {
@@ -4346,11 +6164,37 @@
           state.error = serviceErrorText(error);
         }
         await loadPresets();
+        await loadBotOrder();
+        await loadRunAnimation();
+        await loadRunAutoExpand();
         await load({ preserveSelection: false });
         space.storage?.watch?.(() => {
           if (state.applying) return;
-          loadPresets().then(() => render());
+          Promise.all([
+            loadPresets(),
+            loadBotOrder(),
+            loadRunAnimation(),
+            loadRunAutoExpand(),
+          ])
+            .then(() => render());
         });
+        pollLiveSessions();
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState !== "visible") return;
+          state.lastLivePoll = 0;
+          pollLiveSessions();
+        });
+        if (typeof space.sessions?.watch === "function") {
+          space.sessions.watch(() => {
+            if (state.applying) return;
+            state.lastLivePoll = 0;
+            pollLiveSessions();
+          });
+        }
+        setInterval(() => {
+          if (document.visibilityState !== "visible") return;
+          pollLiveSessions();
+        }, 2500);
       }
 
       boot();

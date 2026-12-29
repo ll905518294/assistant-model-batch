@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
 import {
   applyUpdates,
+  chatTargetOfSession,
+  chatTargetForSession,
+  chatTargetsForSessionKeys,
+  clientSnapshot,
+  modelAllowedForCredit,
+  openChatCard,
   preflightUpdates,
+  preflightSessionUpdates,
+  readChatTargets,
   readSnapshot,
   sanitizeAssistant,
+  sessionRangeMs,
+  setAssistantEnabled,
 } from "../pro.mira/bridge/bridge-core.mjs";
 
 function makeAssistant(overrides = {}) {
@@ -26,16 +36,44 @@ function makeAssistant(overrides = {}) {
   };
 }
 
-function makeFakeCli(initialAssistants) {
+function makeSession(overrides = {}) {
+  return {
+    sessionKey: "codex:session-1",
+    title: "Task one",
+    agent: "codex",
+    model: "group/mg-dgz",
+    effort: "high",
+    effortOverride: "high",
+    runState: "done",
+    updatedAt: Date.now(),
+    task: {
+      dispatcher: "ai-matrix",
+      requester: "usr_test",
+      origin: { room: "dm-ai-matrix+usr_test", seq: 1, thread: null },
+    },
+    ...overrides,
+  };
+}
+
+function makeFakeCli(initialAssistants, initialSessions = [], agentDirectory = []) {
   let assistants = initialAssistants.map((item) => ({ ...item }));
+  let sessions = initialSessions.map((item) => ({
+    ...item,
+    task: item.task ? { ...item.task } : item.task,
+  }));
   const calls = [];
   const catalogs = {
     codex: {
       models: [
         { id: "group/mg-dgz" },
         { id: "shared/model" },
-        { id: "gpt-6.2-sol" },
+        { id: "gpt-6.2-sol", label: "GPT-6.2-Sol", maker: "openai" },
       ],
+      routeByModel: {
+        "shared/model": "relay",
+        "gpt-6.2-sol": "direct",
+      },
+      ownOnlyModels: ["group/mg-dgz", "gpt-6.2-sol"],
       effort: [
         { id: "low", label: "low" },
         { id: "medium", label: "medium" },
@@ -128,6 +166,8 @@ function makeFakeCli(initialAssistants) {
           }
         }
         Object.assign(target, parsed.upsert);
+        if (parsed.upsert.disabled === false) delete target.disabled;
+        if (parsed.upsert.disabled === true) target.disabled = true;
         target.updatedAt = new Date().toISOString();
         return {
           ok: true,
@@ -138,12 +178,47 @@ function makeFakeCli(initialAssistants) {
           }],
         };
       }
+      if (atom === "setSessionModel") {
+        const target = sessions.find((item) => item.sessionKey === parsed.sessionKey);
+        if (!target) {
+          return {
+            ok: true,
+            frames: [{
+              type: "sessionModelSet",
+              ok: false,
+              reason: "not-found",
+            }],
+          };
+        }
+        target.model = typeof parsed.model === "string" ? parsed.model : "";
+        target.effortOverride = null;
+        return {
+          ok: true,
+          frames: [{
+            type: "sessionModelSet",
+            ok: true,
+            sessionKey: target.sessionKey,
+            model: target.model,
+          }],
+        };
+      }
+    }
+
+    if (args.includes("sessions")) {
+      return sessions.map((item) => ({
+        ...item,
+        task: item.task ? { ...item.task } : item.task,
+      }));
     }
 
     const optionsIndex = args.indexOf("options");
     if (optionsIndex >= 0) {
       const agent = args[args.indexOf("--agent") + 1];
-      return { agents: [], agent, catalog: catalogs[agent] };
+      return {
+        agents: agentDirectory.map((item) => ({ ...item })),
+        agent,
+        catalog: catalogs[agent],
+      };
     }
 
     if (args.includes("save")) {
@@ -166,6 +241,9 @@ function makeFakeCli(initialAssistants) {
     runJson,
     get assistants() {
       return assistants;
+    },
+    get sessions() {
+      return sessions;
     },
   };
 }
@@ -199,6 +277,28 @@ async function testSnapshotAndSanitize() {
     "shared/model",
     "gpt-6.2-sol",
   ]);
+  const gptModel = snapshot.optionsByAgent.codex.models.find(
+    (item) => item.id === "gpt-6.2-sol",
+  );
+  assert.equal(gptModel.label, "GPT-6.2-Sol");
+  assert.equal(gptModel.maker, "openai");
+  assert.equal(snapshot.optionsByAgent.codex.routeByModel["shared/model"], "relay");
+  assert.deepEqual(snapshot.optionsByAgent.codex.ownOnlyModels, [
+    "group/mg-dgz",
+    "gpt-6.2-sol",
+  ]);
+  assert.equal(
+    modelAllowedForCredit(snapshot.optionsByAgent.codex, "shared/model", "account"),
+    false,
+  );
+  assert.equal(
+    modelAllowedForCredit(snapshot.optionsByAgent.codex, "shared/model", "credit"),
+    true,
+  );
+  assert.equal(
+    modelAllowedForCredit(snapshot.optionsByAgent.codex, "gpt-6.2-sol", "credit"),
+    false,
+  );
   assert.deepEqual(snapshot.optionsByAgent.codex.effortByModel["group/mg-dgz"].map((item) => item.id), [
     "low",
     "high",
@@ -217,6 +317,10 @@ async function testSnapshotAndSanitize() {
     disabled: false,
     runnable: true,
   });
+  assert.equal(
+    sanitizeAssistant(makeAssistant({ credit: "account" })).credit,
+    "account",
+  );
 }
 
 async function testPreflightRejectsIncompatibleAndUnchanged() {
@@ -247,6 +351,73 @@ async function testPreflightRejectsIncompatibleAndUnchanged() {
   assert.equal(unchanged.problems.length, 0);
   assert.deepEqual(unchanged.unchanged, ["matrix"]);
   assert.equal(unchanged.plans.length, 0);
+}
+
+async function testSnapshotIncludesAvailableAgents() {
+  const cli = makeFakeCli(
+    [makeAssistant({ credit: "account" })],
+    [],
+    [
+      { id: "codex", label: "Codex", installed: true, canBeAssistant: true },
+      {
+        id: "acp-sigmaagents",
+        label: "SigmaAgents",
+        installed: true,
+        canBeAssistant: true,
+      },
+      {
+        id: "echo",
+        label: "echo",
+        installed: false,
+        canBeAssistant: false,
+      },
+    ],
+  );
+  const snapshot = await snapshotFrom(cli);
+  assert.ok(snapshot.agents.some((agent) => agent.id === "acp-sigmaagents"));
+  assert.ok(!snapshot.agents.some((agent) => agent.id === "echo"));
+  assert.ok(snapshot.optionsByAgent["acp-sigmaagents"]);
+  const client = clientSnapshot(snapshot, "test-snapshot");
+  assert.deepEqual(client.agents, snapshot.agents);
+  assert.equal(client.assistants[0].credit, "account");
+}
+
+async function testCreditSourceIsRespected() {
+  const cli = makeFakeCli([
+    makeAssistant({
+      credit: "account",
+      model: "group/mg-dgz",
+    }),
+  ]);
+  const snapshot = await snapshotFrom(cli);
+  const current = await cli.runJson([
+    "--port",
+    "4970",
+    "call",
+    "chatAssistants",
+    "--args",
+    "{}",
+  ]);
+  const blocked = preflightUpdates(snapshot, current.frames[0].assistants, [{
+    id: "matrix",
+    model: "shared/model",
+  }]);
+  assert.equal(blocked.problems.length, 1);
+  assert.equal(blocked.problems[0].code, "model-not-for-credit");
+  assert.equal(blocked.problems[0].credit, "account");
+
+  const applied = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [{ id: "matrix", model: "gpt-6.2-sol" }],
+  });
+  assert.equal(applied.ok, true);
+  assert.equal(cli.assistants[0].credit, "account");
+  const saveCall = cli.calls
+    .filter((args) => args.includes("chatAssistantsSave"))
+    .at(-1);
+  const saveArgs = JSON.parse(saveCall[saveCall.indexOf("--args") + 1]);
+  assert.equal(saveArgs.upsert.credit, "account");
 }
 
 async function testApplyPreservesConfigAndUsesIfMatch() {
@@ -385,11 +556,632 @@ async function testAgentSwitchKeepsConfig() {
   assert.deepEqual(cli.assistants[0].skills, ["one", "two"]);
 }
 
+async function testSessionMappingUsesExecutorOrDispatcher() {
+  const cli = makeFakeCli(
+    [
+      makeAssistant(),
+      makeAssistant({
+        id: "developer",
+        name: "Developer",
+        uid: "ai-developer",
+      }),
+    ],
+    [
+      makeSession({
+        sessionKey: "codex:matrix-own",
+        title: "Matrix own task",
+        task: {
+          dispatcher: "ai-matrix",
+          requester: "usr_test",
+          origin: { room: "dm-ai-matrix+usr_test", seq: 5, thread: null },
+          record: 9,
+        },
+      }),
+      makeSession({
+        sessionKey: "codex:developer-task",
+        title: "Developer task",
+        task: {
+          dispatcher: "ai-matrix",
+          assistant: "ai-developer",
+          requester: "usr_test",
+        },
+      }),
+      makeSession({
+        sessionKey: "codex:not-a-task",
+        task: null,
+      }),
+    ],
+  );
+  const snapshot = await snapshotFrom(cli);
+  assert.deepEqual(
+    snapshot.sessions.map((session) => [session.sessionKey, session.botId]),
+    [
+      ["codex:matrix-own", "matrix"],
+      ["codex:developer-task", "developer"],
+    ],
+  );
+  const matrixOwn = snapshot.sessions.find(
+    (session) => session.sessionKey === "codex:matrix-own",
+  );
+  assert.equal(matrixOwn.chatRoom, "dm-ai-matrix+usr_test");
+  assert.equal(matrixOwn.chatSeq, 9);
+  assert.deepEqual(
+    chatTargetForSession(snapshot.sessions, "codex:matrix-own"),
+    { room: "dm-ai-matrix+usr_test", seq: 9 },
+  );
+  assert.equal(chatTargetForSession(snapshot.sessions, "codex:missing"), null);
+}
+
+async function testOpenChatCard() {
+  const calls = [];
+  const cli = {
+    async runJson(args) {
+      calls.push(args);
+      return { window: "main", command: "chat.open" };
+    },
+  };
+  const result = await openChatCard(cli, 4970, {
+    room: "dm-ai-matrix+usr_test",
+    seq: 663,
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(
+    calls[0],
+    [
+      "--port",
+      "4970",
+      "chat",
+      "window",
+      "open",
+      "dm-ai-matrix+usr_test#663/thread",
+    ],
+  );
+  const invalid = await openChatCard(cli, 4970, { room: "", seq: 0 });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.code, "invalid");
+}
+
+async function testChatTargetsForRunningSessions() {
+  assert.deepEqual(
+    chatTargetOfSession(makeSession()),
+    { room: "dm-ai-matrix+usr_test", seq: 1 },
+  );
+  assert.equal(chatTargetOfSession({ sessionKey: "codex:plain-chat" }), null);
+  assert.equal(
+    chatTargetOfSession({
+      sessionKey: "codex:task-without-location",
+      task: { dispatcher: "ai-matrix", record: 5 },
+    }),
+    null,
+  );
+  assert.deepEqual(
+    chatTargetOfSession({
+      sessionKey: "codex:task-with-record",
+      task: {
+        origin: { room: "dm-ai-matrix+usr_test", seq: 4 },
+        record: 9,
+      },
+    }),
+    { room: "dm-ai-matrix+usr_test", seq: 9 },
+  );
+  assert.deepEqual(
+    chatTargetOfSession({
+      sessionKey: "codex:task-with-doer-dm",
+      task: { doerDm: { room: "dm-ai-developer+usr_test", seq: 3 } },
+    }),
+    { room: "dm-ai-developer+usr_test", seq: 3 },
+  );
+
+  const rawSessions = [
+    {
+      sessionKey: "codex:task",
+      task: {
+        origin: { room: "dm-ai-matrix+usr_test", seq: 1 },
+        record: 7,
+      },
+    },
+    { sessionKey: "codex:plain-chat" },
+  ];
+  assert.deepEqual(
+    chatTargetsForSessionKeys(rawSessions, [
+      "codex:task",
+      "codex:plain-chat",
+      "codex:missing",
+      "codex:task",
+    ]),
+    {
+      "codex:task": { room: "dm-ai-matrix+usr_test", seq: 7 },
+      "codex:plain-chat": null,
+      "codex:missing": null,
+    },
+  );
+
+  const calls = [];
+  const cli = {
+    async runJson(args) {
+      calls.push(args);
+      return rawSessions;
+    },
+  };
+  assert.deepEqual(
+    await readChatTargets(cli, 4970, ["codex:task", "codex:plain-chat"]),
+    {
+      "codex:task": { room: "dm-ai-matrix+usr_test", seq: 7 },
+      "codex:plain-chat": null,
+    },
+  );
+  assert.deepEqual(calls[0], [
+    "--port",
+    "4970",
+    "sessions",
+    "--limit",
+    "300",
+    "--full",
+  ]);
+  assert.deepEqual(await readChatTargets(cli, 4970, []), {});
+  assert.equal(calls.length, 1);
+}
+
+async function testSessionPreflightPerBotModels() {
+  const cli = makeFakeCli(
+    [
+      makeAssistant(),
+      makeAssistant({ id: "developer", name: "Developer", uid: "ai-developer" }),
+    ],
+    [
+      makeSession({ sessionKey: "codex:matrix-task" }),
+      makeSession({
+        sessionKey: "codex:developer-task",
+        task: { dispatcher: "ai-matrix", assistant: "ai-developer" },
+      }),
+      makeSession({
+        sessionKey: "codex:already-there",
+        model: "shared/model",
+        task: { dispatcher: "ai-matrix", assistant: "ai-developer" },
+      }),
+    ],
+  );
+  const snapshot = await snapshotFrom(cli);
+  const current = await cli.runJson([
+    "--port",
+    "4970",
+    "call",
+    "chatAssistants",
+    "--args",
+    "{}",
+  ]);
+  const plan = preflightSessionUpdates(
+    snapshot,
+    current.frames[0].assistants,
+    [
+      { id: "matrix", model: "gpt-6.2-sol" },
+      { id: "developer", model: "shared/model" },
+    ],
+    [
+      { sessionKey: "codex:matrix-task" },
+      { sessionKey: "codex:developer-task" },
+      { sessionKey: "codex:already-there" },
+    ],
+    { rangeMs: 60 * 60 * 1000, now: Date.now() },
+  );
+  assert.equal(plan.problems.length, 0);
+  assert.deepEqual(
+    plan.plans.map((item) => [item.sessionKey, item.botId, item.model]),
+    [
+      ["codex:matrix-task", "matrix", "gpt-6.2-sol"],
+      ["codex:developer-task", "developer", "shared/model"],
+    ],
+  );
+  assert.deepEqual(plan.unchanged.map((item) => item.sessionKey), [
+    "codex:already-there",
+  ]);
+}
+
+async function testApplySyncsSessionsPerExecutingBot() {
+  const cli = makeFakeCli(
+    [
+      makeAssistant(),
+      makeAssistant({ id: "developer", name: "Developer", uid: "ai-developer" }),
+    ],
+    [
+      makeSession({ sessionKey: "codex:matrix-task" }),
+      makeSession({
+        sessionKey: "codex:developer-task",
+        task: { dispatcher: "ai-matrix", assistant: "ai-developer" },
+      }),
+      makeSession({
+        sessionKey: "codex:developer-same",
+        model: "shared/model",
+        task: { dispatcher: "ai-matrix", assistant: "ai-developer" },
+      }),
+      makeSession({
+        sessionKey: "codex:developer-untouched",
+        model: "old/model",
+        task: { dispatcher: "ai-matrix", assistant: "ai-developer" },
+      }),
+    ],
+  );
+  const snapshot = await snapshotFrom(cli);
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [
+      { id: "matrix", model: "gpt-6.2-sol" },
+      { id: "developer", model: "shared/model" },
+    ],
+    sessionUpdates: [
+      { sessionKey: "codex:matrix-task" },
+      { sessionKey: "codex:developer-task" },
+      { sessionKey: "codex:developer-same" },
+    ],
+    sessionRange: "1h",
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.applied, 2);
+  assert.equal(result.sessionApplied, 2);
+  assert.equal(result.sessionSkipped, 1);
+  assert.equal(result.sessionResults[0].model, "gpt-6.2-sol");
+  assert.equal(result.sessionResults[1].model, "shared/model");
+  assert.equal(result.sessionResults[0].effortCleared, true);
+  assert.equal(result.notes.length, 1);
+  assert.equal(cli.sessions[0].model, "gpt-6.2-sol");
+  assert.equal(cli.sessions[1].model, "shared/model");
+  assert.equal(cli.sessions[0].effortOverride, null);
+  assert.equal(cli.sessions[1].effortOverride, null);
+  assert.equal(cli.sessions[3].model, "old/model");
+  const writes = cli.calls.filter((args) => args.includes("setSessionModel"));
+  assert.equal(writes.length, 2);
+}
+
+async function testSessionOnlySyncUsesCurrentBotModel() {
+  const cli = makeFakeCli(
+    [makeAssistant()],
+    [makeSession({ sessionKey: "codex:old-model", model: "old/model" })],
+  );
+  const snapshot = await snapshotFrom(cli);
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [],
+    sessionUpdates: [{ sessionKey: "codex:old-model" }],
+    sessionRange: "1h",
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.applied, 0);
+  assert.equal(result.sessionApplied, 1);
+  assert.equal(cli.sessions[0].model, "group/mg-dgz");
+  assert.equal(cli.assistants[0].model, "group/mg-dgz");
+}
+
+async function testUnknownSessionRejectsBeforeWrites() {
+  const cli = makeFakeCli([makeAssistant()]);
+  const snapshot = await snapshotFrom(cli);
+  const before = cli.calls.length;
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [{ id: "matrix", model: "gpt-6.2-sol" }],
+    sessionUpdates: [{ sessionKey: "codex:missing" }],
+    sessionRange: "1h",
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "invalid");
+  assert.equal(result.problems[0].code, "session-not-found");
+  const writes = cli.calls.slice(before).filter(
+    (args) => args.includes("chatAssistantsSave") || args.includes("setSessionModel"),
+  );
+  assert.equal(writes.length, 0);
+}
+
+async function testSessionRefusalIsReportedAsPartial() {
+  const cli = makeFakeCli(
+    [
+      makeAssistant(),
+      makeAssistant({ id: "developer", name: "Developer", uid: "ai-developer" }),
+    ],
+    [
+      makeSession({ sessionKey: "codex:matrix-task" }),
+      makeSession({
+        sessionKey: "codex:developer-task",
+        task: { dispatcher: "ai-matrix", assistant: "ai-developer" },
+      }),
+    ],
+  );
+  const originalRun = cli.runJson;
+  cli.runJson = async (args) => {
+    if (args.includes("setSessionModel")) {
+      const parsed = JSON.parse(args[args.indexOf("--args") + 1]);
+      if (parsed.sessionKey === "codex:developer-task") {
+        cli.calls.push(args);
+        return {
+          ok: true,
+          frames: [{
+            type: "sessionModelSet",
+            ok: false,
+            reason: "unauthorized",
+          }],
+        };
+      }
+    }
+    return originalRun(args);
+  };
+  const snapshot = await snapshotFrom(cli);
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [
+      { id: "matrix", model: "gpt-6.2-sol" },
+      { id: "developer", model: "shared/model" },
+    ],
+    sessionUpdates: [
+      { sessionKey: "codex:matrix-task" },
+      { sessionKey: "codex:developer-task" },
+    ],
+    sessionRange: "1h",
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "session_apply_failed");
+  assert.equal(result.partial, true);
+  assert.equal(result.sessionApplied, 1);
+  assert.equal(result.sessionFailures.length, 1);
+  assert.equal(result.sessionFailures[0].sessionKey, "codex:developer-task");
+  assert.equal(result.sessionFailures[0].code, "unauthorized");
+  assert.equal(cli.sessions[0].model, "gpt-6.2-sol");
+  assert.equal(cli.sessions[1].model, "group/mg-dgz");
+}
+
+async function testChangedSessionIsSkippedNotOverwritten() {
+  const cli = makeFakeCli(
+    [makeAssistant()],
+    [makeSession({ sessionKey: "codex:changed", model: "old/model" })],
+  );
+  const snapshot = await snapshotFrom(cli);
+  cli.sessions[0].model = "manual/model";
+  const before = cli.calls.length;
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [],
+    sessionUpdates: [{ sessionKey: "codex:changed" }],
+    sessionRange: "1h",
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "session_apply_failed");
+  assert.equal(result.sessionFailures[0].code, "session-changed");
+  assert.equal(cli.sessions[0].model, "manual/model");
+  const writes = cli.calls.slice(before).filter((args) => args.includes("setSessionModel"));
+  assert.equal(writes.length, 0);
+}
+
+async function testSessionRangeBoundariesAndUnknownTime() {
+  const now = Date.now();
+  const cli = makeFakeCli(
+    [makeAssistant()],
+    [
+      makeSession({
+        sessionKey: "codex:ten-minutes",
+        updatedAt: now - 10 * 60 * 1000,
+      }),
+      makeSession({
+        sessionKey: "codex:ten-minutes-plus-one",
+        updatedAt: now - 10 * 60 * 1000 - 1,
+      }),
+      makeSession({
+        sessionKey: "codex:twenty-minutes",
+        updatedAt: now - 20 * 60 * 1000,
+      }),
+      makeSession({
+        sessionKey: "codex:one-hour",
+        updatedAt: now - 60 * 60 * 1000,
+      }),
+      makeSession({
+        sessionKey: "codex:one-hour-plus-one",
+        updatedAt: now - 60 * 60 * 1000 - 1,
+      }),
+      makeSession({
+        sessionKey: "codex:no-time",
+        updatedAt: 0,
+      }),
+      makeSession({
+        sessionKey: "codex:future",
+        updatedAt: now + 6 * 60 * 1000,
+      }),
+    ],
+  );
+  const snapshot = await snapshotFrom(cli);
+  assert.equal(snapshot.sessionsWithoutTime, 1);
+  assert.equal(
+    snapshot.sessions.some((session) => session.sessionKey === "codex:no-time"),
+    false,
+  );
+  const current = await cli.runJson([
+    "--port",
+    "4970",
+    "call",
+    "chatAssistants",
+    "--args",
+    "{}",
+  ]);
+  const keys = snapshot.sessions.map((session) => ({ sessionKey: session.sessionKey }));
+  const tenMinutes = preflightSessionUpdates(
+    snapshot,
+    current.frames[0].assistants,
+    [{ id: "matrix", model: "gpt-6.2-sol" }],
+    keys,
+    { rangeMs: 10 * 60 * 1000, now },
+  );
+  assert.deepEqual(
+    tenMinutes.plans.map((item) => item.sessionKey),
+    ["codex:ten-minutes"],
+  );
+  assert.ok(
+    tenMinutes.skipped.some(
+      (item) => item.sessionKey === "codex:ten-minutes-plus-one"
+        && item.code === "session-out-of-range",
+    ),
+  );
+  assert.equal(sessionRangeMs("30m"), 30 * 60 * 1000);
+  const thirtyMinutes = preflightSessionUpdates(
+    snapshot,
+    current.frames[0].assistants,
+    [{ id: "matrix", model: "gpt-6.2-sol" }],
+    keys,
+    { rangeMs: sessionRangeMs("30m"), now },
+  );
+  assert.deepEqual(
+    thirtyMinutes.plans.map((item) => item.sessionKey),
+    [
+      "codex:ten-minutes",
+      "codex:ten-minutes-plus-one",
+      "codex:twenty-minutes",
+    ],
+  );
+  assert.ok(
+    tenMinutes.skipped.some(
+      (item) => item.sessionKey === "codex:future"
+        && item.code === "session-time-invalid",
+    ),
+  );
+
+  const oneHour = preflightSessionUpdates(
+    snapshot,
+    current.frames[0].assistants,
+    [{ id: "matrix", model: "gpt-6.2-sol" }],
+    keys,
+    { rangeMs: 60 * 60 * 1000, now },
+  );
+  assert.deepEqual(
+    oneHour.plans.map((item) => item.sessionKey),
+    [
+      "codex:ten-minutes",
+      "codex:ten-minutes-plus-one",
+      "codex:twenty-minutes",
+      "codex:one-hour",
+    ],
+  );
+  assert.ok(
+    oneHour.skipped.some(
+      (item) => item.sessionKey === "codex:one-hour-plus-one"
+        && item.code === "session-out-of-range",
+    ),
+  );
+}
+
+async function testApplyRechecksSessionRange() {
+  const cli = makeFakeCli(
+    [makeAssistant()],
+    [makeSession({ sessionKey: "codex:stale-time", model: "old/model" })],
+  );
+  const snapshot = await snapshotFrom(cli);
+  cli.sessions[0].updatedAt = Date.now() - 2 * 60 * 60 * 1000;
+  const before = cli.calls.length;
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [],
+    sessionUpdates: [{ sessionKey: "codex:stale-time" }],
+    sessionRange: "10m",
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.sessionApplied, 0);
+  assert.equal(result.sessionSkipped, 1);
+  assert.equal(result.sessionSkips[0].code, "session-out-of-range");
+  assert.equal(cli.sessions[0].model, "old/model");
+  const writes = cli.calls.slice(before).filter((args) => args.includes("setSessionModel"));
+  assert.equal(writes.length, 0);
+}
+
+async function testSessionRangeIsRequired() {
+  const cli = makeFakeCli(
+    [makeAssistant()],
+    [makeSession({ sessionKey: "codex:range-required" })],
+  );
+  const snapshot = await snapshotFrom(cli);
+  const before = cli.calls.length;
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [],
+    sessionUpdates: [{ sessionKey: "codex:range-required" }],
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "invalid");
+  assert.equal(result.problems[0].code, "session-range-required");
+  const writes = cli.calls.slice(before).filter((args) => args.includes("setSessionModel"));
+  assert.equal(writes.length, 0);
+}
+
+async function testSetAssistantEnabled() {
+  const cli = makeFakeCli([
+    makeAssistant(),
+    makeAssistant({
+      id: "reviewer",
+      name: "Reviewer",
+      agent: "claude",
+      model: "claude-a",
+      effort: "medium",
+      uid: "ai-reviewer",
+      agentLabel: "Claude",
+    }),
+  ]);
+
+  const disabled = await setAssistantEnabled(cli, 4970, {
+    id: "reviewer",
+    enabled: false,
+  });
+  assert.equal(disabled.ok, true);
+  assert.equal(disabled.assistant.disabled, true);
+  assert.equal(cli.assistants[1].disabled, true);
+  assert.equal(cli.assistants[1].model, "claude-a");
+  assert.equal(cli.assistants[1].effort, "medium");
+  assert.equal(cli.assistants[1].job, "Keep the job");
+
+  const disableCall = cli.calls
+    .filter((args) => args.includes("chatAssistantsSave"))
+    .at(-1);
+  const disableArgs = JSON.parse(disableCall[disableCall.indexOf("--args") + 1]);
+  assert.equal(disableArgs.upsert.disabled, true);
+  assert.ok(disableArgs.ifMatch);
+
+  const enabled = await setAssistantEnabled(cli, 4970, {
+    id: "reviewer",
+    enabled: true,
+  });
+  assert.equal(enabled.ok, true);
+  assert.equal(enabled.assistant.disabled, false);
+  assert.equal(Object.prototype.hasOwnProperty.call(cli.assistants[1], "disabled"), false);
+  assert.equal(cli.assistants[1].skills[0], "one");
+
+  const beforePreset = cli.calls.length;
+  const preset = await setAssistantEnabled(cli, 4970, {
+    id: "matrix",
+    enabled: false,
+  });
+  assert.equal(preset.ok, false);
+  assert.equal(preset.code, "preset");
+  assert.equal(cli.calls.length, beforePreset);
+}
+
 await testSnapshotAndSanitize();
 await testPreflightRejectsIncompatibleAndUnchanged();
+await testSnapshotIncludesAvailableAgents();
+await testCreditSourceIsRespected();
 await testApplyPreservesConfigAndUsesIfMatch();
 await testRejectsStaleSnapshotWithoutWrites();
 await testHostRefusalIsReported();
 await testLargeObjectOmitsIfMatchButKeepsUpsert();
 await testAgentSwitchKeepsConfig();
+await testSessionMappingUsesExecutorOrDispatcher();
+await testOpenChatCard();
+await testChatTargetsForRunningSessions();
+await testSessionPreflightPerBotModels();
+await testApplySyncsSessionsPerExecutingBot();
+await testSessionOnlySyncUsesCurrentBotModel();
+await testUnknownSessionRejectsBeforeWrites();
+await testSessionRefusalIsReportedAsPartial();
+await testChangedSessionIsSkippedNotOverwritten();
+await testSessionRangeBoundariesAndUnknownTime();
+await testApplyRechecksSessionRange();
+await testSessionRangeIsRequired();
+await testSetAssistantEnabled();
 console.log("bridge-core tests passed");
