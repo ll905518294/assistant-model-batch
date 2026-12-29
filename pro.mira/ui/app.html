@@ -1568,7 +1568,67 @@
     }
 
     .sync-settings-body {
+      gap: 12px;
+    }
+
+    .settings-group {
+      display: grid;
       gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--card) 82%, var(--background));
+    }
+
+    .settings-group-head {
+      display: grid;
+      gap: 2px;
+    }
+
+    .settings-group-head h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 680;
+      letter-spacing: -.005em;
+    }
+
+    .settings-group-head p {
+      margin: 0;
+      color: var(--muted-foreground);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .settings-group .session-sync.simple label {
+      color: var(--foreground);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .settings-group .run-animation-setting {
+      padding: 8px 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .settings-group .run-animation-setting + .run-animation-setting {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .session-sync-list-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .settings-subtitle {
+      color: var(--muted-foreground);
+      font-size: 11px;
+      font-weight: 650;
     }
 
     .run-animation-setting {
@@ -2904,44 +2964,60 @@
         <button id="sync-settings-close" class="guide-close" type="button" aria-label="关闭设置" title="关闭">×</button>
       </header>
       <div class="guide-scroll sync-settings-body">
-        <div id="session-sync" class="session-sync simple">
-          <label id="session-sync-label" for="session-sync-toggle" title="同步更新近期活跃会话">
-            <input id="session-sync-toggle" type="checkbox" checked />
-            <span>同步更新近期活跃会话</span>
-          </label>
-        </div>
-        <div id="helper-row" class="helper-row" hidden>
-          <span id="helper" class="helper"></span>
-        </div>
-        <div class="run-animation-setting">
-          <div class="run-animation-copy">
-            <strong>运行卡片动画</strong>
-            <span>Bot 有会话运行时，整张卡片底色轻微流动，不遮挡按钮。</span>
+        <section class="settings-group" aria-labelledby="settings-sync-title">
+          <div class="settings-group-head">
+            <h3 id="settings-sync-title">同步</h3>
+            <p>把模型改动同步到最近活跃的任务会话。</p>
           </div>
-          <button id="run-animation-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭运行卡片动画" title="点击关闭运行卡片动画"></button>
-        </div>
-        <div class="run-animation-setting">
-          <div class="run-animation-copy">
-            <strong>运行会话自动展开</strong>
-            <span>Bot 开始运行任务时自动展开会话列表，运行结束后自动收起；仍可点按“运行会话”手动切换。</span>
+          <div id="session-sync" class="session-sync simple">
+            <label id="session-sync-label" for="session-sync-toggle" title="同步更新近期活跃会话">
+              <input id="session-sync-toggle" type="checkbox" checked />
+              <span>同步更新近期活跃会话</span>
+            </label>
           </div>
-          <button id="run-auto-expand-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭运行会话自动展开" title="点击关闭运行会话自动展开"></button>
-        </div>
-        <div class="session-sync-head">
-          <label for="session-range">时间范围</label>
-          <select id="session-range" aria-label="任务会话时间范围">
-            <option value="10m">最近 10 分钟</option>
-            <option value="30m">最近 30 分钟（默认）</option>
-            <option value="1h">最近 1 小时</option>
-          </select>
-          <span id="session-sync-count" class="session-sync-count"></span>
-        </div>
-        <div id="session-sync-note" class="session-sync-note"></div>
-        <div id="session-sync-tools" class="session-sync-actions">
-          <button id="session-select-all" type="button">全选需变更</button>
-          <button id="session-select-none" type="button">清空</button>
-        </div>
-        <div id="session-sync-list" class="session-sync-list"></div>
+          <div id="helper-row" class="helper-row" hidden>
+            <span id="helper" class="helper"></span>
+          </div>
+          <div class="session-sync-head">
+            <label for="session-range">时间范围</label>
+            <select id="session-range" aria-label="任务会话时间范围">
+              <option value="10m">最近 10 分钟</option>
+              <option value="30m">最近 30 分钟（默认）</option>
+              <option value="1h">最近 1 小时</option>
+            </select>
+            <span id="session-sync-count" class="session-sync-count"></span>
+          </div>
+          <div id="session-sync-note" class="session-sync-note"></div>
+          <div class="session-sync-list-head">
+            <span class="settings-subtitle">候选会话</span>
+            <div id="session-sync-tools" class="session-sync-actions">
+              <button id="session-select-all" type="button">全选需变更</button>
+              <button id="session-select-none" type="button">清空</button>
+            </div>
+          </div>
+          <div id="session-sync-list" class="session-sync-list"></div>
+        </section>
+
+        <section class="settings-group" aria-labelledby="settings-display-title">
+          <div class="settings-group-head">
+            <h3 id="settings-display-title">显示</h3>
+            <p>控制卡片上的运行提示与自动展开。</p>
+          </div>
+          <div class="run-animation-setting">
+            <div class="run-animation-copy">
+              <strong>运行卡片动画</strong>
+              <span>Bot 有会话运行时，整张卡片底色轻微流动，不遮挡按钮。</span>
+            </div>
+            <button id="run-animation-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭运行卡片动画" title="点击关闭运行卡片动画"></button>
+          </div>
+          <div class="run-animation-setting">
+            <div class="run-animation-copy">
+              <strong>运行会话自动展开</strong>
+              <span>Bot 开始运行任务时自动展开会话列表，运行结束后自动收起；仍可点按“运行会话”手动切换。</span>
+            </div>
+            <button id="run-auto-expand-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭运行会话自动展开" title="点击关闭运行会话自动展开"></button>
+          </div>
+        </section>
       </div>
     </section>
   </div>
@@ -4816,6 +4892,7 @@
         const panel = document.createElement("div");
         panel.className = "run-sessions";
         panel.dataset.runBot = assistant.id;
+        panel.dataset.signature = runPanelSignature(assistant, runningForBot);
         for (const session of runningForBot) {
           const row = document.createElement("div");
           row.className = "run-sessions-row";
@@ -4867,6 +4944,18 @@
           panel.append(row);
         }
         return panel;
+      }
+
+      function runPanelSignature(assistant, runningForBot) {
+        return JSON.stringify({
+          botId: assistant.id,
+          rows: runningForBot.map((session) => ({
+            sessionKey: session.sessionKey,
+            title: session.title || session.sessionKey,
+            activity: session.activity || "",
+            target: sessionChatTarget(session.sessionKey),
+          })),
+        });
       }
 
       function makeBotSwitch(assistant) {
@@ -5002,12 +5091,18 @@
           if (switchButton) updateBotSwitch(switchButton, assistant);
           else right.append(makeBotSwitch(assistant));
           const oldPanel = content.querySelector(".run-sessions");
-          const oldScrollTop = oldPanel?.scrollTop || 0;
-          if (oldPanel) oldPanel.remove();
-          if (expanded && state.liveEnabled && running.length) {
-            const panel = makeRunPanel(assistant, running);
-            panel.scrollTop = oldScrollTop;
-            content.append(panel);
+          const shouldShowPanel = expanded && state.liveEnabled && running.length > 0;
+          if (!shouldShowPanel) {
+            if (oldPanel) oldPanel.remove();
+          } else {
+            const signature = runPanelSignature(assistant, running);
+            if (!oldPanel || oldPanel.dataset.signature !== signature) {
+              const oldScrollTop = oldPanel?.scrollTop || 0;
+              if (oldPanel) oldPanel.remove();
+              const panel = makeRunPanel(assistant, running);
+              panel.scrollTop = oldScrollTop;
+              content.append(panel);
+            }
           }
         }
       }
@@ -5804,7 +5899,7 @@
             : "范围内没有可同步的任务会话；Bot 默认模型仍会正常保存。";
         } else if (state.sessionSync) {
           note.textContent =
-            "只同步勾选的任务会话；未勾选的保留原模型。同步模型会清除该会话的推理强度覆盖，从下一轮起按 Bot 的强度运行。"
+            "只同步勾选会话，未勾选的保留原模型。同步会清除会话的推理强度覆盖，下一轮按 Bot 强度运行。"
             + unknownTimeNote;
         } else {
           note.textContent =
@@ -5913,9 +6008,9 @@
         } else if (plan.problems.length) {
           helperText = `有 ${plan.problems.length} 个 Bot 与目标设置不兼容，请查看应用前预览。`;
         } else if (sessionCount && !plan.changes.length) {
-          helperText = "只同步勾选的任务会话；Bot 默认模型不变。同步会清除这些会话的推理强度覆盖。";
+          helperText = `将只同步 ${sessionCount} 个任务会话，Bot 默认模型不变。`;
         } else if (sessionCount) {
-          helperText = `将更新 ${plan.changes.length} 个 Bot，并同步 ${sessionCount} 个任务会话；同步会清除这些会话的推理强度覆盖。`;
+          helperText = `将更新 ${plan.changes.length} 个 Bot，并同步 ${sessionCount} 个任务会话。`;
         } else if (plan.items.length && plan.changes.length === 0) {
           helperText = "当前配置已经符合所选设置，没有需要应用的变更。";
         } else if (selected.length && !models.length) {

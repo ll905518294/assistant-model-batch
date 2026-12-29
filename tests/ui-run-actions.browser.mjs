@@ -129,9 +129,13 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
     helperInSettings: !!document.querySelector("#sync-settings-overlay #helper-row"),
     syncOnMain: !!document.querySelector("main #session-sync-toggle"),
     helperOnMain: !!document.querySelector("main #helper-row"),
+    settingsGroups: [...document.querySelectorAll(
+      "#sync-settings-overlay .settings-group-head h3",
+    )].map((item) => item.textContent),
   })), {
     syncInSettings: true, helperInSettings: true,
     syncOnMain: false, helperOnMain: false,
+    settingsGroups: ["同步", "显示"],
   });
   const summaryText = await page.evaluate(
     () => document.querySelector("#bot-summary").textContent,
