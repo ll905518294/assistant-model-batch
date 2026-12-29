@@ -5466,6 +5466,9 @@
           "not-on-menu": "模型不在该 Agent 的菜单中",
           "model-not-for-credit": "该模型不适用于 Bot 当前的额度来源，未修改额度来源",
           "not-on-model": "推理强度不适用于该模型",
+            "not-offered": "该设置不在所选 Agent 的可用范围内",
+            "not-installed": "该 Agent 没有安装在这台电脑上",
+            "platform-only": "该模型只能由平台提供，本机账号不能运行",
           "options-unavailable": "无法读取该 Agent 的模型菜单",
           "model-menu-unavailable": "该 Agent 没有可用模型菜单",
           duplicate: "同一个 Bot 被重复提交",
@@ -5489,7 +5492,10 @@
           "session-time-unknown": "会话没有可确认的最后活动时间，已跳过",
           "session-time-invalid": "会话时间异常，已跳过",
         };
-        const detail = codes[problem?.code] || problem?.code || "保存条件不满足";
+          const detail = problem?.code === "not-offered"
+            && problem?.field === "fallbackModel"
+            ? "备用模型不在所选 Agent 的菜单中"
+            : codes[problem?.code] || problem?.code || "保存条件不满足";
         return `${id}${detail}${problem?.value ? `（${problem.value}）` : ""}`;
       }
 

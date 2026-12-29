@@ -13,6 +13,8 @@ const MAX_ARG_CHARS = 28000;
 const MAX_IF_MATCH_CHARS = 20000;
 const SESSION_EFFORT_NOTE =
   "同步会话模型会清除该会话的推理强度覆盖，从下一轮起按 Bot 的强度运行。";
+const FALLBACK_MODEL_CLEARED_NOTE =
+  "已清除不再可用的备用模型：所选 Agent 的模型菜单里没有它。";
 const SESSION_RANGES = {
   "10m": 10 * 60 * 1000,
   "30m": 30 * 60 * 1000,
@@ -1086,6 +1088,13 @@ export function preflightUpdates(snapshot, currentAssistants, updates, { allowEm
       continue;
     }
 
+    const fallbackModel = typeof expected.fallbackModel === "string"
+      ? expected.fallbackModel.trim()
+      : "";
+    const keepFallback = agent === expected.agent
+      || !fallbackModel
+      || options.models.some((item) => item.id === fallbackModel);
+
     if (
       agent === current.agent
       && model === current.model
@@ -1100,6 +1109,7 @@ export function preflightUpdates(snapshot, currentAssistants, updates, { allowEm
       agent,
       model,
       ...(effort !== undefined ? { effort } : {}),
+      ...(keepFallback ? {} : { clearFallback: true }),
       expected,
     });
   }
@@ -1292,6 +1302,7 @@ async function saveOne(cli, port, plan) {
     model: plan.model,
     ...(plan.effort !== undefined ? { effort: plan.effort } : {}),
   };
+  if (plan.clearFallback) delete upsert.fallbackModel;
 
   const args = { upsert };
   const withMatch = { upsert, ifMatch: visibleAssistant(plan.expected) };
@@ -1436,6 +1447,9 @@ export async function applyUpdates(
       problems,
     };
   }
+  const botNotes = preflight.plans.some((plan) => plan.clearFallback)
+    ? [FALLBACK_MODEL_CLEARED_NOTE]
+    : [];
 
   const results = [];
   for (const plan of preflight.plans) {
@@ -1634,7 +1648,10 @@ export async function applyUpdates(
 
   const sessionSkipped =
     sessionPreflight.unchanged.length + sessionSkips.length;
-  const notes = sessionResults.length ? [SESSION_EFFORT_NOTE] : [];
+  const notes = [
+    ...botNotes,
+    ...(sessionResults.length ? [SESSION_EFFORT_NOTE] : []),
+  ];
   if (sessionFailures.length) {
     return {
       ok: false,

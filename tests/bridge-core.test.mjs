@@ -23,6 +23,7 @@ function makeAssistant(overrides = {}) {
     name: "Mira Bot",
     agent: "codex",
     model: "group/mg-dgz",
+    fallbackModel: "profile:magpie~group/mg-dgz",
     effort: "high",
     job: "Keep the job",
     skills: ["one", "two"],
@@ -108,6 +109,17 @@ function makeFakeCli(initialAssistants, initialSessions = [], agentDirectory = [
         ],
       },
     },
+    "acp-sigmaagents": {
+      models: [
+        { id: "console-deepseek/deepseek-flash" },
+        { id: "vipai/gpt-6.1-sol" },
+      ],
+      effort: [],
+      effortByModel: {
+        "console-deepseek/deepseek-flash": [],
+        "vipai/gpt-6.1-sol": [],
+      },
+    },
   };
 
   async function runJson(args) {
@@ -140,6 +152,23 @@ function makeFakeCli(initialAssistants, initialSessions = [], agentDirectory = [
             }],
           };
         }
+        const agentChanged = Boolean(parsed.upsert.agent)
+          && parsed.upsert.agent !== target.agent;
+        if (parsed.upsert.fallbackModel && agentChanged) {
+          return {
+            ok: true,
+            frames: [{
+              type: "chatAssistantsSaved",
+              ok: false,
+              reason: "invalid",
+              problems: [{
+                field: "fallbackModel",
+                code: "not-offered",
+                value: parsed.upsert.fallbackModel,
+              }],
+            }],
+          };
+        }
         if (parsed.ifMatch) {
           const strip = (value) => {
             const copy = { ...value };
@@ -167,6 +196,9 @@ function makeFakeCli(initialAssistants, initialSessions = [], agentDirectory = [
           }
         }
         Object.assign(target, parsed.upsert);
+        if (agentChanged && !Object.prototype.hasOwnProperty.call(parsed.upsert, "fallbackModel")) {
+          delete target.fallbackModel;
+        }
         if (parsed.upsert.disabled === false) delete target.disabled;
         if (parsed.upsert.disabled === true) target.disabled = true;
         target.updatedAt = new Date().toISOString();
@@ -229,7 +261,11 @@ function makeFakeCli(initialAssistants, initialSessions = [], agentDirectory = [
       const effortIndex = args.indexOf("--effort");
       const target = assistants.find((item) => item.id === id);
       if (!target) return { ok: false, reason: "not-found" };
-      if (agentIndex >= 0) target.agent = args[agentIndex + 1];
+      if (agentIndex >= 0) {
+        const nextAgent = args[agentIndex + 1];
+        if (nextAgent !== target.agent) delete target.fallbackModel;
+        target.agent = nextAgent;
+      }
       target.model = model;
       if (effortIndex >= 0) target.effort = args[effortIndex + 1];
       target.updatedAt = new Date().toISOString();
@@ -454,6 +490,7 @@ async function testApplyPreservesConfigAndUsesIfMatch() {
   assert.deepEqual(cli.assistants[0].skills, ["one", "two"]);
   assert.deepEqual(cli.assistants[0].mcp, ["github"]);
   assert.equal(cli.assistants[0].workdir, "C:\\project");
+  assert.equal(cli.assistants[0].fallbackModel, "profile:magpie~group/mg-dgz");
   assert.equal(cli.assistants[1].model, "shared/model");
   assert.equal(cli.assistants[1].effort, "high");
   assert.equal(cli.assistants[1].job, "Keep the job");
@@ -607,6 +644,77 @@ async function testAgentSwitchKeepsConfig() {
   assert.equal(cli.assistants[0].effort, "medium");
   assert.equal(cli.assistants[0].job, "Keep the job");
   assert.deepEqual(cli.assistants[0].skills, ["one", "two"]);
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(cli.assistants[0], "fallbackModel"),
+    false,
+  );
+}
+
+async function testAgentSwitchToSigmaAgentsDropsStaleFallback() {
+  const cli = makeFakeCli(
+    [
+      makeAssistant({ credit: "account" }),
+      makeAssistant({
+        id: "developer",
+        name: "Developer",
+        uid: "ai-developer",
+        credit: "account",
+      }),
+    ],
+    [],
+    [
+      { id: "codex", label: "Codex", installed: true, canBeAssistant: true },
+      {
+        id: "acp-sigmaagents",
+        label: "SigmaAgents",
+        installed: true,
+        canBeAssistant: true,
+      },
+    ],
+  );
+  const snapshot = await snapshotFrom(cli);
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [
+      {
+        id: "matrix",
+        agent: "acp-sigmaagents",
+        model: "console-deepseek/deepseek-flash",
+      },
+      {
+        id: "developer",
+        agent: "acp-sigmaagents",
+        model: "vipai/gpt-6.1-sol",
+      },
+    ],
+  });
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.equal(result.applied, 2);
+  assert.equal(cli.assistants[0].agent, "acp-sigmaagents");
+  assert.equal(cli.assistants[0].model, "console-deepseek/deepseek-flash");
+  assert.equal(cli.assistants[1].agent, "acp-sigmaagents");
+  assert.equal(cli.assistants[1].model, "vipai/gpt-6.1-sol");
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(cli.assistants[0], "fallbackModel"),
+    false,
+  );
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(cli.assistants[1], "fallbackModel"),
+    false,
+  );
+  assert.ok(result.notes.some((note) => note.includes("备用模型")));
+
+  const saveCall = cli.calls.find((args) => args.includes("chatAssistantsSave"));
+  const parsed = JSON.parse(saveCall[saveCall.indexOf("--args") + 1]);
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(parsed.upsert, "fallbackModel"),
+    false,
+  );
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(parsed.ifMatch, "fallbackModel"),
+    true,
+  );
 }
 
 async function testSessionMappingUsesExecutorOrDispatcher() {
@@ -1273,6 +1381,7 @@ await testLargeObjectOmitsIfMatchButKeepsUpsert();
 await testLargeAgentSwitchFallbackUsesTargetAgent();
 await testSaveResultIsVerified();
 await testAgentSwitchKeepsConfig();
+await testAgentSwitchToSigmaAgentsDropsStaleFallback();
 await testSessionMappingUsesExecutorOrDispatcher();
 await testOpenChatCard();
 await testOpenBotChat();
