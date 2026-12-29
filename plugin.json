@@ -1,7 +1,7 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.8",
-  "description": "Batch or individually edit Mira bot default models and reasoning effort, quickly enable or disable bots, and sync task sessions active in the last 30 minutes (10 minutes / 1 hour configurable) by their executing bot.",
+  "version": "0.9.10",
+  "description": "Batch or individually edit Mira bot default models and reasoning effort, sync the new model into recently active task sessions by their executing bot, see which bots are running and jump to their task cards or sessions, and apply reusable per-Agent presets.",
   "author": {
     "name": "ll905518294",
     "url": "https://github.com/ll905518294"
@@ -13,24 +13,34 @@
       "apiVersion": 1,
       "displayName": "Bot Model Batch",
       "displayNameZh": "Bot 模型批量设置",
-      "descriptionZh": "在 Mira 内批量或单独修改 Bot 的默认模型与推理强度，支持快速启停 Bot、双击或悬停打开 Bot 对话窗口、卡片上下对照、多选和规则预设；默认按执行 Bot 同步最近 30 分钟（可调 10 分钟/1 小时）内勾选的已有任务会话，可取消勾选。",
+      "descriptionZh": "在 Mira 内批量或单独修改 Bot 的默认模型与推理强度，并把新模型同步到最近活跃的任务会话；可查看 Bot 的运行会话并跳转任务话题或会话，支持规则预设、快速启停和打开 Bot 对话。",
       "icon": "pro.mira/icon.png",
       "cover": "pro.mira/assets/cover.png",
       "screenshots": [
         {
           "src": "pro.mira/assets/shot-cards.png",
-          "caption": "See exactly which fields change: current and target values align by field, and only changed values are highlighted.",
-          "captionZh": "上下对照当前值与改后值，只高亮真正变化的字段；支持 Ctrl/Cmd、Shift 多选和一键应用。"
+          "caption": "Select a batch of bots, change the model once, and apply only the bots that really change; every card shows current versus target values.",
+          "captionZh": "全选或多选后一次换模型，只应用真正会变化的 Bot；每张卡片先对照当前值与改后值。"
+        },
+        {
+          "src": "pro.mira/assets/shot-sync.png",
+          "caption": "Sync the new model into recently active task sessions, matched by the executing bot; uncheck any session to leave it untouched.",
+          "captionZh": "把新模型同步到最近活跃的任务会话，按执行 Bot 匹配；不想改的会话可以逐个取消。"
+        },
+        {
+          "src": "pro.mira/assets/shot-running.png",
+          "caption": "See which bots are running, expand per-session status, and jump straight to the task card or session.",
+          "captionZh": "卡片显示运行中的会话数，展开看逐条状态，一键跳到任务话题或会话。"
         },
         {
           "src": "pro.mira/assets/shot-presets.png",
-          "caption": "Save reusable rules per Agent with per-bot overrides; load with one click or double-click to apply.",
-          "captionZh": "规则预设按 Agent 保存默认模型与强度，并支持单 Bot 覆盖；单击载入，双击快速切换。"
+          "caption": "Save reusable rules per Agent plus per-bot overrides; one click loads a preset, double-click applies it.",
+          "captionZh": "按 Agent 保存默认规则并支持单 Bot 覆盖；单击载入，双击直接套用。"
         },
         {
-          "src": "pro.mira/assets/shot-mobile.png",
-          "caption": "Use the same workflow from phone, web, and desktop; saving still goes through the local Mira host.",
-          "captionZh": "手机、网页与桌面共用同一套流程；保存仍通过本机 Mira 完成；已有任务会话默认不改，勾选后才同步。"
+          "src": "pro.mira/assets/shot-compare.png",
+          "caption": "Only the fields that really change are highlighted; preflight catches incompatible effort or stale config before writing.",
+          "captionZh": "只高亮真正变化的字段；保存前预检强度与配置变化，失败会说明是哪个 Bot、哪一项。"
         }
       ],
       "category": "agents",
