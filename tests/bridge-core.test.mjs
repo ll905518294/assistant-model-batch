@@ -425,10 +425,10 @@ async function testSnapshotIncludesAvailableAgents() {
   assert.deepEqual(client.agents, snapshot.agents);
   assert.equal(client.assistants[0].credit, "account");
   const versioned = clientSnapshot(
-    { ...snapshot, pluginVersion: "0.9.15", pluginMode: "dev" },
+    { ...snapshot, pluginVersion: "0.9.16", pluginMode: "dev" },
     "versioned-snapshot",
   );
-  assert.equal(versioned.pluginVersion, "0.9.15");
+  assert.equal(versioned.pluginVersion, "0.9.16");
   assert.equal(versioned.pluginMode, "dev");
 }
 

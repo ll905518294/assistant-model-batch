@@ -529,8 +529,9 @@
     }
 
     .run-open-btn.chat-action {
-      color: var(--primary);
-      border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+      color: var(--muted-foreground);
+      border-color: var(--border);
+      background: var(--background);
     }
 
     .run-actions {
@@ -1555,6 +1556,7 @@
     }
 
     .bot-pane {
+      position: relative;
       flex: 1;
       min-height: 0;
       display: flex;
@@ -2592,6 +2594,13 @@
       gap: 0;
     }
 
+    .pane-title-line {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
     .pane-heading strong {
       overflow: hidden;
       font-size: 13px;
@@ -2599,6 +2608,177 @@
       line-height: 1.25;
       text-overflow: ellipsis;
       white-space: nowrap;
+      min-width: 0;
+    }
+
+    .version-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      min-height: 0;
+      height: 17px;
+      padding: 0 5px;
+      border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--primary) 8%, transparent);
+      color: var(--primary);
+      font-size: 9px;
+      font-weight: 650;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .version-pill:hover {
+      background: color-mix(in srgb, var(--primary) 14%, transparent);
+    }
+
+    .version-update-dot {
+      width: 6px;
+      height: 6px;
+      flex: none;
+      border-radius: 50%;
+      background: var(--bad);
+    }
+
+    .version-notice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex: none;
+      min-height: 26px;
+      padding: 3px 6px 3px 9px;
+      border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+      border-radius: 7px;
+      background: color-mix(in srgb, var(--primary) 7%, var(--card));
+      color: var(--foreground);
+      font-size: 10px;
+      line-height: 1.35;
+    }
+
+    .version-notice span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .version-notice-close,
+    .version-popover-close {
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+      min-height: 0;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .version-notice-close:hover,
+    .version-popover-close:hover {
+      background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+      color: var(--foreground);
+    }
+
+    .version-popover {
+      position: absolute;
+      top: 50px;
+      left: 12px;
+      right: 12px;
+      z-index: 30;
+      max-width: 430px;
+      max-height: min(62vh, 430px);
+      overflow-y: auto;
+      padding: 10px 12px;
+      border: 1px solid var(--border, #d4d8df);
+      border-radius: 10px;
+      background: var(--card, #fff);
+      color: var(--foreground, #202124);
+      box-shadow: 0 12px 32px color-mix(in srgb, #000 18%, transparent);
+      cursor: default;
+    }
+
+    .version-popover-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .version-popover-head strong {
+      display: block;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .version-popover-current {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted-foreground);
+      font-size: 10px;
+    }
+
+    .version-popover-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .version-entry {
+      padding-top: 7px;
+      border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+    }
+
+    .version-entry:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .version-entry-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .version-entry-head strong {
+      font-size: 11px;
+    }
+
+    .version-entry-badge {
+      padding: 0 5px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
+      color: var(--primary);
+      font-size: 8.5px;
+      line-height: 16px;
+    }
+
+    .version-entry-summary {
+      margin: 3px 0 0;
+      color: var(--foreground);
+      font-size: 10px;
+      line-height: 1.45;
+    }
+
+    .version-entry-list {
+      margin: 4px 0 0;
+      padding-left: 15px;
+      color: var(--muted-foreground);
+      font-size: 9.5px;
+      line-height: 1.45;
+    }
+
+    .version-entry-list li + li {
+      margin-top: 2px;
     }
 
     .pane-heading .muted {
@@ -3139,7 +3319,11 @@
             <path d="M42 49V59M58 49V59" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
           </svg>
           <div class="pane-heading">
-            <strong>Bot 模型批量设置</strong>
+            <div class="pane-title-line">
+              <strong>Bot 模型批量设置</strong>
+              <button id="header-version" class="version-pill" type="button" aria-label="查看插件版本与更新说明" aria-haspopup="dialog" aria-expanded="false" aria-controls="version-popover" title="查看版本更新说明">v—</button>
+              <span id="version-update-dot" class="version-update-dot" hidden title="有新的版本更新说明"></span>
+            </div>
             <span id="bot-summary" class="muted">0 个 Bot</span>
           </div>
         </div>
@@ -3155,6 +3339,22 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.43 7.43 0 0 0 .05-.94 7.43 7.43 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7.3 7.3 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.43 7.43 0 0 0-.05.94 7.43 7.43 0 0 0 .05.94L2.86 14.52a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96a7.3 7.3 0 0 0 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7.3 7.3 0 0 0 1.62-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
           </button>
         </div>
+      </div>
+
+      <div id="version-notice" class="version-notice" role="status" hidden>
+        <span id="version-notice-text"></span>
+        <button id="version-notice-close" class="version-notice-close" type="button" aria-label="关闭更新提示" title="关闭更新提示">×</button>
+      </div>
+
+      <div id="version-popover" class="version-popover" role="dialog" aria-labelledby="version-popover-title" hidden>
+        <div class="version-popover-head">
+          <div>
+            <strong id="version-popover-title">版本更新</strong>
+            <span id="version-popover-current" class="version-popover-current">当前版本</span>
+          </div>
+          <button id="version-popover-close" class="version-popover-close" type="button" aria-label="关闭版本说明" title="关闭">×</button>
+        </div>
+        <div id="version-popover-list" class="version-popover-list"></div>
       </div>
 
       <div id="search-row" class="search-row" hidden>
@@ -3500,6 +3700,10 @@
         snapshotId: "",
         pluginVersion: "",
         pluginMode: "",
+        versionNoticeCheckedVersion: "",
+        versionUpdatePending: false,
+        versionNoticeText: "",
+        previousCachedVersion: "",
         assistants: [],
         agents: [],
         optionsByAgent: {},
@@ -3578,8 +3782,48 @@
       const RUN_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.run-auto-expand.v1";
       const FLOW_ANIMATION_STORAGE_KEY = "assistant-model-batch.flow-animation.v1";
       const SNAPSHOT_CACHE_STORAGE_KEY = "assistant-model-batch.snapshot-cache.v1";
+      const VERSION_SEEN_STORAGE_KEY = "assistant-model-batch.last-seen-version.v1";
       const FLOW_FRESH_MS = 15 * 60 * 1000;
       const RUN_ERROR_FRESH_MS = 24 * 60 * 60 * 1000;
+      const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.16",
+          summary: "标题显示版本与更新说明 · 运行状态支持颜色区分与一键同步模型",
+          items: [
+            "标题旁显示当前插件版本，点击可查看最近几个版本的更新说明；",
+            "升级到新版本后首次打开会显示本次更新提示，可一键关闭并记住；",
+            "运行会话中的任务话题与会话按钮统一为浅色中性样式；",
+            "设置里继续显示真实版本号，并区分本地安装版与调试版。",
+          ],
+        },
+        {
+          version: "0.9.15",
+          summary: "运行状态区分与运行会话一键同步模型",
+          items: [
+            "正常运行、等待你处理和报错使用不同颜色和短文字，异常状态可直接打开对应会话；",
+            "展开的运行会话可一键同步到卡片目标模型，失败可重试；",
+            "收紧运行会话行边框与事项标签，窄屏不溢出。",
+          ],
+        },
+        {
+          version: "0.9.14",
+          summary: "任务流转补播、事项关联与静默刷新",
+          items: [
+            "首次打开会补播当前运行中的跨 Bot 任务，切回页面会刷新最新任务；",
+            "运行会话关联事项编号，点击可打开对应事项卡片；",
+            "缓存最近快照，再次进入和手动刷新时保留卡片与展开状态。",
+          ],
+        },
+        {
+          version: "0.9.13",
+          summary: "版本显示、纸飞机往返与双击直达对话",
+          items: [
+            "设置中显示当前插件版本与运行方式；",
+            "任务交接时纸飞机飞向执行 Bot，完成后反向飞回；",
+            "双击 Bot 卡片更快打开对应对话。",
+          ],
+        },
+      ];
 
       function clearResultDismiss() {
         if (resultDismissTimer) {
@@ -6332,23 +6576,183 @@
         summary.title = "运行中会话指正在执行任务的会话；等待和报错来自 Mira 会话状态摘要，不等同于 Bot 数量。";
       }
 
-      function updatePluginVersion() {
-        const node = $("plugin-version");
-        if (!node) return;
-        const version = state.pluginVersion ? `v${state.pluginVersion}` : "v未知";
-        if (node.textContent !== version) node.textContent = version;
-        const modeNode = $("plugin-mode");
-        if (!modeNode) return;
-        const modeText = state.pluginMode === "dev"
+      function pluginModeText() {
+        return state.pluginMode === "dev"
           ? "调试版 · 本地热更新"
           : state.pluginMode === "market"
             ? "市场版"
             : state.pluginMode === "local"
               ? "本地安装版"
               : "";
-        modeNode.textContent = modeText;
-        modeNode.hidden = !modeText;
-        modeNode.classList.toggle("dev", state.pluginMode === "dev");
+      }
+
+      function updateVersionNoticeUi() {
+        const show = Boolean(state.versionUpdatePending && state.pluginVersion);
+        const notice = $("version-notice");
+        const dot = $("version-update-dot");
+        const text = $("version-notice-text");
+        if (notice) notice.hidden = !show;
+        if (dot) dot.hidden = !show;
+        if (text && show) {
+          text.textContent = state.versionNoticeText
+            || `已升级到 v${state.pluginVersion}：点击版本号查看更新说明`;
+        }
+      }
+
+      function renderVersionPopover() {
+        const list = $("version-popover-list");
+        if (!list) return;
+        const modeText = pluginModeText();
+        const current = $("version-popover-current");
+        if (current) {
+          current.textContent = state.pluginVersion
+            ? `当前版本 v${state.pluginVersion}${modeText ? ` · ${modeText}` : ""}`
+            : "当前版本读取中";
+        }
+        list.replaceChildren();
+        const entries = PLUGIN_CHANGELOG.map((entry) => ({ ...entry }));
+        if (
+          state.pluginVersion
+          && !entries.some((entry) => entry.version === state.pluginVersion)
+        ) {
+          entries.unshift({
+            version: state.pluginVersion,
+            summary: "已安装此版本，更新说明待补充。",
+            items: [],
+          });
+        }
+        for (const entry of entries) {
+          const section = document.createElement("section");
+          section.className = "version-entry";
+          const head = document.createElement("div");
+          head.className = "version-entry-head";
+          const title = document.createElement("strong");
+          title.textContent = `v${entry.version}`;
+          head.append(title);
+          if (entry.version === state.pluginVersion) {
+            const badge = document.createElement("span");
+            badge.className = "version-entry-badge";
+            badge.textContent = "当前";
+            head.append(badge);
+          }
+          section.append(head);
+          if (entry.summary) {
+            const summary = document.createElement("p");
+            summary.className = "version-entry-summary";
+            summary.textContent = entry.summary;
+            section.append(summary);
+          }
+          if (Array.isArray(entry.items) && entry.items.length) {
+            const items = document.createElement("ul");
+            items.className = "version-entry-list";
+            for (const text of entry.items) {
+              const item = document.createElement("li");
+              item.textContent = text;
+              items.append(item);
+            }
+            section.append(items);
+          }
+          list.append(section);
+        }
+      }
+
+      function setVersionPopoverOpen(open) {
+        const popover = $("version-popover");
+        const button = $("header-version");
+        if (!popover || !button) return;
+        popover.hidden = !open;
+        button.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) {
+          renderVersionPopover();
+          const notice = $("version-notice");
+          popover.style.top = notice && !notice.hidden ? "82px" : "48px";
+        }
+      }
+
+      async function persistSeenVersion(version) {
+        if (!version) return;
+        try {
+          await space.storage?.set?.(VERSION_SEEN_STORAGE_KEY, {
+            version,
+            at: Date.now(),
+          });
+        } catch {}
+      }
+
+      async function checkVersionUpgrade() {
+        const version = String(state.pluginVersion || "").trim();
+        if (!version || !state.freshSnapshotLoaded) return;
+        if (state.versionNoticeCheckedVersion === version) return;
+        state.versionNoticeCheckedVersion = version;
+        let lastSeen = "";
+        try {
+          const raw = await space.storage?.get?.(VERSION_SEEN_STORAGE_KEY);
+          lastSeen = typeof raw === "string"
+            ? raw.trim()
+            : raw && typeof raw === "object" && typeof raw.version === "string"
+              ? raw.version.trim()
+              : "";
+        } catch {}
+        if (!lastSeen) {
+          if (state.previousCachedVersion) {
+            lastSeen = state.previousCachedVersion;
+          }
+        }
+        if (!lastSeen) {
+          try {
+            const cache = await space.storage?.get?.(SNAPSHOT_CACHE_STORAGE_KEY);
+            if (cache && typeof cache.pluginVersion === "string") {
+              lastSeen = cache.pluginVersion.trim();
+            } else if (cache && Number.isFinite(cache.savedAt)) {
+              lastSeen = "previous";
+            }
+          } catch {}
+        }
+        if (!lastSeen) {
+          state.versionUpdatePending = false;
+          state.versionNoticeText = "";
+          updateVersionNoticeUi();
+          void persistSeenVersion(version);
+          return;
+        }
+        if (lastSeen !== version) {
+          state.versionUpdatePending = true;
+          const entry = PLUGIN_CHANGELOG.find((item) => item.version === version);
+          state.versionNoticeText = `已升级到 v${version}：${entry?.summary || "点击版本号查看更新说明"}`;
+        } else {
+          state.versionUpdatePending = false;
+          state.versionNoticeText = "";
+        }
+        updateVersionNoticeUi();
+      }
+
+      async function dismissVersionNotice() {
+        state.versionUpdatePending = false;
+        updateVersionNoticeUi();
+        await persistSeenVersion(state.pluginVersion);
+      }
+
+      function updatePluginVersion() {
+        const version = state.pluginVersion ? `v${state.pluginVersion}` : "v未知";
+        const node = $("plugin-version");
+        if (node && node.textContent !== version) node.textContent = version;
+        const pill = $("header-version");
+        if (pill) {
+          if (pill.textContent !== version) pill.textContent = version;
+          const title = state.pluginVersion
+            ? `当前版本 ${version}，点击查看更新说明`
+            : "版本读取中";
+          if (pill.title !== title) pill.title = title;
+        }
+        const modeText = pluginModeText();
+        const modeNode = $("plugin-mode");
+        if (modeNode) {
+          modeNode.textContent = modeText;
+          modeNode.hidden = !modeText;
+          modeNode.classList.toggle("dev", state.pluginMode === "dev");
+        }
+        renderVersionPopover();
+        updateVersionNoticeUi();
       }
 
       function renderLiveState() {
@@ -7681,6 +8085,9 @@
           const raw = await space.storage?.get?.(SNAPSHOT_CACHE_STORAGE_KEY);
           const data = raw && typeof raw === "object" ? raw : null;
           if (!data || !Array.isArray(data.assistants) || !data.assistants.length) return false;
+          state.previousCachedVersion = typeof data.pluginVersion === "string"
+            ? data.pluginVersion
+            : "";
           state.pluginVersion = typeof data.pluginVersion === "string" ? data.pluginVersion : "";
           state.pluginMode = typeof data.pluginMode === "string" ? data.pluginMode : "";
           state.assistants = data.assistants;
@@ -7918,6 +8325,7 @@
               ...state.liveSessions.map((session) => session?.sessionKey),
             ];
             void ensureSessionItems(activeSessionKeys);
+            void checkVersionUpgrade();
           }
         }
       }
@@ -8083,6 +8491,19 @@
       $("refresh").addEventListener("click", () => {
         load({ preserveSelection: true });
       });
+      $("header-version")?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        setVersionPopoverOpen($("version-popover")?.hidden !== false);
+      });
+      $("version-popover-close")?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        setVersionPopoverOpen(false);
+        $("header-version")?.focus();
+      });
+      $("version-notice-close")?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        void dismissVersionNotice();
+      });
       $("preset-manage-toggle").addEventListener("click", (event) => {
         event.stopPropagation();
         state.presetManagerOpen = !state.presetManagerOpen;
@@ -8165,6 +8586,13 @@
         renderRows();
       });
       document.addEventListener("click", (event) => {
+        if (
+          !$("version-popover").hidden
+          && !event.target.closest?.("#version-popover")
+          && !event.target.closest?.("#header-version")
+        ) {
+          setVersionPopoverOpen(false);
+        }
         let changed = false;
         if (!event.target.closest?.(".bot-card")) cancelPendingCardClick();
         if (state.openMenu && !event.target.closest?.(".combo-menu-host")) {
@@ -8196,6 +8624,11 @@
         }
         if (event.key === "Escape" && !$("guide-overlay").hidden) {
           setGuideOpen(false);
+          return;
+        }
+        if (event.key === "Escape" && !$("version-popover").hidden) {
+          setVersionPopoverOpen(false);
+          $("header-version")?.focus();
           return;
         }
         if (event.key === "Escape" && state.editingBotId) {

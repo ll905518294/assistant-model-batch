@@ -8,7 +8,7 @@ export async function runRunStatusSyncBrowserTest(page) {
     ok: true,
     canEdit: true,
     snapshotId: "status-sync-test",
-    pluginVersion: "0.9.15",
+    pluginVersion: "0.9.16",
     pluginMode: "dev",
     assistants: [
       {
@@ -243,6 +243,30 @@ export async function runRunStatusSyncBrowserTest(page) {
   }));
   assert.equal(statusRows.waiting, "等待你处理");
   assert.ok(statusRows.running.some((text) => text === "思考中"), JSON.stringify(statusRows));
+  const readJumpStyle = () => page.evaluate(() => {
+    const card = document.querySelector('[data-bot-id="developer-uvjoiv"]');
+    const pick = (node) => {
+      const style = getComputedStyle(node);
+      return {
+        background: style.backgroundColor,
+        border: style.borderTopColor,
+        color: style.color,
+        radius: style.borderRadius,
+        fontSize: style.fontSize,
+      };
+    };
+    return {
+      chat: pick(card.querySelector(".run-open-btn.chat-action")),
+      session: pick(card.querySelector(".run-open-btn:not(.chat-action)")),
+    };
+  });
+  const jumpStyles = await readJumpStyle();
+  assert.deepEqual(jumpStyles.chat, jumpStyles.session);
+  await page.evaluate(() => {
+    document.querySelector('[data-bot-id="developer-uvjoiv"] .run-open-btn.chat-action')?.click();
+  });
+  const jumpStylesAfterClick = await readJumpStyle();
+  assert.deepEqual(jumpStylesAfterClick.chat, jumpStylesAfterClick.session);
   await page.click('[data-bot-id="developer-uvjoiv"] .run-status.waiting');
   const designExpanded = await page.evaluate(() =>
     document.querySelector('[data-bot-id="design-sr8rur"]')?.classList.contains("expanded"));
