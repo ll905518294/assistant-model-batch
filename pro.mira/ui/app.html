@@ -3777,6 +3777,475 @@
     .bot-compare {
       max-width: 560px;
     }
+
+    /* 0.9.22 工作台显示优化：小圆角、轻边框、清晰分区与可读字号 */
+    .list-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 2px 0 4px;
+    }
+
+    .list-toolbar .bot-scope-row {
+      margin: 0;
+      padding: 2px;
+      gap: 2px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--muted) 48%, var(--card));
+    }
+
+    .list-toolbar .bot-scope-row button {
+      min-height: 24px;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      font-size: 11.5px;
+      color: var(--muted-foreground);
+    }
+
+    .list-toolbar .bot-scope-row button.active {
+      background: var(--card);
+      border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+    }
+
+    .toolbar-refresh-btn {
+      min-height: 28px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 11.5px;
+      line-height: 1.2;
+      cursor: pointer;
+      flex: none;
+    }
+
+    .toolbar-refresh-btn:hover:not(:disabled) {
+      border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+      color: var(--primary);
+    }
+
+    .toolbar-refresh-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .status-inline-alert {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 6px;
+      padding: 6px 8px;
+      border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--border));
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--warn) 9%, var(--card));
+      color: var(--foreground);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .status-inline-alert[hidden] {
+      display: none;
+    }
+
+    .status-inline-alert button {
+      min-height: 22px;
+      padding: 0 7px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 11px;
+      flex: none;
+      cursor: pointer;
+    }
+
+    body:not(.edit-mode) .action-row {
+      display: none;
+    }
+
+    .bot-card {
+      grid-template-columns: 16px 28px minmax(0, 1fr);
+      align-items: start;
+      column-gap: 8px;
+      row-gap: 4px;
+      padding: 8px 10px;
+      border-radius: 6px;
+    }
+
+    .bot-card.no-check {
+      grid-template-columns: 28px minmax(0, 1fr);
+    }
+
+    .bot-card > .bot-avatar {
+      align-self: start;
+      margin-top: 0;
+    }
+
+    .bot-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+    }
+
+    .bot-card input[type="checkbox"] {
+      margin-top: 7px;
+    }
+
+    .bot-head {
+      gap: 8px;
+      min-height: 26px;
+    }
+
+    .bot-title {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .bot-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .bot-head-right {
+      margin-left: auto;
+      flex: none;
+    }
+
+    .bot-head-right {
+      flex-wrap: nowrap;
+      max-width: 72%;
+    }
+
+    .run-pill,
+    .attention-pill {
+      gap: 4px;
+      min-height: 20px;
+      padding: 1px 6px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.3;
+      text-decoration: none;
+    }
+
+    .run-pill {
+      background: color-mix(in srgb, var(--ok) 11%, var(--card));
+      color: var(--ok);
+    }
+
+    .run-pill:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--ok) 17%, var(--card));
+    }
+
+    .run-pill.waiting {
+      background: color-mix(in srgb, var(--warn) 13%, var(--card));
+      color: var(--warn);
+    }
+
+    .run-pill.error {
+      background: color-mix(in srgb, var(--bad) 12%, var(--card));
+      color: var(--bad);
+    }
+
+    .run-pill.unknown {
+      background: color-mix(in srgb, var(--muted-foreground) 12%, var(--card));
+      color: var(--muted-foreground);
+    }
+
+    .attention-pill,
+    .attention-pill:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--warn) 13%, var(--card));
+      color: var(--warn);
+    }
+
+    .run-pill.expanded,
+    .attention-pill.expanded {
+      text-decoration: none;
+      border-color: color-mix(in srgb, currentColor 32%, transparent);
+    }
+
+    .panel-section-label {
+      margin: 7px 0 1px;
+      color: var(--muted-foreground);
+      font-size: 11px;
+      font-weight: 650;
+      line-height: 1.35;
+    }
+
+    .run-sessions,
+    .attention-panel {
+      margin-top: 0;
+      padding: 0 0 3px;
+      border-left: 0;
+      background: transparent;
+      max-height: none;
+      overflow: visible;
+      gap: 0;
+    }
+
+    .run-sessions-row {
+      gap: 6px;
+      min-height: 26px;
+      padding: 2px 0;
+    }
+
+    .run-sessions-title {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.35;
+      overflow: hidden;
+    }
+
+    .run-sessions-title-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 0 1 auto;
+    }
+
+    .run-actions {
+      gap: 4px;
+      flex: none;
+    }
+
+    .run-open-btn {
+      min-height: 23px;
+      padding: 0 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      background: var(--card);
+      color: var(--muted-foreground);
+    }
+
+    .run-open-btn.chat-action {
+      background: var(--card);
+    }
+
+    .run-status {
+      height: 20px;
+      min-height: 20px;
+      padding: 0 5px;
+      font-size: 10.5px;
+      font-weight: 650;
+    }
+
+    .run-status.running {
+      background: color-mix(in srgb, var(--ok) 13%, transparent);
+      color: var(--ok);
+    }
+
+    .run-status.waiting {
+      background: color-mix(in srgb, var(--warn) 15%, transparent);
+      color: var(--warn);
+    }
+
+    .run-status.error {
+      background: color-mix(in srgb, var(--bad) 14%, transparent);
+      color: var(--bad);
+    }
+
+    .run-model {
+      font-size: 10.5px;
+      max-width: 110px;
+    }
+
+    .run-sync-btn {
+      min-height: 23px;
+      padding: 0 7px;
+      font-size: 10.5px;
+    }
+
+    .run-sync-msg {
+      font-size: 10.5px;
+      max-width: 140px;
+    }
+
+    .run-item-chip {
+      height: 19px;
+      padding: 0 5px;
+      font-size: 9.5px;
+      border-radius: 4px;
+    }
+
+    .attention-row {
+      gap: 4px;
+      min-height: 0;
+      padding: 4px 0 6px;
+    }
+
+    .attention-row + .attention-row {
+      border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+    }
+
+    .attention-info {
+      flex: 1 1 auto;
+      gap: 5px;
+    }
+
+    .attention-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .attention-state {
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--warn) 13%, transparent);
+      color: var(--warn);
+      font-size: 10px;
+      font-weight: 650;
+      line-height: 1.3;
+    }
+
+    .attention-handle {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 5px;
+      min-width: 0;
+      padding-bottom: 0;
+    }
+
+    .attention-reply-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .attention-reply-input {
+      flex: 1 1 auto;
+      width: auto;
+      min-width: 0;
+      height: 28px;
+      min-height: 28px;
+      padding: 0 8px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .attention-extra-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .attention-chips {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .attention-btn,
+    .attention-chip {
+      min-height: 24px;
+      height: 24px;
+      max-width: 100%;
+      padding: 0 7px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.2;
+    }
+
+    .attention-chip {
+      max-width: 112px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: color-mix(in srgb, var(--primary) 6%, var(--card));
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+    }
+
+    .attention-btn.primary {
+      border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+      background: color-mix(in srgb, var(--primary) 11%, var(--card));
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .attention-reply-line .attention-btn {
+      height: 28px;
+      min-height: 28px;
+      padding: 0 11px;
+      font-size: 11.5px;
+      flex: none;
+    }
+
+    .attention-feedback {
+      display: block;
+      font-size: 10.5px;
+      line-height: 1.35;
+    }
+
+    .related-tail-note {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--muted) 28%, var(--card));
+      color: var(--muted-foreground);
+      font-size: 11.5px;
+      line-height: 1.35;
+    }
+
+    .related-tail-note[hidden] {
+      display: none;
+    }
+
+    .related-tail-note button {
+      min-height: 24px;
+      padding: 0 8px;
+      border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      flex: none;
+    }
+
+    @media (max-width: 420px) {
+      .run-model {
+        max-width: 64px;
+      }
+
+      .run-open-btn {
+        padding: 0 5px;
+        font-size: 10.5px;
+      }
+
+      .attention-chip {
+        max-width: 96px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -3832,9 +4301,16 @@
         <input id="bot-search" type="search" autocomplete="off" placeholder="搜索 Bot 名称或 id" aria-label="搜索 Bot" />
       </div>
 
-      <div id="bot-scope-row" class="bot-scope-row" role="group" aria-label="Bot 显示范围">
-        <button id="bot-scope-related" type="button" class="active" aria-pressed="true" title="只显示有运行、等待、报错或待办事项的 Bot">相关 BOT</button>
-        <button id="bot-scope-all" type="button" aria-pressed="false" title="显示全部 Bot">全部 BOT</button>
+      <div class="list-toolbar">
+        <div id="bot-scope-row" class="bot-scope-row" role="group" aria-label="Bot 显示范围">
+          <button id="bot-scope-related" type="button" class="active" aria-pressed="true" title="只显示有运行、等待、报错或待办事项的 Bot">相关 BOT</button>
+          <button id="bot-scope-all" type="button" aria-pressed="false" title="显示全部 Bot">全部 BOT</button>
+        </div>
+        <button id="refresh" class="toolbar-refresh-btn" type="button" title="刷新 Bot 配置、运行状态与待办事项">刷新</button>
+      </div>
+      <div id="status-inline-alert" class="status-inline-alert" role="status" hidden>
+        <span id="status-inline-alert-text"></span>
+        <button id="status-inline-retry" type="button">重试</button>
       </div>
 
       <div class="scroll-area">
@@ -3859,6 +4335,10 @@
               <span class="disabled-caret" aria-hidden="true">▾</span>
             </button>
             <div id="disabled-bot-list" class="bot-list disabled-bot-list" role="list" hidden></div>
+          </div>
+          <div id="related-tail-note" class="related-tail-note" hidden>
+            <span id="related-tail-text"></span>
+            <button id="related-tail-more" type="button">查看全部 BOT</button>
           </div>
         </section>
       </div>
@@ -3925,7 +4405,6 @@
       <div class="selection-actions">
         <button id="select-all" type="button">全选</button>
         <button id="clear-selection" type="button">取消</button>
-        <button id="refresh" type="button">刷新</button>
       </div>
       <span class="spacer"></span>
       <button id="apply" type="button" class="primary" disabled>应用</button>
@@ -3941,7 +4420,7 @@
       <header class="guide-head">
         <div>
             <span class="guide-kicker">设置</span>
-            <h2 id="sync-settings-title">同步与显示设置</h2>
+            <h2 id="sync-settings-title">工作台设置</h2>
         </div>
         <button id="sync-settings-close" class="guide-close" type="button" aria-label="关闭设置" title="关闭">×</button>
       </header>
@@ -4265,6 +4744,8 @@
         attentionSignature: "",
         attentionDrafts: {},
         attentionActionStates: {},
+        handledAttentionAt: {},
+        attentionPollQueued: false,
         botScope: "related",
         editMode: false,
         supersededSessionKeys: new Set(),
@@ -4300,6 +4781,19 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.22",
+          summary: "界面显示与工作台交互全面优化、桥接提速",
+          items: [
+            "卡片内分成「会话状态」与「待办事项」两个清晰分区并带小标题，一眼分清运行状态和要处理的事项；运行会话置顶保留；",
+            "待办行重排为「标题与话题/会话」+「输入框与发送同行」+「快捷短语与知道了整组按钮」的紧凑结构，不再出现孤零零掉行的裸文字按钮；",
+            "整体字号与状态对比度提升：卡片图标与标题放大对齐，状态提示改成紧凑软底色小标签且不再用下划线挤占空间，卡片等高不撑高，小圆角轻边框；",
+            "「相关 BOT / 全部 BOT」改成清晰的实体分段控件，「刷新」移到其右侧工具栏并始终带按钮样式；非编辑模式不再留空荡底部横条；相关模式下隐藏空闲 Bot 时底部给出「其余 N 个 Bot 空闲 · 查看全部 BOT」说明，不再像页面坏了；",
+            "待办或运行状态读取失败时在列表上方显示轻量提示条并可点「重试」，不再给每张卡挂一个「状态未知」pill；",
+            "桥接轮询改走常驻 WebSocket 直连（triageView/triageAct/chatHistory/sessions），不再每 4 秒拉起多个 CLI 子进程；模型写入与待办处理分队列，只读轮询不再被长模型保存卡住；",
+            "修复后台刷新重建卡片导致输入框丢焦点，以及刚处理的待办被在途旧轮询响应短暂「闪回」的问题。",
+          ],
+        },
         {
           version: "0.9.21",
           summary: "卡片内直接处理待办、只读工作台默认与状态自动消退",
@@ -4648,24 +5142,13 @@
         });
       }
 
-      function botHasRelevantActivity(assistant, activeSessions, attentionItems) {
-        const keys = [
-          String(assistant?.id ?? "").trim().replace(/^ai-/, ""),
-          String(assistant?.uid ?? "").trim().replace(/^ai-/, ""),
-        ].filter(Boolean);
-        if (!keys.length) return false;
-        const keySet = new Set(keys);
+      function botHasRelevantActivity(activeSessions, attentionCount) {
         const hasActive = (Array.isArray(activeSessions) ? activeSessions : [])
-          .some((session) => {
-            const botKey = String(session?.botId ?? "").trim().replace(/^ai-/, "");
-            return Boolean(botKey)
-              && keySet.has(botKey)
-              && sessionIsActiveForDisplay(session, null, Date.now(), 900000);
-          });
-        if (hasActive) return true;
-        return (Array.isArray(attentionItems) ? attentionItems : [])
-          .some((item) => item && keySet.has(String(item.whoUid ?? "").trim().replace(/^ai-/, "")));
+          .some((session) => sessionIsActiveForDisplay(session, null, Date.now(), 900000));
+        return hasActive || Number(attentionCount) > 0;
       }
+
+
 
       function workbenchVisibility(editMode) {
         const edit = editMode === true;
@@ -4860,7 +5343,10 @@
       }
 
       async function pollAttention(force = false) {
-        if (state.attentionLoading) return;
+        if (state.attentionLoading) {
+          if (force) state.attentionPollQueued = true;
+          return;
+        }
         if (!window.space?.service?.call) return;
         const now = Date.now();
         if (!force && now - state.attentionPollAt < 4000) return;
@@ -4873,7 +5359,18 @@
             state.attentionError = data?.message || "无法读取待处理事项";
           } else {
             state.attentionError = "";
-            state.attentionItems = Array.isArray(data?.items) ? data.items : [];
+            const serverItems = Array.isArray(data?.items) ? data.items : [];
+            const nowMs = Date.now();
+            for (const [id, at] of Object.entries(state.handledAttentionAt)) {
+              if (nowMs - at > 15000) delete state.handledAttentionAt[id];
+            }
+            const serverIds = new Set(serverItems.map((item) => item?.id));
+            for (const id of Object.keys(state.handledAttentionAt)) {
+              if (!serverIds.has(id)) delete state.handledAttentionAt[id];
+            }
+            state.attentionItems = serverItems.filter(
+              (item) => item && !state.handledAttentionAt[item.id],
+            );
             if (Array.isArray(data?.supersededSessionKeys)) {
               applySupersededSessionKeys(data.supersededSessionKeys);
             }
@@ -4885,6 +5382,11 @@
           state.attentionLoading = false;
           state.attentionReady = true;
           renderLiveState();
+          if (state.attentionPollQueued) {
+            state.attentionPollQueued = false;
+            state.attentionPollAt = 0;
+            void pollAttention(true);
+          }
         }
       }
 
@@ -5549,9 +6051,8 @@
           if (
             scope === "related"
             && !botHasRelevantActivity(
-              assistant,
               runningSessionsFor(assistant),
-              attentionFor(assistant),
+              attentionFor(assistant).length,
             )
           ) {
             return false;
@@ -7362,7 +7863,12 @@
         return (state.attentionItems || []).filter((item) => {
           if (!item) return false;
           const who = botMatchKey(item.whoUid);
-          return Boolean(who) && keys.has(who);
+          if (who && keys.has(who)) return true;
+          if (item.sessionKey) {
+            const session = state.sessions.find((entry) => entry.sessionKey === item.sessionKey);
+            return Boolean(session && keys.has(botMatchKey(session.botId)));
+          }
+          return false;
         });
       }
 
@@ -7489,6 +7995,7 @@
             || (effectiveMode === "reply" ? "已回复" : "已处理");
           delete state.attentionDrafts[itemId];
           delete state.attentionActionStates[itemId];
+          state.handledAttentionAt[itemId] = Date.now();
           state.attentionItems = state.attentionItems.filter((entry) => entry.id !== itemId);
           space.ui?.toast?.(okMessage);
           renderLiveState();
@@ -7593,20 +8100,8 @@
 
           let replyInput = null;
           if (needsReply) {
-            for (const suggestion of (Array.isArray(item.suggestedReplies) ? item.suggestedReplies : []).slice(0, 3)) {
-              handle.append(makeHandleButton(
-                "attention-chip",
-                suggestion.label,
-                () => {
-                  state.attentionDrafts[item.id] = suggestion.text;
-                  if (replyInput) {
-                    replyInput.value = suggestion.text;
-                    replyInput.focus();
-                  }
-                },
-                suggestion.text,
-              ));
-            }
+            const replyLine = document.createElement("div");
+            replyLine.className = "attention-reply-line";
             replyInput = document.createElement("input");
             replyInput.type = "text";
             replyInput.className = "attention-reply-input";
@@ -7625,25 +8120,47 @@
                 void submitAttentionAction(item, "reply");
               }
             });
-            handle.append(replyInput);
             const sendLabel = busy && st?.mode === "reply"
               ? "发送中…"
               : st?.error && st?.mode === "reply"
                 ? "重试发送"
                 : "发送";
-            handle.append(makeHandleButton(
+            replyLine.append(replyInput, makeHandleButton(
               "attention-btn primary",
               sendLabel,
               () => { void submitAttentionAction(item, "reply"); },
             ));
+            handle.append(replyLine);
           }
 
+          const extraLine = document.createElement("div");
+          extraLine.className = "attention-extra-line";
           if (needsReply) {
-            handle.append(makeHandleButton(
+            const suggestions = (Array.isArray(item.suggestedReplies) ? item.suggestedReplies : []).slice(0, 3);
+            if (suggestions.length) {
+              const chipsWrap = document.createElement("span");
+              chipsWrap.className = "attention-chips";
+              for (const suggestion of suggestions) {
+                chipsWrap.append(makeHandleButton(
+                  "attention-chip",
+                  suggestion.label,
+                  () => {
+                    state.attentionDrafts[item.id] = suggestion.text;
+                    if (replyInput) {
+                      replyInput.value = suggestion.text;
+                      replyInput.focus();
+                    }
+                  },
+                  suggestion.text,
+                ));
+              }
+              extraLine.append(chipsWrap);
+            }
+            extraLine.append(makeHandleButton(
               "attention-btn",
-              busy && st?.mode === "dismiss" ? "处理中…" : "忽略",
-              () => { void submitAttentionAction(item, "ignore"); },
-              "忽略这条提醒（不发送回复）",
+              busy && st?.mode === "dismiss" ? "处理中…" : attentionDismissLabel(item),
+              () => { void submitAttentionAction(item, "dismiss"); },
+              "关闭这条待办，不发送回复",
             ));
           } else {
             const chooseActions = (Array.isArray(item.actions) ? item.actions : [])
@@ -7654,18 +8171,20 @@
               )
               .slice(0, 2);
             for (const entry of chooseActions) {
-              handle.append(makeHandleButton(
+              extraLine.append(makeHandleButton(
                 "attention-btn",
                 busy && st?.mode === "choose" ? "处理中…" : entry.label,
                 () => { void submitAttentionAction(item, "choose", { actionId: entry.id }); },
               ));
             }
-            handle.append(makeHandleButton(
+            extraLine.append(makeHandleButton(
               "attention-btn primary",
               busy && st?.mode === "dismiss" ? "处理中…" : attentionDismissLabel(item),
               () => { void submitAttentionAction(item, "dismiss"); },
             ));
           }
+          handle.append(extraLine);
+          row.append(handle);
 
           if (busy || st?.error || st?.okText) {
             const feedback = document.createElement("span");
@@ -7674,9 +8193,8 @@
             feedback.textContent = busy
               ? st.mode === "reply" ? "正在发送回复…" : "正在处理…"
               : st.error || st.okText;
-            handle.append(feedback);
+            row.append(feedback);
           }
-          row.append(handle);
           panel.append(row);
         }
       }
@@ -7693,14 +8211,14 @@
         if (
           !state.liveEnabled
           || !state.liveReady
-          || (!runningForBot.length && !state.liveError)
+          || !runningForBot.length
         ) {
           if (existing) existing.remove();
           return null;
         }
         const counts = liveStatusCounts(runningForBot);
-        const tone = state.liveError ? "unknown" : liveStatusTone(runningForBot);
-        const canExpand = Boolean(runningForBot.length) && !state.liveError;
+        const tone = liveStatusTone(runningForBot);
+        const canExpand = Boolean(runningForBot.length);
         const items = runningItems(runningForBot);
         const itemSuffix = items.length === 1
           ? ` · ${items[0].key}`
@@ -7754,7 +8272,7 @@
             counts.error ? `报错 ${counts.error}` : "",
           ].filter(Boolean).join(" · ")
           : `运行会话 ${counts.running}`;
-        const labelText = state.liveError ? "状态未知" : `${statusLabel}${itemSuffix}`;
+        const labelText = `${statusLabel}${itemSuffix}`;
         const labelNode = pill.querySelector(".run-label");
         if (labelNode && labelNode.textContent !== labelText) {
           labelNode.textContent = labelText;
@@ -7880,7 +8398,7 @@
         }
         const titleText = title.querySelector(".run-sessions-title-text");
         if (titleText) {
-          titleText.textContent = `${item ? " " : ""}${session.title || session.sessionKey}`;
+          titleText.textContent = session.title || session.sessionKey;
         }
 
         const activity = RUN_ACTIVITY_TEXT[session.activity] || session.activity || "运行中";
@@ -8320,6 +8838,93 @@
         updateVersionNoticeUi();
       }
 
+      function ensurePanelLabel(content, kind, text) {
+        let label = content.querySelector(`.panel-section-label[data-for="${kind}"]`);
+        if (!label) {
+          label = document.createElement("div");
+          label.className = "panel-section-label";
+          label.dataset.for = kind;
+        }
+        if (label.textContent !== text) label.textContent = text;
+        return label;
+      }
+
+      function orderPanelGroups(content, runPanelEl, attentionPanelEl, runCount, attentionCount) {
+        const desired = [];
+        if (runPanelEl) {
+          desired.push(
+            ensurePanelLabel(content, "run", `会话状态 · ${runCount}`),
+            runPanelEl,
+          );
+        }
+        if (attentionPanelEl) {
+          desired.push(
+            ensurePanelLabel(content, "attention", `待办事项 · ${attentionCount}`),
+            attentionPanelEl,
+          );
+        }
+        for (const label of [...content.querySelectorAll(".panel-section-label")]) {
+          if (!desired.includes(label)) label.remove();
+        }
+        let anchor = null;
+        for (const child of [...content.children]) {
+          if (
+            !child.classList.contains("panel-section-label")
+            && !child.classList.contains("run-sessions")
+            && !child.classList.contains("attention-panel")
+          ) {
+            anchor = child;
+          }
+        }
+        for (const node of desired) {
+          const next = anchor ? anchor.nextElementSibling : content.firstElementChild;
+          if (next !== node) content.insertBefore(node, next);
+          anchor = node;
+        }
+      }
+
+      function removePanelGroup(content, kind, panel) {
+        const label = content.querySelector(`.panel-section-label[data-for="${kind}"]`);
+        if (label) label.remove();
+        if (panel) panel.remove();
+      }
+
+      function updateWorkbenchStatusWidgets() {
+        const refreshButton = $("refresh");
+        if (refreshButton) {
+          refreshButton.disabled = Boolean(state.loading || state.applying);
+          refreshButton.textContent = state.refreshing ? "更新中…" : "刷新";
+        }
+        const alertBox = $("status-inline-alert");
+        if (alertBox) {
+          const messages = [];
+          if (state.attentionError) messages.push(`待办读取失败：${state.attentionError}`);
+          if (state.liveError) messages.push(`运行状态读取失败：${state.liveError}`);
+          alertBox.hidden = messages.length === 0;
+          $("status-inline-alert-text").textContent = messages.join("；");
+        }
+        const tail = $("related-tail-note");
+        if (tail) {
+          const relatedIdleView =
+            state.botScope === "related"
+            && !state.loading
+            && state.assistants.length > 0
+            && !state.search.trim();
+          const visibleIds = new Set(visibleAssistants().map((item) => item.id));
+          const hiddenCount = state.assistants.filter((item) => !visibleIds.has(item.id)).length;
+          const show = relatedIdleView && (hiddenCount > 0 || visibleIds.size === 0);
+          tail.hidden = !show;
+          if (show) {
+            $("related-tail-text").textContent = visibleIds.size === 0
+              ? "当前没有正在运行或待你处理的 Bot。"
+              : `其余 ${hiddenCount} 个 Bot 当前空闲，没有运行会话或待办。`;
+            $("related-tail-more").textContent = visibleIds.size === 0
+              ? "查看全部 BOT"
+              : `显示全部 ${state.assistants.length} 个 BOT`;
+          }
+        }
+      }
+
       function renderLiveState() {
         for (const id of [...state.expandedAttentionBotIds]) {
           const bot = state.assistants.find((assistant) => assistant.id === id);
@@ -8349,7 +8954,6 @@
           ];
         }
         const vis = workbenchVisibility(state.editMode);
-        const byBot = liveSessionsByBot();
         const assistantsById = new Map(
           state.assistants.map((assistant) => [assistant.id, assistant]),
         );
@@ -8361,10 +8965,8 @@
           const right = card.querySelector(".bot-head-right");
           const content = card.querySelector(".bot-content");
           if (!right || !content) continue;
-          const running = sortActiveSessionsForDisplay(
-            (byBot.get(botMatchKey(assistant.id)) || [])
-              .filter((session) => isActiveLiveSession(session)),
-          );
+          const running = runningSessionsFor(assistant);
+          const attention = attentionFor(assistant);
           const statusTone = liveStatusTone(running);
           card.classList.toggle(
             "running",
@@ -8390,34 +8992,45 @@
           const oldPanel = content.querySelector(".run-sessions");
           const shouldShowPanel = expanded && state.liveEnabled && running.length > 0;
           if (!shouldShowPanel) {
-            if (oldPanel) oldPanel.remove();
-          } else if (!oldPanel) {
-            content.append(makeRunPanel(assistant, running));
-          } else if (oldPanel.dataset.signature !== runPanelSignature(assistant, running)) {
-            syncRunPanel(oldPanel, assistant, running);
+            removePanelGroup(content, "run", oldPanel);
+          } else {
+            if (!oldPanel) {
+              content.append(makeRunPanel(assistant, running));
+            } else if (oldPanel.dataset.signature !== runPanelSignature(assistant, running)) {
+              syncRunPanel(oldPanel, assistant, running);
+            }
+            const runPanelEl = content.querySelector(".run-sessions");
+            orderPanelGroups(
+              content,
+              runPanelEl,
+              content.querySelector(".attention-panel"),
+              running.length,
+              attention.length,
+            );
           }
-          const attention = attentionFor(assistant);
           const attentionExpanded = state.expandedAttentionBotIds.has(assistant.id);
           appendAttentionPill(right, assistant, attentionExpanded, attention);
           const oldAttentionPanel = content.querySelector(".attention-panel");
           const showAttentionPanel = attentionExpanded && attention.length > 0;
           if (!showAttentionPanel) {
-            if (oldAttentionPanel) oldAttentionPanel.remove();
-          } else if (!oldAttentionPanel) {
-            content.append(makeAttentionPanel(assistant, attention));
+            removePanelGroup(content, "attention", oldAttentionPanel);
           } else {
-            syncAttentionPanel(oldAttentionPanel, assistant, attention);
-          }
-          const runPanelEl = content.querySelector(".run-sessions");
-          const attentionPanelEl = content.querySelector(".attention-panel");
-          if (
-            runPanelEl
-            && attentionPanelEl
-            && !(runPanelEl.compareDocumentPosition(attentionPanelEl) & Node.DOCUMENT_POSITION_FOLLOWING)
-          ) {
-            content.insertBefore(runPanelEl, attentionPanelEl);
+            if (!oldAttentionPanel) {
+              content.append(makeAttentionPanel(assistant, attention));
+            } else {
+              syncAttentionPanel(oldAttentionPanel, assistant, attention);
+            }
+            const attentionPanelEl = content.querySelector(".attention-panel");
+            orderPanelGroups(
+              content,
+              content.querySelector(".run-sessions"),
+              attentionPanelEl,
+              running.length,
+              attention.length,
+            );
           }
         }
+        updateWorkbenchStatusWidgets();
       }
 
       function makeCardInfoNodes(assistant, target, hasTarget, changed) {
@@ -8497,8 +9110,13 @@
           state.disabledGroupOpen ? "true" : "false",
         );
         if (showEmpty) {
-          $("empty").textContent = hasData ? "当前筛选下没有 Bot。" : "没有可读取的 Bot。";
+          $("empty").textContent = hasData
+            ? state.botScope === "related" && !state.search.trim()
+              ? "当前没有正在运行或待你处理的 Bot。"
+              : "当前筛选下没有 Bot。"
+            : "没有可读取的 Bot。";
         }
+        updateWorkbenchStatusWidgets();
 
         const addPart = (parent, className, text) => {
           const part = document.createElement("span");
@@ -8745,6 +9363,7 @@
           right.append(makeBotOpenButton(assistant));
 
           const runningForBot = runningSessionsFor(assistant);
+          const attentionForBot = attentionFor(assistant);
           const runStatusTone = liveStatusTone(runningForBot);
           card.classList.toggle(
             "running",
@@ -8758,21 +9377,28 @@
             "status-error",
             state.liveEnabled && runStatusTone === "error",
           );
-          const attentionForBot = attentionFor(assistant);
           const attentionExpanded = state.expandedAttentionBotIds.has(assistant.id);
-          appendAttentionPill(right, assistant, attentionExpanded, attentionForBot);
-          appendRunPill(right, assistant, expanded, runningForBot);
           if (visMode.botSwitch) right.append(makeBotSwitch(assistant));
           head.append(title, right);
 
+          appendAttentionPill(right, assistant, attentionExpanded, attentionForBot);
+          appendRunPill(right, assistant, expanded, runningForBot);
           content.append(head, ...makeCardInfoNodes(assistant, target, hasTarget, changed));
 
           if (expanded && state.liveEnabled && runningForBot.length) {
-            content.append(makeRunPanel(assistant, runningForBot));
+            const runPanel = makeRunPanel(assistant, runningForBot);
+            content.append(
+              ensurePanelLabel(content, "run", `会话状态 · ${runningForBot.length}`),
+              runPanel,
+            );
           }
 
           if (attentionExpanded && attentionForBot.length) {
-            content.append(makeAttentionPanel(assistant, attentionForBot));
+            const attentionPanel = makeAttentionPanel(assistant, attentionForBot);
+            content.append(
+              ensurePanelLabel(content, "attention", `待办事项 · ${attentionForBot.length}`),
+              attentionPanel,
+            );
           }
 
           if (checkbox) card.append(checkbox);
@@ -8808,8 +9434,7 @@
 
       function canPatchCardsInPlace() {
         if (
-          !state.editMode
-          || state.renderedEditMode !== state.editMode
+          state.renderedEditMode !== state.editMode
           || state.editingBotId
           || state.openMenu
           || state.presetManagerOpen
@@ -8838,7 +9463,7 @@
             if (card.dataset.botId !== assistant.id) return false;
             if (card.classList.contains("editing")) return false;
             const hasCheckbox = Boolean(card.querySelector('input[type="checkbox"]'));
-            if (hasCheckbox !== (state.showCheckboxes && !assistant.disabled)) return false;
+            if (hasCheckbox !== (state.editMode && state.showCheckboxes && !assistant.disabled)) return false;
           }
         }
         return true;
@@ -8854,10 +9479,11 @@
             "#bot-list .bot-card[data-bot-id], #disabled-bot-list .bot-card[data-bot-id]",
           ),
         ];
+        const visPatch = workbenchVisibility(state.editMode);
         for (let index = 0; index < cards.length; index += 1) {
           const card = cards[index];
           const assistant = expected[index];
-          const target = pendingTarget(assistant);
+          const target = visPatch.modelControls ? pendingTarget(assistant) : null;
           const hasTarget = Boolean(target?.model);
           const compatibilityInfo = target?.model
             ? settingCompatibility(
@@ -8873,11 +9499,11 @@
           const changed = hasTarget
             && compatibilityInfo.ok === true
             && !unchanged;
-          const selected = state.selected.has(assistant.id);
+          const selected = visPatch.checkboxes && state.selected.has(assistant.id);
           const expanded = state.expandedRunBotIds.has(assistant.id);
-          const showCheckbox = state.showCheckboxes && !assistant.disabled;
+          const showCheckbox = visPatch.checkboxes && state.showCheckboxes && !assistant.disabled;
           const wasPulse = card.classList.contains("flow-pulse");
-          card.className = `bot-card${showCheckbox ? "" : " no-check"}${selected ? " selected" : ""}${assistant.disabled ? " disabled" : ""}${compatibilityInfo.ok === false ? " incompatible" : ""}${changed ? " will-change" : ""}${unchanged ? " unchanged" : ""}`;
+          card.className = `bot-card${showCheckbox ? "" : " no-check"}${selected ? " selected" : ""}${assistant.disabled ? " disabled" : ""}${state.editMode && compatibilityInfo.ok === false ? " incompatible" : ""}${changed ? " will-change" : ""}${unchanged ? " unchanged" : ""}`;
           if (wasPulse) card.classList.add("flow-pulse");
           card.classList.toggle("expanded", expanded);
           const checkbox = card.querySelector('input[type="checkbox"]');
@@ -8936,7 +9562,9 @@
           const targetTitle = hasTarget
             ? ` · 目标 ${target.model}${target.effort ? ` · ${target.effort}` : ""}`
             : "";
-          card.title = `${assistant.name || assistant.id} (${assistant.id}) · ${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${assistant.effort || "默认"}${targetTitle}${assistant.disabled ? "" : " · 可拖动排序"}`;
+          card.title = state.editMode
+            ? `${assistant.name || assistant.id} (${assistant.id}) · ${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${assistant.effort || "默认"}${targetTitle}${assistant.disabled ? "" : " · 可拖动排序"}`
+            : `${assistant.name || assistant.id} · 点按展开状态与待办，双击打开 Bot 对话`;
         }
         const hasData = state.assistants.length > 0;
         const showEmpty = !state.loading && visible.length === 0;
@@ -8951,8 +9579,13 @@
           state.disabledGroupOpen ? "true" : "false",
         );
         if (showEmpty) {
-          $("empty").textContent = hasData ? "当前筛选下没有 Bot。" : "没有可读取的 Bot。";
+          $("empty").textContent = hasData
+            ? state.botScope === "related" && !state.search.trim()
+              ? "当前没有正在运行或待你处理的 Bot。"
+              : "当前筛选下没有 Bot。"
+            : "没有可读取的 Bot。";
         }
+        updateWorkbenchStatusWidgets();
       }
 
       function problemText(problem) {
@@ -9666,6 +10299,7 @@
 
         const selected = selectedAssistants();
         updateLiveSummary();
+        updateWorkbenchStatusWidgets();
         updateRunAnimationToggle();
         updateRunAutoExpandToggle();
         updateFlowAnimationToggle();
@@ -10332,6 +10966,20 @@
         state.multiColumn = !state.multiColumn;
         applyCardLayout();
         persistCardLayout();
+      });
+      $("related-tail-more").addEventListener("click", (event) => {
+        event.stopPropagation();
+        state.botScope = "all";
+        updateBotScopeUi();
+        render();
+        void persistBotScope();
+      });
+      $("status-inline-retry").addEventListener("click", (event) => {
+        event.stopPropagation();
+        state.lastLivePoll = 0;
+        state.attentionPollAt = 0;
+        void pollLiveSessions();
+        void pollAttention(true);
       });
       $("disabled-toggle").addEventListener("click", () => {
         state.disabledGroupOpen = !state.disabledGroupOpen;

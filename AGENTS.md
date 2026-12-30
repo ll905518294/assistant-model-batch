@@ -109,8 +109,9 @@
 - 小圆角、轻边框：控件约 4px、卡片/浮层约 6px；禁止 999px 胶囊大圆角、厚重大边框和大面积白底圆角按钮框；头像和状态小圆点保持圆形。
 - 运行会话行的跳转按钮统一使用「话题」「会话」文案：有任务卡片位置时显示「话题」，点击仍打开任务话题卡片，`title` 可保留“打开任务话题”的完整说明；普通会话只显示「会话」。两者统一浅色中性样式与点击热区，彼此不再一蓝一白；保留键盘 `focus-visible`，不残留鼠标点击焦点蓝框。只有强调动作（如“同步此模型”）和状态语义（等待橙/报错红）使用强调色。
 - 标题栏右侧顺序为搜索、指南、「编辑 / 完成编辑」切换、设置齿轮（设置使用传统齿轮 SVG）。设置面板集中放同步设置（仅编辑模式显示）与显示开关，底部显示当前版本与运行方式。
-- 工作台默认非编辑只读（`state.editMode` 每次打开均为 false、不持久化）、默认「相关 BOT」（`assistant-model-batch.bot-scope.v1` 持久化，可选 `all`）。非编辑隐藏模型配置行、批量/底部应用栏、卡片启停开关、模型同步按钮与拖动把手，只保留状态、待办就地处理和「刷新」。
-- 展开区域的运行会话（`running` 置顶、其次 `waiting`/`error`）排在待办列表之前；卡片内 `.run-sessions` 与 `.attention-panel` 全部展开、`max-height: none` 且不设内部纵向滚动条，由外层 `.scroll-area` 滚动（此为用户明确指定的工作台例外，其他长列表仍限制高度可滚动）。
+- 工作台默认非编辑只读（`state.editMode` 每次打开均为 false、不持久化）、默认「相关 BOT」（`assistant-model-batch.bot-scope.v1` 持久化，可选 `all`）。「刷新」在列表工具栏 `.list-toolbar` 内、`#refresh` 始终显示；非编辑隐藏模型配置行、整个底部 `.action-row`、卡片启停开关、模型同步按钮与拖动把手。相关模式有空闲 Bot 被隐藏时显示 `#related-tail-note` 尾部说明。读取失败用 `#status-inline-alert` 单条提示 + 重试，不给每卡挂「状态未知」pill。
+- 展开区域的运行会话（`running` 置顶、其次 `waiting`/`error`）排在待办列表之前，两者用面板外的兄弟节点 `.panel-section-label` 分区（不要放进 `.run-sessions` 内部以免破坏行 `:nth-child` 选择器）；卡片内 `.run-sessions` 与 `.attention-panel` 全部展开、`max-height: none` 且不设内部纵向滚动条，由外层 `.scroll-area` 滚动。面板排序用 `orderPanelGroups` 只在位置不对时 `insertBefore`，禁止每次刷新无条件 `append` 搬动已就位面板（会吞掉 mousedown→mouseup 点击并打断输入）。只读模式 `loadNow` 允许 `patchCardsInPlace` 原位更新以防输入框丢焦点。
+- 桥接轮询原子（`triageView`/`triageAct`/`chatHistory`/`sessions`）在 `createCli.trySocket` 走 WebSocket 直连，不为轮询起 CLI 子进程；`server.mjs` 用 `toolConcurrencyLane` 分流——`model` 写队列、`triage` 写队列各自串行，其余只读工具并发执行不排队。前端 `handledAttentionAt` 15 秒防闪回守卫配合 `attentionPollQueued` 强制补拉。
 - 「待我处理会话自动展开」用独立键 `assistant-model-batch.attention-auto-expand.v1`，默认 true（未设置过的老用户也为 true），与运行自动展开分开；关闭时不强制展开并尊重手动折叠。
 - 图标用 `space.sessions.avatar(uid)`（传 `ai-` 前缀 uid）和桥接 `avatarUrl`（`chat/blobs/sha256/<前2>/<后62>` 读出的 data URL），失败兜底主程序 face 造型，不再自造配色假图标。
 - 每行按该会话实际可用的跳转目标显示入口，不渲染必然失败的入口；入口的可见文案与打开目标保持上节约定。

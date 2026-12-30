@@ -120,6 +120,9 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       releaseReply: null,
       failDismiss: false,
       failReply: false,
+      attentionFail: false,
+      keepLagged: false,
+      laggedItems: [],
     };
     window.space = {
       me: async () => ({ id: "usr_test", role: "owner", canWrite: true }),
@@ -146,9 +149,13 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
           window.testCalls.push({ service, tool, args });
           if (tool === "get_snapshot") return structuredClone(window.testState.snapshot);
           if (tool === "get_attention") {
+            if (window.testState.attentionFail) {
+              return { ok: false, message: "模拟待办读取失败", items: [] };
+            }
+            const extra = window.testState.keepLagged ? window.testState.laggedItems : [];
             return {
               ok: true,
-              items: structuredClone(window.testState.attention),
+              items: structuredClone([...window.testState.attention, ...extra]),
               total: window.testState.attention.length,
               supersededSessionKeys: ["s-replaced"],
             };
@@ -166,6 +173,10 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
           if (tool === "act_attention") {
             if (window.testState.failDismiss) {
               return { ok: false, code: "io", message: "模拟 triage 拒绝原因" };
+            }
+            const found = window.testState.attention.find((item) => item.id === args.id);
+            if (found && window.testState.keepLagged) {
+              window.testState.laggedItems.push(structuredClone(found));
             }
             window.testState.attention = window.testState.attention.filter((item) => item.id !== args.id);
             return { ok: true, message: "已知道了" };
@@ -251,6 +262,41 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       attentionTitles: [...devCard.querySelectorAll(".attention-row .attention-title")].map((n) => n.textContent),
       supersededTextPresent: devCard.textContent.includes("已被接替的旧会话")
         || devCard.textContent.includes("20分钟前的旧报错"),
+      actionRowDisplay: getComputedStyle(document.querySelector(".action-row")).display,
+      refreshInToolbar: Boolean(document.querySelector(".list-toolbar")?.contains(document.querySelector("#refresh"))),
+      refreshBorder: getComputedStyle(document.querySelector("#refresh")).borderTopWidth,
+      sectionLabels: [...devCard.querySelectorAll(".panel-section-label")].map((el) => el.textContent),
+      labelsOrderOk: (() => {
+        const runLabel = devCard.querySelector('.panel-section-label[data-for="run"]');
+        const attLabel = devCard.querySelector('.panel-section-label[data-for="attention"]');
+        return Boolean(
+          runLabel && attLabel
+          && (runLabel.compareDocumentPosition(runPanel) & Node.DOCUMENT_POSITION_FOLLOWING)
+          && (runPanel.compareDocumentPosition(attLabel) & Node.DOCUMENT_POSITION_FOLLOWING)
+          && (attLabel.compareDocumentPosition(attPanel) & Node.DOCUMENT_POSITION_FOLLOWING)
+        );
+      })(),
+      pillsInHeadRight: Boolean(
+        devCard.querySelector(".bot-head-right")?.contains(devCard.querySelector(".attention-pill"))
+        && devCard.querySelector(".bot-head-right")?.contains(devCard.querySelector(".run-pill")),
+      ),
+      runTitleFont: parseFloat(getComputedStyle(devCard.querySelector(".run-sessions-title")).fontSize),
+      attTitleFont: parseFloat(getComputedStyle(devCard.querySelector(".attention-title")).fontSize),
+      replyLineSameRow: (() => {
+        const line = devCard.querySelector(".attention-reply-line");
+        const input = line?.querySelector(".attention-reply-input");
+        const btn = line?.querySelector(".attention-btn.primary");
+        if (!input || !btn) return false;
+        const a = input.getBoundingClientRect();
+        const b = btn.getBoundingClientRect();
+        return Math.abs(a.top - b.top) <= 2 && b.right <= devCard.getBoundingClientRect().right + 1;
+      })(),
+      dismissInExtraLine: Boolean(
+        devCard.querySelector('.attention-row[data-attention-id="tr_reply"] .attention-extra-line .attention-btn:not(.primary)'),
+      ),
+      tailNoteText: document.querySelector("#related-tail-note")?.hidden
+        ? ""
+        : document.querySelector("#related-tail-text")?.textContent || "",
     };
   });
 
@@ -272,6 +318,16 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
     { title: "正在思考的会话", status: "思考中" },
     { title: "等你确认的会话", status: "等待你处理" },
   ], JSON.stringify(initial.runRows));
+  assert.equal(initial.actionRowDisplay, "none");
+  assert.equal(initial.refreshInToolbar, true);
+  assert.notEqual(initial.refreshBorder, "0px");
+  assert.deepEqual(initial.sectionLabels, ["会话状态 · 2", "待办事项 · 2"]);
+  assert.equal(initial.labelsOrderOk, true);
+  assert.equal(initial.pillsInHeadRight, true);
+  assert.ok(initial.runTitleFont >= 11 && initial.attTitleFont >= 11);
+  assert.equal(initial.replyLineSameRow, true);
+  assert.equal(initial.dismissInExtraLine, true);
+  assert.ok(initial.tailNoteText.includes("空闲"), initial.tailNoteText);
   assert.equal(initial.runCss.overflowY, "visible");
   assert.equal(initial.runCss.maxHeight, "none");
   assert.equal(initial.attCss.overflowY, "visible");
@@ -319,7 +375,7 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
   );
   assert.deepEqual(replyCall.args, { id: "tr_reply", text: "同意按方案 B 执行" });
 
-  // 2) 待你看：失败原因展示 + 重试成功 + 本地移除与计数同步
+  // 2) 待你看：失败原因展示 + 重试成功 + 本地移除 + 在途旧响应不闪回
   const fyiRowSel = '.attention-row[data-attention-id="tr_fyi"]';
   await page.evaluate(() => { window.testState.failDismiss = true; });
   await page.click(`${fyiRowSel} .attention-btn.primary`);
@@ -336,13 +392,20 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
     };
   }, fyiRowSel);
   assert.equal(failRowState.disabled, false);
-  await page.evaluate(() => { window.testState.failDismiss = false; });
+  await page.evaluate(() => { window.testState.failDismiss = false; window.testState.keepLagged = true; });
   await page.click(`${fyiRowSel} .attention-btn.primary`);
   await page.waitForFunction(
     (sel) => !document.querySelector(sel),
     fyiRowSel,
     { timeout: 5000 },
   );
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1200)));
+  assert.equal(
+    await page.evaluate((sel) => Boolean(document.querySelector(sel)), fyiRowSel),
+    false,
+    "handled item must not reappear from a lagging triageView response",
+  );
+  await page.evaluate(() => { window.testState.keepLagged = false; window.testState.laggedItems = []; });
   const afterDismiss = await page.evaluate(() => {
     const card = document.querySelector('[data-bot-id="dev"]');
     return {
@@ -459,6 +522,77 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       && getComputedStyle(document.querySelector(".action-pane")).display === "none",
     undefined,
     { timeout: 3000 },
+  );
+
+  // 6) 窄屏 390px 下：无横向溢出、头部不重叠、输入与发送仍同行、分区标签清晰
+  await page.evaluate(() => {
+    window.testState.attention.push({
+      id: "tr_narrow_reply",
+      title: "窄屏回复测试待办标题较长用来检查省略",
+      whoUid: "ai-dev",
+      sessionKey: "s-run",
+      bucket: "must_decide",
+      waitState: "asking",
+      updatedAt: Date.now(),
+      actions: [{ id: "dismiss", label: "知道了", kind: "dismiss", risk: "light" }],
+      suggestedReplies: [{ id: "n1", label: "收到", text: "收到，继续" }],
+    });
+  });
+  await page.waitForSelector('.attention-row[data-attention-id="tr_narrow_reply"] .attention-reply-input', { timeout: 8000 });
+  await page.cdp("Emulation.setDeviceMetricsOverride", {
+    width: 390, height: 900, deviceScaleFactor: 1, mobile: false,
+  });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
+  const narrow = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll(".bot-card[data-bot-id]")];
+    const title = document.querySelector(".pane-title").getBoundingClientRect();
+    const actions = document.querySelector(".pane-actions").getBoundingClientRect();
+    const replyRows = [...document.querySelectorAll(".attention-reply-line")].map((line) => {
+      const input = line.querySelector(".attention-reply-input").getBoundingClientRect();
+      const btn = line.querySelector(".attention-btn.primary").getBoundingClientRect();
+      return {
+        sameLine: Math.abs(input.top - btn.top) <= 2,
+        inputW: Math.round(input.width),
+        btnW: Math.round(btn.width),
+      };
+    });
+    return {
+      docScrollW: document.documentElement.scrollWidth,
+      innerWidth,
+      headOverlap: title.right > actions.left + 1,
+      cardOverflow: cards.some((c) => c.scrollWidth > c.clientWidth + 1),
+      labels: [...document.querySelectorAll(".panel-section-label")].map((n) => n.textContent),
+      replyRows,
+    };
+  });
+  assert.ok(narrow.docScrollW <= narrow.innerWidth, JSON.stringify(narrow));
+  assert.equal(narrow.headOverlap, false, JSON.stringify(narrow));
+  assert.equal(narrow.cardOverflow, false, JSON.stringify(narrow));
+  assert.ok(narrow.replyRows.length > 0, JSON.stringify(narrow));
+  for (const row of narrow.replyRows) {
+    assert.equal(row.sameLine, true, JSON.stringify(row));
+    assert.ok(row.inputW >= 50 && row.btnW >= 40, JSON.stringify(row));
+  }
+
+  // 7) 待办读取失败：顶部轻量提示条出现、已有待办保留、点「重试」恢复后提示消失
+  await page.cdp("Emulation.setDeviceMetricsOverride", {
+    width: 1100, height: 900, deviceScaleFactor: 1, mobile: false,
+  });
+  await page.evaluate(() => { window.testState.attentionFail = true; });
+  await page.waitForSelector("#status-inline-alert:not([hidden])", { timeout: 12000 });
+  const duringFail = await page.evaluate(() => ({
+    text: document.querySelector("#status-inline-alert-text").textContent,
+    unknownPills: [...document.querySelectorAll(".run-pill")].filter((p) => p.textContent.includes("状态未知")).length,
+    itemsStillThere: window.testState.attention.length,
+  }));
+  assert.ok(duringFail.text.includes("模拟待办读取失败"), JSON.stringify(duringFail));
+  assert.equal(duringFail.unknownPills, 0);
+  await page.evaluate(() => { window.testState.attentionFail = false; });
+  await page.click("#status-inline-retry");
+  await page.waitForFunction(
+    () => document.querySelector("#status-inline-alert").hidden,
+    undefined,
+    { timeout: 5000 },
   );
 
   const persistedStorage = await page.evaluate(() => ({

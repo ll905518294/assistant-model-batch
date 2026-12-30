@@ -18,6 +18,7 @@ import {
   replyAttentionItem,
   setAssistantEnabled,
   syncSessionModel,
+  toolConcurrencyLane,
 } from "./bridge-core.mjs";
 
 const cli = createCli();
@@ -29,7 +30,8 @@ const PLUGIN_ROOT = path.resolve(
   "..",
 );
 let clientName = "";
-let queue = Promise.resolve();
+let modelQueue = Promise.resolve();
+let triageQueue = Promise.resolve();
 
 function readPluginVersion() {
   try {
@@ -470,10 +472,19 @@ async function callTool(name, args) {
   return toolFailure("not_found", `未知工具：${name}`);
 }
 
-function enqueue(work) {
+function enqueueOn(kind, work) {
+  const queue = kind === "model" ? modelQueue : triageQueue;
   const next = queue.then(work, work);
-  queue = next.catch(() => {});
+  if (kind === "model") modelQueue = next.catch(() => {});
+  else triageQueue = next.catch(() => {});
   return next;
+}
+
+function runToolWithConcurrencyPolicy(name, args) {
+  const lane = toolConcurrencyLane(name);
+  if (lane === "model") return enqueueOn("model", () => callTool(name, args));
+  if (lane === "triage") return enqueueOn("triage", () => callTool(name, args));
+  return callTool(name, args);
 }
 
 async function handleRequest(message) {
@@ -516,7 +527,7 @@ async function handleRequest(message) {
     const name = typeof message.params?.name === "string" ? message.params.name : "";
     const args = asObject(message.params?.arguments);
     try {
-      const result = await enqueue(() => callTool(name, args));
+      const result = await runToolWithConcurrencyPolicy(name, args);
       return { jsonrpc: "2.0", id: message.id, result };
     } catch (error) {
       return {

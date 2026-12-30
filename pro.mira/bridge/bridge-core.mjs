@@ -121,39 +121,38 @@ export function createCli({ env = process.env, exec = execFileAsync } = {}) {
 
     if (args[2] === "call") {
       const atom = args[3];
+      const replyTypes = {
+        chatAssistants: "chatAssistantList",
+        chatAssistantsSave: "chatAssistantsSaved",
+        setSessionModel: "sessionModelSet",
+        triageView: "triageView",
+        triageAct: "triageActed",
+        chatHistory: "chatPage",
+      };
+      const replyType = replyTypes[atom];
+      if (!replyType) return null;
       const rawArgs = args[args.indexOf("--args") + 1] || "{}";
       const parsed = JSON.parse(rawArgs);
-      if (atom === "chatAssistants") {
-        const reqId = `ws-${crypto.randomUUID()}`;
-        const frame = await socketRoundTrip(
-          port,
-          { type: "chatAssistants", reqId },
-          (message) => message?.type === "chatAssistantList" && message.reqId === reqId,
-          timeoutMs,
-        );
-        return { ok: true, frames: [frame] };
-      }
-      if (atom === "chatAssistantsSave") {
-        const reqId = `ws-${crypto.randomUUID()}`;
-        const frame = await socketRoundTrip(
-          port,
-          { ...parsed, type: "chatAssistantsSave", reqId },
-          (message) => message?.type === "chatAssistantsSaved" && message.reqId === reqId,
-          timeoutMs,
-        );
-        return { ok: true, frames: [frame] };
-      }
-      if (atom === "setSessionModel") {
-        const reqId = `ws-${crypto.randomUUID()}`;
-        const frame = await socketRoundTrip(
-          port,
-          { ...parsed, type: "setSessionModel", reqId },
-          (message) => message?.type === "sessionModelSet" && message.reqId === reqId,
-          timeoutMs,
-        );
-        return { ok: true, frames: [frame] };
-      }
-      return null;
+      const reqId = parsed.reqId || `ws-${crypto.randomUUID()}`;
+      const frame = await socketRoundTrip(
+        port,
+        { ...parsed, type: atom, reqId },
+        (message) => message?.type === replyType && message.reqId === reqId,
+        timeoutMs,
+      );
+      return { ok: true, frames: [frame] };
+    }
+
+    if (args[2] === "sessions") {
+      const limitIndex = args.indexOf("--limit");
+      const limit = limitIndex >= 0 ? Number(args[limitIndex + 1]) || 300 : 300;
+      const frame = await socketRoundTrip(
+        port,
+        { type: "listSessions", scope: "global", limit },
+        (message) => message?.type === "sessions" && !message.reqId,
+        timeoutMs,
+      );
+      return Array.isArray(frame?.sessions) ? frame.sessions : [];
     }
 
     if (
@@ -336,6 +335,14 @@ function taskExecutor(task) {
 
 function positiveNumber(value) {
   return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+export function toolConcurrencyLane(name) {
+  if (name === "apply_batch" || name === "sync_session_model" || name === "set_bot_enabled") {
+    return "model";
+  }
+  if (name === "reply_attention" || name === "act_attention") return "triage";
+  return "parallel";
 }
 
 export function sessionStatusOf(item) {

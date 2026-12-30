@@ -473,7 +473,7 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
       });
       assert.deepEqual(style.labels, ["话题"]);
       assert.ok(style.contrast >= 4.5, `${theme}/${interaction}: invisible text ${JSON.stringify(style)}`);
-      assert.equal(style.padding, "5px");
+      assert.equal(style.padding, "7px");
       results.push({ theme, interaction, ...style });
     }
   }

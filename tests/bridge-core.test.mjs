@@ -12,6 +12,7 @@ import {
   chatTargetsForSessionKeys,
   clientSnapshot,
   computeSupersededSessionKeys,
+  createCli,
   flowOfSession,
   imageMimeFromBytes,
   itemFromChatEvents,
@@ -34,6 +35,7 @@ import {
   sessionRangeMs,
   setAssistantEnabled,
   syncSessionModel,
+  toolConcurrencyLane,
 } from "../pro.mira/bridge/bridge-core.mjs";
 
 function makeAssistant(overrides = {}) {
@@ -2239,11 +2241,11 @@ function testInlineWorkbenchRules() {
   ]);
   assert.deepEqual(sorted.map((s) => s.sessionKey), ["running-new", "running-old", "waiting-1", "error-1"]);
 
-  const bot = { id: "developer-uvjoiv", uid: "ai-developer-uvjoiv" };
-  assert.equal(rules.botHasRelevantActivity(bot, [{ botId: "developer-uvjoiv", sessionKey: "s1", status: "running", updatedAt: now }], []), true);
-  assert.equal(rules.botHasRelevantActivity(bot, [], [{ whoUid: "ai-developer-uvjoiv", id: "tr1" }]), true);
-  assert.equal(rules.botHasRelevantActivity(bot, [], [{ whoUid: "ai-other", id: "tr2" }]), false);
-  assert.equal(rules.botHasRelevantActivity(bot, [{ botId: "developer-uvjoiv", sessionKey: "s2", status: "completed" }], []), false);
+  assert.equal(rules.botHasRelevantActivity([{ botId: "developer-uvjoiv", sessionKey: "s1", status: "running", updatedAt: now }], 0), true);
+  assert.equal(rules.botHasRelevantActivity([], 2), true);
+  assert.equal(rules.botHasRelevantActivity([], 0), false);
+  assert.equal(rules.botHasRelevantActivity([{ botId: "developer-uvjoiv", sessionKey: "s2", status: "completed" }], 0), false);
+
 
   const readonlyVis = rules.workbenchVisibility(false);
   assert.deepEqual(readonlyVis, {
@@ -2274,9 +2276,80 @@ function testInlineWorkbenchRules() {
   assert.ok(/editMode:\s*false/.test(html));
 }
 
+async function testWebSocketDirectTransportAndLanes() {
+  assert.equal(toolConcurrencyLane("apply_batch"), "model");
+  assert.equal(toolConcurrencyLane("sync_session_model"), "model");
+  assert.equal(toolConcurrencyLane("set_bot_enabled"), "model");
+  assert.equal(toolConcurrencyLane("reply_attention"), "triage");
+  assert.equal(toolConcurrencyLane("act_attention"), "triage");
+  for (const name of ["get_snapshot", "get_attention", "get_session_targets", "get_session_items", "open_chat"]) {
+    assert.equal(toolConcurrencyLane(name), "parallel", name);
+  }
+
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "mira-ws-test-"));
+  const origWs = globalThis.WebSocket;
+  try {
+    const home = path.join(tmp, ".mirasim");
+    await fs.mkdir(path.join(home, "run"), { recursive: true });
+    await fs.writeFile(path.join(home, "run", "local-4970.token"), "test-token\n");
+    const sentFrames = [];
+    let execCount = 0;
+    class FakeWebSocket {
+      constructor(url) {
+        this.url = url;
+        this.handlers = {};
+        queueMicrotask(() => this.emit("open", {}));
+      }
+      addEventListener(type, cb) {
+        (this.handlers[type] ||= []).push(cb);
+      }
+      emit(type, payload) {
+        for (const cb of this.handlers[type] || []) cb(payload);
+      }
+      send(raw) {
+        const frame = JSON.parse(raw);
+        sentFrames.push(frame);
+        queueMicrotask(() => {
+          if (frame.type === "triageView") {
+            this.emit("message", { data: JSON.stringify({ type: "triageView", reqId: frame.reqId, view: { pending: [] } }) });
+          } else if (frame.type === "triageAct") {
+            this.emit("message", { data: JSON.stringify({ type: "triageActed", reqId: frame.reqId, ok: true, summary: "ok" }) });
+          } else if (frame.type === "chatHistory") {
+            this.emit("message", { data: JSON.stringify({ type: "chatPage", reqId: frame.reqId, events: [] }) });
+          } else if (frame.type === "listSessions") {
+            this.emit("message", { data: JSON.stringify({ type: "sessions", sessions: [{ sessionKey: "codex:ws-1" }] }) });
+          }
+        });
+      }
+      close() {}
+    }
+    globalThis.WebSocket = FakeWebSocket;
+    const cli = createCli({
+      env: { MIRASIM_HOME: home, MIRASIM_BRIDGE_TRANSPORT: "ws" },
+      exec: async () => { execCount += 1; return { stdout: "[]" }; },
+    });
+    const tv = await cli.runJson(["--port", "4970", "call", "triageView", "--args", JSON.stringify({ reqId: "tv-fixed-1" })]);
+    assert.equal(tv.frames[0].type, "triageView");
+    const ta = await cli.runJson(["--port", "4970", "call", "triageAct", "--args", JSON.stringify({ reqId: "ta-fixed-1", act: { kind: "reply", id: "tr1", text: "好" } })]);
+    assert.equal(ta.frames[0].type, "triageActed");
+    const ch = await cli.runJson(["--port", "4970", "call", "chatHistory", "--args", JSON.stringify({ reqId: "ch-fixed-1", room: "r", limit: 5 })]);
+    assert.equal(ch.frames[0].type, "chatPage");
+    const sessions = await cli.runJson(["--port", "4970", "sessions", "--limit", "300", "--full"]);
+    assert.deepEqual(sessions, [{ sessionKey: "codex:ws-1" }]);
+    assert.equal(execCount, 0, "WebSocket-capable calls must not spawn CLI processes");
+    assert.deepEqual(sentFrames.map((f) => f.type), ["triageView", "triageAct", "chatHistory", "listSessions"]);
+    assert.equal(sentFrames[3].scope, "global");
+    assert.equal(sentFrames[3].limit, 300);
+  } finally {
+    globalThis.WebSocket = origWs;
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+}
+
 await testReplyAttentionItem();
 await testActAttentionItemIsolationAndErrors();
 await testReadAttentionInlineFields();
 await testSupersededSessionsAndAvatar();
 testInlineWorkbenchRules();
+await testWebSocketDirectTransportAndLanes();
 console.log("bridge-core tests passed");
