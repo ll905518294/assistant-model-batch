@@ -349,6 +349,88 @@
       color: var(--bad);
     }
 
+    .attention-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--warn);
+      font-size: 10px;
+      font-weight: 650;
+      line-height: 1.4;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .attention-pill .attention-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .attention-pill.expanded {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .attention-panel {
+      grid-column: 1 / -1;
+      max-height: 128px;
+      overflow-y: auto;
+      padding: 0 0 0 5px;
+      border: 0;
+      border-left: 1px solid color-mix(in srgb, var(--warn) 42%, transparent);
+      background: none;
+      display: grid;
+      gap: 0;
+      cursor: default;
+    }
+
+    .attention-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      min-height: 22px;
+      padding: 1px 0;
+    }
+
+    .attention-row + .attention-row {
+      border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    }
+
+    .attention-info {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .attention-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--foreground);
+      line-height: 1.3;
+      flex: 1;
+    }
+
+    .attention-state {
+      flex: none;
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--warn);
+      white-space: nowrap;
+    }
+
     .run-sessions {
       grid-column: 1 / -1;
       max-height: 104px;
@@ -3970,6 +4052,12 @@
         sessionRange: "30m",
         sessions: [],
         liveSessions: [],
+        attentionItems: [],
+        attentionReady: false,
+        attentionError: "",
+        attentionLoading: false,
+        attentionPollAt: 0,
+        expandedAttentionBotIds: new Set(),
         chatTargets: {},
         sessionItems: {},
         itemLookupDone: new Set(),
@@ -4033,6 +4121,15 @@
       const FLOW_FRESH_MS = 15 * 60 * 1000;
       const RUN_ERROR_FRESH_MS = 24 * 60 * 60 * 1000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.20",
+          summary: "显示等待你处理的事项，补齐 waiting 会话识别",
+          items: [
+            "卡片右上角新增「等你处理」提示：读取 Mira 待处理事项并归到对应 Bot，单击展开事项标题、等你回复/待你看状态，可直接打开对应「话题」或「会话」；顶部摘要同步显示待处理数量；",
+            "修复等待你处理的会话未被识别：Mira 用独立的 awaiting 标记等待用户输入的会话（runState 仍为 running），桥接与页面现在都会将其归为 waiting，按橙色「等待你处理」展示；",
+            "保留 0.9.19 按通道同步模型与 0.9.18 的全部改动。",
+          ],
+        },
         {
           version: "0.9.19",
           summary: "模型同步按本机账号通道匹配",
@@ -4322,7 +4419,7 @@
           const key = typeof raw?.key === "string" ? raw.key.trim() : "";
           if (!key) continue;
           const status = normalizeFlowStatus(
-            raw.status ?? raw.runState ?? (raw.awaiting ? "waiting" : ""),
+            raw?.awaiting === true ? "waiting" : (raw.status ?? raw.runState ?? ""),
           );
           if (
             status !== "running"
@@ -4461,6 +4558,33 @@
           renderLiveState();
         } finally {
           state.livePollInFlight = false;
+        }
+      }
+
+      async function pollAttention() {
+        if (state.attentionLoading) return;
+        if (!window.space?.service?.call) return;
+        const now = Date.now();
+        if (now - state.attentionPollAt < 4000) return;
+        state.attentionPollAt = now;
+        state.attentionLoading = true;
+        try {
+          const got = await space.service.call("mirasim", "get_attention", {});
+          const data = unwrapServiceResult(got);
+          if (got?.isError || data?.ok === false) {
+            state.attentionError = data?.message || "无法读取待处理事项";
+            state.attentionItems = [];
+          } else {
+            state.attentionError = "";
+            state.attentionItems = Array.isArray(data?.items) ? data.items : [];
+          }
+        } catch (error) {
+          state.attentionError = serviceErrorText(error);
+          state.attentionItems = [];
+        } finally {
+          state.attentionLoading = false;
+          state.attentionReady = true;
+          renderLiveState();
         }
       }
 
@@ -6765,6 +6889,149 @@
         return [...byNo.values()];
       }
 
+      function attentionFor(assistant) {
+        const keys = new Set();
+        const id = botMatchKey(assistant?.id);
+        const uid = botMatchKey(assistant?.uid);
+        if (id) keys.add(id);
+        if (uid) keys.add(uid);
+        if (!keys.size) return [];
+        return (state.attentionItems || []).filter((item) => {
+          if (!item) return false;
+          const who = botMatchKey(item.whoUid);
+          return Boolean(who) && keys.has(who);
+        });
+      }
+
+      function attentionNeedsReply(item) {
+        return item?.bucket === "must_decide" || item?.waitState === "asking";
+      }
+
+      function attentionStateLabel(item) {
+        return attentionNeedsReply(item) ? "等你回复" : "待你看";
+      }
+
+      function attentionLabel(items) {
+        const list = Array.isArray(items) ? items : [];
+        const needsReply = list.filter((item) => attentionNeedsReply(item)).length;
+        if (!list.length) return "";
+        return needsReply > 0
+          ? `等你处理 ${list.length}`
+          : `待你看 ${list.length}`;
+      }
+
+      function appendAttentionPill(right, assistant, expanded, items) {
+        let pill = right.querySelector(".attention-pill");
+        if (!items.length) {
+          if (pill) pill.remove();
+          return null;
+        }
+        if (!pill) {
+          pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "attention-pill";
+          pill.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const botId = pill.dataset.attentionBot || "";
+            if (state.expandedAttentionBotIds.has(botId)) {
+              state.expandedAttentionBotIds.delete(botId);
+            } else {
+              state.expandedAttentionBotIds.add(botId);
+            }
+            renderLiveState();
+          });
+          const dot = document.createElement("span");
+          dot.className = "attention-dot";
+          const label = document.createElement("span");
+          label.className = "attention-label";
+          pill.append(dot, label);
+          const runPill = right.querySelector(".run-pill");
+          const switchButton = right.querySelector(".bot-switch");
+          if (runPill) right.insertBefore(pill, runPill);
+          else if (switchButton) right.insertBefore(pill, switchButton);
+          else right.append(pill);
+        }
+        pill.dataset.attentionBot = assistant.id;
+        pill.className = `attention-pill${expanded ? " expanded" : ""}`;
+        const labelText = attentionLabel(items);
+        const needsReply = items.filter((item) => attentionNeedsReply(item)).length;
+        const title = `${items.length} 个需要你处理的事项${needsReply
+          ? `（${needsReply} 个等你回复）`
+          : ""}；点按展开或收起。`;
+        if (pill.title !== title) pill.title = title;
+        pill.setAttribute("aria-expanded", expanded ? "true" : "false");
+        pill.setAttribute("aria-label", `${labelText}。${title}`);
+        const labelNode = pill.querySelector(".attention-label");
+        if (labelNode && labelNode.textContent !== labelText) {
+          labelNode.textContent = labelText;
+        }
+        return pill;
+      }
+
+      function syncAttentionPanel(panel, assistant, items) {
+        const signature = JSON.stringify(items.map((item) => [
+          item.id,
+          item.title || "",
+          item.sessionKey || "",
+          item.room || "",
+          item.seq || 0,
+          item.bucket || "",
+          item.waitState || "",
+        ]));
+        if (panel.dataset.signature === signature) return;
+        panel.dataset.signature = signature;
+        panel.replaceChildren();
+        for (const item of items) {
+          const row = document.createElement("div");
+          row.className = "attention-row";
+          row.dataset.attentionId = item.id;
+          const info = document.createElement("div");
+          info.className = "attention-info";
+          const title = document.createElement("span");
+          title.className = "attention-title";
+          title.textContent = item.title || item.summary || item.id;
+          title.title = item.summary || item.title || "";
+          const stateLabel = document.createElement("span");
+          stateLabel.className = "attention-state";
+          stateLabel.textContent = attentionStateLabel(item);
+          info.append(title, stateLabel);
+          const actions = document.createElement("div");
+          actions.className = "run-actions";
+          if (item.room && item.seq) {
+            const chatButton = document.createElement("button");
+            chatButton.type = "button";
+            chatButton.className = "run-open-btn chat-action";
+            chatButton.textContent = "话题";
+            chatButton.title = "打开任务话题";
+            chatButton.addEventListener("click", () => {
+              void openTaskChat(item.room, item.seq);
+            });
+            actions.append(chatButton);
+          }
+          if (item.sessionKey && typeof space.ui?.openSession === "function") {
+            const openButton = document.createElement("button");
+            openButton.type = "button";
+            openButton.className = "run-open-btn";
+            openButton.textContent = "会话";
+            openButton.title = "打开会话页面";
+            openButton.addEventListener("click", () => {
+              void openSessionByKey(item.sessionKey);
+            });
+            actions.append(openButton);
+          }
+          row.append(info, actions);
+          panel.append(row);
+        }
+      }
+
+      function makeAttentionPanel(assistant, items) {
+        const panel = document.createElement("div");
+        panel.className = "attention-panel";
+        panel.dataset.attentionBot = assistant.id;
+        syncAttentionPanel(panel, assistant, items);
+        return panel;
+      }
+
       function appendRunPill(right, assistant, expanded, runningForBot, existing = null) {
         if (
           !state.liveEnabled
@@ -7200,10 +7467,16 @@
             }
           }
         }
+        if (state.attentionReady && state.attentionItems.length) {
+          const needsReply = state.attentionItems.filter((item) => attentionNeedsReply(item)).length;
+          text += needsReply
+            ? ` · 等你处理 ${state.attentionItems.length}`
+            : ` · 待你看 ${state.attentionItems.length}`;
+        }
         if (state.refreshing) text += " · 更新中…";
         const summary = $("bot-summary");
         if (summary.textContent !== text) summary.textContent = text;
-        summary.title = "运行中会话指正在执行任务的会话；等待和报错来自 Mira 会话状态摘要，不等同于 Bot 数量。";
+        summary.title = "运行中会话指正在执行任务的会话；等待和报错来自 Mira 会话状态摘要。等你处理来自 Mira 的待处理事项（含等你回复的条目），不等同于 Bot 数量。";
       }
 
       function pluginModeText() {
@@ -7432,6 +7705,21 @@
             const oldScrollTop = oldPanel.scrollTop;
             syncRunPanel(oldPanel, assistant, running);
             oldPanel.scrollTop = oldScrollTop;
+          }
+          const attention = attentionFor(assistant);
+          const attentionExpanded = state.expandedAttentionBotIds.has(assistant.id);
+          appendAttentionPill(right, assistant, attentionExpanded, attention);
+          const oldAttentionPanel = content.querySelector(".attention-panel");
+          const showAttentionPanel = attentionExpanded && attention.length > 0;
+          if (!showAttentionPanel) {
+            if (oldAttentionPanel) oldAttentionPanel.remove();
+          } else if (!oldAttentionPanel) {
+            const panel = makeAttentionPanel(assistant, attention);
+            const runPanel = content.querySelector(".run-sessions");
+            if (runPanel) content.insertBefore(panel, runPanel);
+            else content.append(panel);
+          } else {
+            syncAttentionPanel(oldAttentionPanel, assistant, attention);
           }
         }
       }
@@ -7756,11 +8044,18 @@
             "status-error",
             state.liveEnabled && runStatusTone === "error",
           );
+          const attentionForBot = attentionFor(assistant);
+          const attentionExpanded = state.expandedAttentionBotIds.has(assistant.id);
+          appendAttentionPill(right, assistant, attentionExpanded, attentionForBot);
           appendRunPill(right, assistant, expanded, runningForBot);
           right.append(makeBotSwitch(assistant));
           head.append(title, right);
 
           content.append(head, ...makeCardInfoNodes(assistant, target, hasTarget, changed));
+
+          if (attentionExpanded && attentionForBot.length) {
+            content.append(makeAttentionPanel(assistant, attentionForBot));
+          }
 
           if (expanded && state.liveEnabled && runningForBot.length) {
             content.append(makeRunPanel(assistant, runningForBot));
@@ -8990,6 +9285,7 @@
               ...state.liveSessions.map((session) => session?.sessionKey),
             ];
             void ensureSessionItems(activeSessionKeys);
+            void pollAttention();
             void checkVersionUpgrade();
           }
         }
@@ -9373,7 +9669,9 @@
           if (now - lastReturnRefresh < 1500) return;
           lastReturnRefresh = now;
           state.lastLivePoll = 0;
+          state.attentionPollAt = 0;
           pollLiveSessions();
+          void pollAttention();
           void load({ preserveSelection: true });
         };
         document.addEventListener("visibilitychange", () => {
@@ -9388,9 +9686,11 @@
           });
         }
         if (document.visibilityState === "visible") pollLiveSessions();
+        if (document.visibilityState === "visible") void pollAttention();
         setInterval(() => {
           if (document.visibilityState !== "visible") return;
           pollLiveSessions();
+          void pollAttention();
         }, 2500);
       }
 

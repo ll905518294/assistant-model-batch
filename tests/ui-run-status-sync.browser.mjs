@@ -131,6 +131,15 @@ export async function runRunStatusSyncBrowserTest(page) {
           room: "room-test", seq: 12,
         },
       },
+      attention: [
+        {
+          id: "tr_wait_1", title: "等你确认的发布", summary: "确认这次发布要不要带上新封面",
+          whoUid: "ai-developer-uvjoiv", whoName: "产品研发",
+          sessionKey: "codex:wait-1", room: "room-test", seq: 12,
+          bucket: "must_decide", waitState: "asking",
+          waitingSince: 1798600000000, updatedAt: 1798600000000,
+        },
+      ],
       syncCalls: [],
       models: {
         "codex:run-old": { model: "gpt-6.1-sol", effort: "high" },
@@ -183,6 +192,7 @@ export async function runRunStatusSyncBrowserTest(page) {
             }
             return { ok: true, items };
           }
+          if (tool === "get_attention") return { ok: true, items: window.testState.attention || [] };
           if (tool === "sync_session_model") {
             window.testState.syncCalls.push({ service, tool, args });
             if (window.testState.deferSync) {
@@ -245,6 +255,38 @@ export async function runRunStatusSyncBrowserTest(page) {
   assert.ok(cardState.designPill.includes("报错 1"), JSON.stringify(cardState));
   assert.ok(cardState.designTone.includes("error"), JSON.stringify(cardState));
   assert.ok(cardState.designCardTone.includes("status-error"), JSON.stringify(cardState));
+
+  const attentionState = await page.evaluate(() => ({
+    pill: document.querySelector('[data-bot-id="developer-uvjoiv"] .attention-pill')?.textContent || "",
+    summary: document.querySelector("#bot-summary")?.textContent || "",
+    designPill: Boolean(document.querySelector('[data-bot-id="design-sr8rur"] .attention-pill')),
+    rows: document.querySelectorAll(".attention-row").length,
+  }));
+  assert.ok(attentionState.pill.includes("等你处理 1"), JSON.stringify(attentionState));
+  assert.ok(attentionState.summary.includes("等你处理 1"), JSON.stringify(attentionState));
+  assert.equal(attentionState.designPill, false);
+  assert.equal(attentionState.rows, 0);
+  await page.click('[data-bot-id="developer-uvjoiv"] .attention-pill');
+  await page.waitForSelector('[data-bot-id="developer-uvjoiv"] .attention-row', { timeout: 5000 });
+  const attentionRow = await page.evaluate(() => {
+    const row = document.querySelector('[data-bot-id="developer-uvjoiv"] .attention-row');
+    return {
+      text: row?.textContent || "",
+      buttons: [...(row?.querySelectorAll("button") || [])].map((node) => node.textContent),
+    };
+  });
+  assert.ok(attentionRow.text.includes("等你确认的发布"), JSON.stringify(attentionRow));
+  assert.ok(attentionRow.text.includes("等你回复"), JSON.stringify(attentionRow));
+  assert.deepEqual(attentionRow.buttons, ["话题", "会话"]);
+  await page.evaluate(() => {
+    document.querySelector('[data-bot-id="developer-uvjoiv"] .attention-row .chat-action')?.click();
+  });
+  await page.waitForFunction(
+    () => window.testCalls.some((item) => item.tool === "open_chat"
+      && item.args.room === "room-test" && item.args.seq === 12),
+    undefined,
+    { timeout: 5000 },
+  );
 
   await page.waitForSelector('[data-bot-id="developer-uvjoiv"] .run-sessions', { timeout: 5000 });
   const statusRows = await page.evaluate(() => ({
@@ -366,7 +408,8 @@ export async function runRunStatusSyncBrowserTest(page) {
   await holdButtonAcrossLiveRefresh("session", "files");
   await page.waitForFunction(
     () => window.testState.openSessions.length === 3
-      && window.testCalls.filter((item) => item.tool === "open_chat").length === 2,
+      && window.testCalls.some((item) => item.tool === "open_chat"
+        && item.args?.seq === 10),
     undefined,
     { timeout: 5000 },
   );

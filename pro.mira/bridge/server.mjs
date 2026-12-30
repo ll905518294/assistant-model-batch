@@ -9,6 +9,7 @@ import {
   openBotChat,
   openChatCard,
   readChatTargets,
+  readAttention,
   readSessionItems,
   readSessionTargets,
   readSnapshot,
@@ -138,6 +139,16 @@ const TOOLS = [
         },
       },
       required: ["sessionKeys"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_attention",
+    description:
+      "Read the items waiting for the user's reply or decision (Mira triage pending items) with the bot and session they belong to.",
+    inputSchema: {
+      type: "object",
+      properties: {},
       additionalProperties: false,
     },
   },
@@ -325,6 +336,20 @@ async function callTool(name, args) {
     const port = await cli.resolvePort();
     const read = await readSessionItems(cli, port, keys);
     return toolResult({ ok: true, items: read.items });
+  }
+  if (name === "get_attention") {
+    try {
+      const port = await cli.resolvePort();
+      const read = await readAttention(cli, port);
+      return toolResult({ ok: true, items: read.items, total: read.total });
+    } catch (error) {
+      return toolResult({
+        ok: false,
+        items: [],
+        total: 0,
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
   if (name === "sync_session_model") {
     const value = asObject(args);

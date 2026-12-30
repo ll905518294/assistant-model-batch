@@ -6,7 +6,7 @@ function makeSnapshot() {
     ok: true,
     canEdit: true,
     snapshotId: "version-info-test",
-    pluginVersion: "0.9.19",
+    pluginVersion: "0.9.20",
     pluginMode: "local",
     assistants: [
       {
@@ -77,6 +77,7 @@ function makeHtml(baseHtml, snapshot, initialStorage) {
           if (tool === "get_snapshot") return window.testState.snapshot;
           if (tool === "get_session_targets") return { ok: true, targets: {}, flows: {} };
           if (tool === "get_session_items") return { ok: true, items: {} };
+          if (tool === "get_attention") return { ok: true, items: [] };
           if (tool === "open_chat" || tool === "open_bot_chat") return { ok: true };
           throw new Error("Unexpected write: " + tool);
         },
@@ -107,7 +108,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   });
   await page.waitForFunction(
     () => !document.querySelector("#version-notice")?.hidden
-      && document.querySelector("#header-version")?.textContent === "v0.9.19",
+      && document.querySelector("#header-version")?.textContent === "v0.9.20",
     undefined,
     { timeout: 5000 },
   );
@@ -117,11 +118,11 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
     notice: document.querySelector("#version-notice-text")?.textContent,
     title: document.querySelector("#header-version")?.title,
   }));
-  assert.equal(pill.text, "v0.9.19");
+  assert.equal(pill.text, "v0.9.20");
   assert.equal(pill.dotHidden, false);
-  assert.ok(pill.notice.includes("已升级到 v0.9.19"), JSON.stringify(pill));
-  assert.ok(pill.notice.includes("本机账号"), JSON.stringify(pill));
-  assert.ok(pill.title.includes("v0.9.19"));
+  assert.ok(pill.notice.includes("已升级到 v0.9.20"), JSON.stringify(pill));
+  assert.ok(pill.notice.includes("等待你处理"), JSON.stringify(pill));
+  assert.ok(pill.title.includes("v0.9.20"));
   if (screenshotDir) {
     await page.screenshot({ path: `${screenshotDir}/version-notice-1280.png` });
   }
@@ -137,14 +138,14 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
     entries: [...document.querySelectorAll(".version-entry-head strong")]
       .map((node) => node.textContent),
     currentBadge: [...document.querySelectorAll(".version-entry")]
-      .find((node) => node.textContent.includes("v0.9.19"))
+      .find((node) => node.textContent.includes("v0.9.20"))
       ?.querySelector(".version-entry-badge")?.textContent,
     summary: [...document.querySelectorAll(".version-entry-summary")]
       .map((node) => node.textContent),
   }));
-  assert.ok(popover.current.includes("当前版本 v0.9.19"), JSON.stringify(popover));
+  assert.ok(popover.current.includes("当前版本 v0.9.20"), JSON.stringify(popover));
   assert.ok(popover.current.includes("本地安装版"), JSON.stringify(popover));
-  assert.deepEqual(popover.entries.slice(0, 4), ["v0.9.19", "v0.9.18", "v0.9.17", "v0.9.16"]);
+  assert.deepEqual(popover.entries.slice(0, 4), ["v0.9.20", "v0.9.19", "v0.9.18", "v0.9.17"]);
   assert.equal(popover.currentBadge, "当前");
   assert.ok(popover.summary.some((text) => text.includes("运行状态区分")), JSON.stringify(popover));
   if (screenshotDir) {
@@ -185,7 +186,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
     { timeout: 5000 },
   );
   await page.waitForFunction(
-    () => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.19",
+    () => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.20",
     undefined,
     { timeout: 5000 },
   );
@@ -196,7 +197,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   assert.equal(savedAfterDismiss.sectionTitle, "Bot工作台");
   assert.equal(
     savedAfterDismiss.storage["assistant-model-batch.last-seen-version.v1"].version,
-    "0.9.19",
+    "0.9.20",
   );
 
   await mount(page, baseHtml, snapshot, savedAfterDismiss.storage);
@@ -212,11 +213,11 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   }));
   assert.equal(afterReload.noticeHidden, true);
   assert.equal(afterReload.dotHidden, true);
-  assert.equal(afterReload.pill, "v0.9.19");
+  assert.equal(afterReload.pill, "v0.9.20");
 
   await mount(page, baseHtml, snapshot, {});
   await page.waitForFunction(
-    () => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.19",
+    () => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.20",
     undefined,
     { timeout: 5000 },
   );
@@ -227,7 +228,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   }));
   assert.equal(firstInstall.noticeHidden, true);
   assert.equal(firstInstall.dotHidden, true);
-  assert.equal(firstInstall.seen, "0.9.19");
+  assert.equal(firstInstall.seen, "0.9.20");
 
   await mount(page, baseHtml, snapshot, {
     [seenKey]: { version: "0.9.15" },

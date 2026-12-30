@@ -338,6 +338,11 @@ function positiveNumber(value) {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+export function sessionStatusOf(item) {
+  if (item?.awaiting === true) return "waiting";
+  return typeof item?.runState === "string" ? item.runState : "";
+}
+
 export function normalizeModelId(value) {
   let text = String(value ?? "").trim()
     .replace(/[\u200b-\u200d\ufeff]/g, "")
@@ -425,7 +430,7 @@ export function flowOfSession(item) {
     chatSeq: chatTarget?.seq || 0,
     doerRoom,
     doerSeq,
-    status: typeof item?.runState === "string" ? item.runState : "",
+    status: sessionStatusOf(item),
     phase: typeof item?.phase === "string" ? item.phase : "",
     updatedAt: positiveNumber(item?.updatedAt),
     createdAt: positiveNumber(item?.createdAt),
@@ -613,7 +618,7 @@ export function sanitizeSessions(rawSessions, assistants) {
       agent: typeof item?.agent === "string" ? item.agent : "",
       model: typeof item?.model === "string" ? item.model : "",
       effort: typeof item?.effort === "string" ? item.effort : "",
-      status: typeof item?.runState === "string" ? item.runState : "",
+      status: sessionStatusOf(item),
       updatedAt: lastActivityAt,
       lastActivityAt,
       botId: String(bot.id ?? ""),
@@ -829,6 +834,56 @@ export async function readSessions(cli, port, assistants) {
         && (!Number.isFinite(item?.updatedAt) || item.updatedAt <= 0),
     ).length,
   };
+}
+
+const ATTENTION_LIMIT = 50;
+
+function attentionSessionKey(item) {
+  const taskKey = typeof item?.origin?.taskKey === "string"
+    ? item.origin.taskKey.trim()
+    : "";
+  if (taskKey) return taskKey;
+  return typeof item?.namedBy?.session === "string"
+    ? item.namedBy.session.trim()
+    : "";
+}
+
+export async function readAttention(cli, port) {
+  const out = await callAtom(
+    cli,
+    port,
+    "triageView",
+    { reqId: `attention-${crypto.randomUUID()}` },
+    15000,
+  );
+  const frame = frameOf(out, "triageView");
+  const view = frame?.view && typeof frame.view === "object" ? frame.view : {};
+  const rows = Array.isArray(view.pending) ? view.pending : [];
+  const items = [];
+  for (const raw of rows) {
+    if (!raw || typeof raw !== "object") continue;
+    if (typeof raw.disposition === "string" && raw.disposition !== "pending") continue;
+    const id = typeof raw.id === "string" ? raw.id.trim() : "";
+    if (!id) continue;
+    const origin = raw.origin && typeof raw.origin === "object" ? raw.origin : null;
+    items.push({
+      id,
+      title: typeof raw.title === "string" ? raw.title : "",
+      summary: typeof raw.summary === "string" ? raw.summary : "",
+      whoUid: typeof raw.whoUid === "string" ? raw.whoUid.trim() : "",
+      whoName: typeof raw.whoName === "string" ? raw.whoName.trim() : "",
+      sessionKey: attentionSessionKey(raw),
+      room: typeof origin?.room === "string" ? origin.room.trim() : "",
+      seq: Number.isFinite(origin?.seq) && origin.seq > 0 ? origin.seq : 0,
+      bucket: typeof raw.bucket === "string" ? raw.bucket : "",
+      waitState: typeof raw.waitState === "string" ? raw.waitState : "",
+      priority: Number.isFinite(raw.priority) ? raw.priority : 0,
+      waitingSince: positiveNumber(raw.waitingSince),
+      updatedAt: positiveNumber(raw.updatedAt),
+    });
+    if (items.length >= ATTENTION_LIMIT) break;
+  }
+  return { items, total: rows.length };
 }
 
 function sanitizeRungs(list) {
@@ -1728,7 +1783,7 @@ export async function syncSessionModel(
         title: typeof raw.title === "string" ? raw.title : "",
         model: typeof raw.model === "string" ? raw.model : "",
         effort: typeof raw.effort === "string" ? raw.effort : "",
-        status: typeof raw.runState === "string" ? raw.runState : "",
+        status: sessionStatusOf(raw),
         updatedAt: positiveNumber(raw.updatedAt),
         lastActivityAt: positiveNumber(raw.updatedAt),
         botId: String(bot.id ?? ""),

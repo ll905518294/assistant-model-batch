@@ -13,9 +13,11 @@ import {
   preflightUpdates,
   preflightSessionUpdates,
   readChatTargets,
+  readAttention,
   readSessionTargets,
   readSnapshot,
   sanitizeAssistant,
+  sessionStatusOf,
   sessionFlowsForSessionKeys,
   sessionRangeMs,
   setAssistantEnabled,
@@ -62,12 +64,13 @@ function makeSession(overrides = {}) {
   };
 }
 
-function makeFakeCli(initialAssistants, initialSessions = [], agentDirectory = []) {
+function makeFakeCli(initialAssistants, initialSessions = [], agentDirectory = [], initialTriages = []) {
   let assistants = initialAssistants.map((item) => ({ ...item }));
   let sessions = initialSessions.map((item) => ({
     ...item,
     task: item.task ? { ...item.task } : item.task,
   }));
+  let triages = initialTriages.map((item) => ({ ...item }));
   const calls = [];
   const catalogs = {
     codex: {
@@ -240,6 +243,15 @@ function makeFakeCli(initialAssistants, initialSessions = [], agentDirectory = [
           }],
         };
       }
+      if (atom === "triageView") {
+        return {
+          ok: true,
+          frames: [{
+            type: "triageView",
+            view: { pending: triages.map((item) => ({ ...item })) },
+          }],
+        };
+      }
     }
 
     if (args.includes("sessions")) {
@@ -288,6 +300,9 @@ function makeFakeCli(initialAssistants, initialSessions = [], agentDirectory = [
     },
     get sessions() {
       return sessions;
+    },
+    get triages() {
+      return triages;
     },
   };
 }
@@ -885,6 +900,21 @@ async function testFlowMappingForSessions() {
   assert.equal(returned.returned, true);
   assert.equal(returned.returnedAt, 1798591800000);
   assert.equal(returned.completedAt, 1798591799000);
+  const awaitingFlow = flowOfSession({
+    sessionKey: "codex:awaiting-task",
+    runState: "running",
+    awaiting: true,
+    phase: "streaming",
+    updatedAt: 1798591717432,
+    task: {
+      dispatcher: "ai-matrix",
+      assistant: "ai-developer",
+      origin: { room: "dm-ai-matrix+usr_test", seq: 3 },
+    },
+  });
+  assert.equal(awaitingFlow.status, "waiting");
+  assert.equal(sessionStatusOf({ awaiting: true, runState: "completed" }), "waiting");
+  assert.equal(sessionStatusOf({ runState: "completed" }), "completed");
 
   const rawSessions = [
     rawTask,
@@ -949,6 +979,11 @@ async function testFlowMappingForSessions() {
   assert.equal(session.phase, "streaming");
   assert.equal(session.taskAt, 1798591715577);
   assert.equal(session.returned, false);
+  const awaitingSnapshot = await readSnapshot(
+    makeFakeCli(assistants, [{ ...rawTask, awaiting: true }]),
+    4970,
+  );
+  assert.equal(awaitingSnapshot.sessions[0].status, "waiting");
 }
 
 async function testSyncSessionModel() {
@@ -1076,6 +1111,73 @@ async function testSyncSessionModel() {
     dmCli.sessions.find((item) => item.sessionKey === "codex:profile-chat").model,
     "group/mg-dgz",
   );
+}
+
+async function testAttentionItems() {
+  const cli = makeFakeCli(
+    [
+      makeAssistant(),
+      makeAssistant({ id: "developer", name: "Developer", uid: "ai-developer" }),
+    ],
+    [],
+    [],
+    [
+      {
+        id: "tr_wait_1",
+        disposition: "pending",
+        title: "等你确认的发布",
+        summary: "确认是否一起发布",
+        whoUid: "ai-developer",
+        whoName: "Developer",
+        bucket: "must_decide",
+        waitState: "asking",
+        priority: 2,
+        waitingSince: 1798600000000,
+        updatedAt: 1798600000001,
+        origin: {
+          room: "dm-ai-matrix+usr_test",
+          seq: 1645,
+          taskKey: "codex:await-task",
+        },
+      },
+      {
+        id: "tr_done_1",
+        disposition: "auto_cleared",
+        title: "已经收掉的事",
+        whoUid: "ai-developer",
+      },
+      {
+        id: "tr_named_1",
+        disposition: "pending",
+        title: "按 namedBy 关联",
+        whoUid: "ai-matrix",
+        waitState: "done",
+        namedBy: { session: "codex:named" },
+      },
+    ],
+  );
+  const read = await readAttention(cli, 4970);
+  assert.equal(read.total, 3);
+  assert.equal(read.items.length, 2);
+  assert.deepEqual(read.items[0], {
+    id: "tr_wait_1",
+    title: "等你确认的发布",
+    summary: "确认是否一起发布",
+    whoUid: "ai-developer",
+    whoName: "Developer",
+    sessionKey: "codex:await-task",
+    room: "dm-ai-matrix+usr_test",
+    seq: 1645,
+    bucket: "must_decide",
+    waitState: "asking",
+    priority: 2,
+    waitingSince: 1798600000000,
+    updatedAt: 1798600000001,
+  });
+  assert.equal(read.items[1].sessionKey, "codex:named");
+  assert.equal(read.items[1].room, "");
+  assert.equal(read.items[1].seq, 0);
+  assert.equal(cli.calls.some((args) => args.includes("triageView")), true);
 }
 
 async function testOpenChatCard() {
@@ -1790,6 +1892,7 @@ await testOpenBotChat();
 await testChatTargetsForRunningSessions();
 await testFlowMappingForSessions();
 await testSyncSessionModel();
+await testAttentionItems();
 {
   const item = itemFromChatEvents([
     { seq: 1346, card: { type: "dispatch", session: "codex:abc" }, cid: "dispatch:codex:abc" },

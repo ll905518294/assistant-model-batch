@@ -62,6 +62,7 @@ export async function runFlowViewBrowserTest(page) {
           return { ok: true, targets, flows };
         }
         if (tool === "get_session_items") return { ok: true, items: {} };
+        if (tool === "get_attention") return { ok: true, items: [] };
         if (tool !== "get_snapshot") throw new Error("Unexpected write: " + tool);
         return {
           ok: true, canEdit: true, snapshotId: "test-flow-only",

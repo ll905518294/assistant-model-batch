@@ -110,6 +110,7 @@ export async function runLayoutLookBrowserTest(page, { screenshotDir = "" } = {}
             return { ok: true, targets, flows, models };
           }
           if (tool === "get_session_items") return { ok: true, items: {} };
+          if (tool === "get_attention") return { ok: true, items: [] };
           if (tool === "open_chat" || tool === "open_bot_chat") return { ok: true };
           throw new Error("Unexpected write: " + tool);
         },
