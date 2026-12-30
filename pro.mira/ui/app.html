@@ -5710,6 +5710,36 @@
       min-width: 120px;
     }
 
+    /* 0.9.38：拆开行内 info 网格子项，第二行 meta 跨满整行宽度（话题/会话按钮只占第一行右列，下方空间全部利用） */
+    .run-sessions-row > .run-sessions-info {
+      display: contents;
+    }
+
+    .run-sessions-row > .run-sessions-info > .run-sessions-title {
+      grid-column: 1;
+      grid-row: 1;
+      min-width: 0;
+      max-width: none;
+      justify-self: stretch;
+    }
+
+    .run-sessions-row > .run-actions {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: center;
+      justify-self: end;
+    }
+
+    .run-sessions-row > .run-sessions-info > .run-sessions-meta {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      justify-self: stretch;
+      flex: none;
+    }
+
     .row-turns-chip {
       flex: none;
       display: inline-flex;
@@ -6498,6 +6528,15 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.38",
+          summary: "运行行第二行进展文字铺满整行宽度，不再右侧留白截断",
+          items: [
+            "修复运行事项第二行「状态标签 / 进展文字 / 展开箭头」右侧空一大块的问题：原来标题和进展被包在同一个左列容器里，话题/会话按钮所在的右列只给第一行用，第二行右半边被白白空着，文字在半路就被省略号截断；",
+            "现在把第二行内容区跨满整行两列：第一行仍是「编号标题/进度 + 话题/会话」各在左右两侧互不挤压，第二行进展文字直接延伸到话题/会话按钮下方、一直铺到详情小箭头前，箭头贴齐卡片右内沿；",
+            "轮次小标签、双状态软标签与行尾图标保持固定宽度（flex: none），只有进展文字区域弹性吃满剩余空间、不够长才省略；360px 触屏/非触屏与 320px 超窄屏实测均无横向溢出、上下两行互不重叠。",
+          ],
+        },
         {
           version: "0.9.37",
           summary: "卡片直接常驻显示会话轮次，随轮询自动更新",

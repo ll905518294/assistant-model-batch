@@ -184,6 +184,46 @@ export async function runPollResilienceBrowserTest(page) {
     { timeout: 15000 },
   );
 
+  // 4b) 第二行 meta 跨满整行宽度（长文本延伸到话题按钮下方），320/360 多种宽度不溢出
+  await page.evaluate(() => {
+    window.testState.board.progressBySession["s-run"].doing = "写 0.9.38 实现与测试，运行官方回归并安装到本机";
+  });
+  await page.click('[data-inbox-view="action"]');
+  await page.click('[data-inbox-view="all"]');
+  await page.waitForFunction(() => document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-doing-text')?.textContent.includes("0.9.38"), undefined, { timeout: 6000 });
+
+  for (const width of [360, 320]) {
+    await page.cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    await new Promise((r) => setTimeout(r, 150));
+    const layout = await page.evaluate(() => {
+      const row = document.querySelector('.run-sessions-row[data-session-key="s-run"]');
+      const meta = row.querySelector(".run-sessions-meta");
+      const extra = row.querySelector(".run-extra-actions");
+      const doing = row.querySelector(".run-doing-text");
+      const chatBtn = row.querySelector(".chat-action");
+      const rr = row.getBoundingClientRect();
+      const mr = meta.getBoundingClientRect();
+      const er = extra.getBoundingClientRect();
+      const dr = doing.getBoundingClientRect();
+      const cr = chatBtn?.getBoundingClientRect();
+      return {
+        metaRightGapToRow: rr.right - mr.right,
+        extraRightGapToRow: rr.right - er.right,
+        doingExtendsPastChatLeft: cr ? dr.right > cr.left + 10 : true,
+        verticalOverlapWithChat: cr ? dr.bottom > cr.bottom && dr.top < cr.bottom && mr.top < cr.bottom - 1 : false,
+        metaBottomAfterChat: cr ? mr.top >= cr.bottom - 2 : true,
+        docSW: document.documentElement.scrollWidth,
+      };
+    });
+    assert.ok(Math.abs(layout.metaRightGapToRow) <= 2, `meta spans full row width at ${width}: ${JSON.stringify(layout)}`);
+    assert.ok(Math.abs(layout.extraRightGapToRow) <= 2, `detail icons flush to row right at ${width}: ${JSON.stringify(layout)}`);
+    assert.ok(layout.doingExtendsPastChatLeft, `doing text uses space under topic buttons at ${width}: ${JSON.stringify(layout)}`);
+    assert.equal(layout.metaBottomAfterChat, true, `line2 meta sits below line1 buttons without overlap: ${JSON.stringify(layout)}`);
+    assert.ok(layout.docSW <= width + 1, `no horizontal overflow at ${width}: ${layout.docSW}`);
+  }
+  await page.cdp("Emulation.setDeviceMetricsOverride", { width: 360, height: 900, deviceScaleFactor: 1, mobile: false });
+  await new Promise((r) => setTimeout(r, 120));
+
   // 5) 编辑模式 360px：隐藏冗余 run-pill，长 Bot 名称完整不省略，顶栏 4 图标不压标题
   await page.click("#edit-mode-toggle");
   await new Promise((r) => setTimeout(r, 300));

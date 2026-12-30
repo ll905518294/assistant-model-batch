@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.37</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.38</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「查看模式」只读工作台，显示「相关 BOT」（主 Bot 固定显示）与待办处理；在列表上方切到「编辑模式」可批量或单独改模型，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,11 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.38 更新
+
+- **运行行第二行铺满整行宽度（用户 #2109）**：根因是 `.run-sessions-info` 把标题行和进展行一起包在左列（`.run-sessions-row` 两列 grid 的第一轨），`.run-actions`（话题/会话）占右列仅第一行用，第二行右列形成死空白。现在对 `.run-sessions-row > .run-sessions-info` 设 `display: contents`：标题放 `grid-column: 1; grid-row: 1`，`.run-actions` 放 `grid-column: 2; grid-row: 1`，`.run-sessions-meta` 放 `grid-column: 1 / -1; grid-row: 2` 横跨整行。
+- 进展文字（`flex: 1` 弹性）一直延伸到话题/会话按钮下方，直到轮次标签/详情图标前才省略；回复框与详情卡保持 `grid-column: 1 / -1` 且自动行号紧跟第二行，不留空网格轨。360px / 320px 实测无横向溢出、上下行不重叠。
 
 ## 0.9.37 更新
 

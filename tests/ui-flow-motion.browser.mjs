@@ -36,7 +36,8 @@ function analyzeTrace(trace) {
   const medianHeadingErr = headingErrors.length ? headingErrors[Math.floor(headingErrors.length / 2)] : 999;
   const p90HeadingErr = headingErrors.length ? headingErrors[Math.min(headingErrors.length - 1, Math.floor(headingErrors.length * 0.9))] : 999;
   const horizontalAngles = [];
-  for (let i = 3; i < trace.length - 3; i++) {
+  const chordHorizontal = Math.abs((trace[trace.length - 1]?.x || 0) - (trace[0]?.x || 0)) >= 24;
+  for (let i = 0; chordHorizontal && i < trace.length - 3 && i >= 3; i++) {
     const mx = trace[i + 3].x - trace[i - 3].x;
     const my = trace[i + 3].y - trace[i - 3].y;
     if (Math.abs(mx) > 2 * Math.abs(my) && Math.hypot(mx, my) > 3) horizontalAngles.push(Math.abs(trace[i].angle));
