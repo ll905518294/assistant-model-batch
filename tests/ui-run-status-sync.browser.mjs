@@ -585,5 +585,83 @@ export async function runRunStatusSyncBrowserTest(page) {
   assert.ok(mobile.rows.every((row) => row.scrollWidth <= row.clientWidth + 1), JSON.stringify(mobile));
   assert.ok(mobile.rows.every((row) => row.height <= 36), JSON.stringify(mobile));
   assert.ok(mobile.rows.every((row) => row.buttonsVisible), JSON.stringify(mobile));
+
+  // 同款模型走 profile（个人/Magpie 通道）时，不能把它当成已与本机账号一致；
+  // 应显示“当前 …”和“同步此模型”，单击后写回 Bot 的本机账号模型。
+  await page.cdp("Emulation.setDeviceMetricsOverride", {
+    width: 1280, height: 900, deviceScaleFactor: 1, mobile: false,
+  });
+  await pickCardModel("group/mg-dgz");
+  await page.waitForFunction(
+    () => {
+      const card = document.querySelector('[data-bot-id="developer-uvjoiv"]');
+      return card?.querySelectorAll(".quick-trigger")[1]?.textContent.includes("group/mg-dgz");
+    },
+    undefined,
+    { timeout: 5000 },
+  );
+  await page.evaluate(() => {
+    window.testState.live.push({
+      key: "codex:profile-chat",
+      title: "走 profile 的同款模型",
+      status: "running",
+      activity: "thinking",
+      updatedAt: Date.now(),
+      model: "profile:magpie~group/mg-dgz",
+      assistant: { id: "ai-developer-uvjoiv", name: "产品研发" },
+    });
+    window.testState.watchSessions?.();
+  });
+  await page.waitForFunction(
+    () => [...document.querySelectorAll(
+      '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
+    )].some((row) => row.textContent.includes("走 profile 的同款模型")
+      && row.querySelector(".run-sync-btn")),
+    undefined,
+    { timeout: 5000 },
+  );
+  const profileRow = await page.evaluate(() => {
+    const row = [...document.querySelectorAll(
+      '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
+    )].find((item) => item.textContent.includes("走 profile 的同款模型"));
+    return {
+      model: row?.querySelector(".run-model")?.textContent || "",
+      sync: row?.querySelector(".run-sync-btn")?.textContent || "",
+    };
+  });
+  assert.equal(profileRow.model, "当前 profile:magpie~group/mg-dgz");
+  assert.equal(profileRow.sync, "同步此模型");
+  const syncCallsBeforeProfile = await page.evaluate(() =>
+    window.testState.syncCalls.filter((item) => item.tool === "sync_session_model").length);
+  await page.click('[data-bot-id="developer-uvjoiv"] .run-sessions-row:has-text("走 profile 的同款模型") .run-sync-btn');
+  await page.waitForFunction(
+    (before) => window.testState.syncCalls
+      .filter((item) => item.tool === "sync_session_model").length === before + 1,
+    syncCallsBeforeProfile,
+    { timeout: 5000 },
+  );
+  const profileSync = await page.evaluate(() => window.testState.syncCalls
+    .filter((item) => item.tool === "sync_session_model").at(-1));
+  assert.deepEqual(profileSync.args, {
+    sessionKey: "codex:profile-chat",
+    model: "group/mg-dgz",
+    agent: "codex",
+    snapshotId: "status-sync-test",
+  });
+
+  // 本机账号 Bot 的模型列表不再同时列出 profile 通道的同名模型。
+  const modelOptions = await page.evaluate(() => {
+    const before = document.querySelector('[data-bot-id="developer-uvjoiv"]');
+    const trigger = before?.querySelectorAll(".quick-trigger")[1];
+    trigger?.click();
+    const after = document.querySelector('[data-bot-id="developer-uvjoiv"]');
+    return [...(after?.querySelectorAll(".card-options .model-option") || [])]
+      .map((item) => item.textContent.replace("✓", "").trim());
+  });
+  assert.ok(modelOptions.includes("group/mg-dgz"), JSON.stringify(modelOptions));
+  assert.ok(
+    !modelOptions.some((id) => id.startsWith("profile:")),
+    JSON.stringify(modelOptions),
+  );
   console.log("run status sync browser test passed");
 }

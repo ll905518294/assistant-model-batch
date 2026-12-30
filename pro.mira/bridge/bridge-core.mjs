@@ -343,7 +343,7 @@ export function normalizeModelId(value) {
     .replace(/[\u200b-\u200d\ufeff]/g, "")
     .replace(/\s+/g, "")
     .toLowerCase();
-  const unwrapped = /^(?:profile|account):[^~]+~(.+)$/.exec(text);
+  const unwrapped = /^account:[^~]+~(.+)$/.exec(text);
   if (unwrapped) text = unwrapped[1];
   return text;
 }

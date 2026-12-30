@@ -4034,6 +4034,15 @@
       const RUN_ERROR_FRESH_MS = 24 * 60 * 60 * 1000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.19",
+          summary: "模型同步按本机账号通道匹配",
+          items: [
+            "本机账号 Bot 的模型列表只保留本机账号通道的模型，不再混入 profile/Magpie（个人通道）的同名模型；Bot 本来就用 profile 通道时仍保留该通道选项；",
+            "同步会话模型按通道判断是否一致：会话在 profile/Magpie 通道时不再被误判为与 Bot 的本机账号模型一致，可一键同步回本机账号模型；",
+            "保留 0.9.18 的 Bot工作台新名称、新封面与能力页、运行状态、默认单列、小圆角、纸飞机动画和运行会话单击跳转修复。",
+          ],
+        },
+        {
           version: "0.9.18",
           summary: "Bot工作台正式上线：新封面与能力页、运行状态与流转体验升级",
           items: [
@@ -4213,9 +4222,16 @@
       function modelsForAssistant(assistant, agent = assistant?.agent) {
         const options = optionsFor(agent);
         const credit = creditOf(assistant);
-        return (Array.isArray(options.models) ? options.models : []).filter(
-          (item) => modelAllowedForCredit(options, item, credit),
-        );
+        const currentModel = String(assistant?.model || "").trim();
+        const keepProfiles = currentModel.startsWith("profile:");
+        const allowed = (Array.isArray(options.models) ? options.models : []).filter((item) => {
+          if (!modelAllowedForCredit(options, item, credit)) return false;
+          if (credit === "account" && !keepProfiles && String(item?.id || "").startsWith("profile:")) {
+            return false;
+          }
+          return true;
+        });
+        return collapseModelVariants(allowed, currentModel);
       }
 
       function selectedAssistants() {
@@ -5772,15 +5788,31 @@
             if (model) model.count += 1;
           }
         }
-        return order
+        const allowed = order
           .map((id) => models.get(id))
           .filter((model) => selected.every((assistant) => {
             const options = optionsFor(effectiveAgentFor(assistant));
             const item = (options.models || []).find(
               (candidate) => candidate?.id === model.id,
             );
-            return item && modelAllowedForCredit(options, item, creditOf(assistant));
+            if (!item || !modelAllowedForCredit(options, item, creditOf(assistant))) {
+              return false;
+            }
+            const keepProfiles = String(assistant?.model || "").trim().startsWith("profile:");
+            if (
+              creditOf(assistant) === "account"
+              && !keepProfiles
+              && String(model.id || "").startsWith("profile:")
+            ) {
+              return false;
+            }
+            return true;
           }));
+        const currentModels = [...new Set(selected.map((assistant) => assistant.model).filter(Boolean))];
+        return collapseModelVariants(
+          allowed,
+          currentModels.length === 1 ? currentModels[0] : "",
+        );
       }
 
       function effortChoices() {
@@ -6574,9 +6606,36 @@
           .replace(/[\u200b-\u200d\ufeff]/g, "")
           .replace(/\s+/g, "")
           .toLowerCase();
-        const unwrapped = /^(?:profile|account):[^~]+~(.+)$/.exec(text);
+        const unwrapped = /^account:[^~]+~(.+)$/.exec(text);
         if (unwrapped) text = unwrapped[1];
         return text;
+      }
+
+      function modelFamilyId(value) {
+        const text = String(value ?? "").trim().toLowerCase();
+        const matched = /^(?:profile|account):[^~]+~(.+)$/.exec(text);
+        return matched ? matched[1] : text;
+      }
+
+      function collapseModelVariants(items, currentModel = "") {
+        const chosen = new Map();
+        for (const item of items) {
+          if (!item?.id) continue;
+          const family = modelFamilyId(item.id);
+          const existing = chosen.get(family);
+          let next = existing;
+          if (!existing) {
+            next = item;
+          } else if (item.id === currentModel && existing.id !== currentModel) {
+            next = item;
+          } else if (existing.id !== currentModel) {
+            const existingProfile = existing.id.startsWith("profile:");
+            const candidateProfile = item.id.startsWith("profile:");
+            if (existingProfile && !candidateProfile) next = item;
+          }
+          chosen.set(family, next);
+        }
+        return [...chosen.values()];
       }
 
       function modelsSame(left, right) {

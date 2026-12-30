@@ -1058,18 +1058,23 @@ async function testSyncSessionModel() {
     dmCli.calls.filter((args) => args.includes("setSessionModel")).length,
     1,
   );
-  const profileUnchanged = await syncSessionModel(dmCli, {
+  const profileSynced = await syncSessionModel(dmCli, {
     port: 4970,
     snapshot: dmSnapshot,
     sessionKey: "codex:profile-chat",
     model: "group/mg-dgz",
     agent: "codex",
   });
-  assert.equal(profileUnchanged.ok, true);
-  assert.equal(profileUnchanged.unchanged, true);
+  assert.equal(profileSynced.ok, true);
+  assert.equal(profileSynced.model, "group/mg-dgz");
+  assert.equal(profileSynced.effortCleared, true);
   assert.equal(
     dmCli.calls.filter((args) => args.includes("setSessionModel")).length,
-    1,
+    2,
+  );
+  assert.equal(
+    dmCli.sessions.find((item) => item.sessionKey === "codex:profile-chat").model,
+    "group/mg-dgz",
   );
 }
 
