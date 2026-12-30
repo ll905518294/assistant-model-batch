@@ -5413,9 +5413,15 @@
       margin-left: 0;
     }
 
-    .panel-section-label {
-      margin-left: 0;
-      padding-left: 0;
+    .bot-content > .run-sessions,
+    .bot-content > .attention-panel {
+      margin-top: 2px;
+    }
+
+    .bot-content > .run-sessions + .attention-panel {
+      border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+      padding-top: 5px;
+      margin-top: 3px;
     }
 
     .run-id-slot {
@@ -6146,7 +6152,7 @@
 
               <section class="concept-card" style="margin-top:8px">
                 <h3>同一事项只显示一行，并排两种状态（0.9.31）</h3>
-                <p>同一件事（同一 <strong>T-xx 事项号</strong>或同一任务话题号）同时有「会话正在跑」和「待你看 / 等你回复」时，只合并显示成一行，不再上下重复列两次。分区标题相应变为「事项与状态 · N」。</p>
+                <p>同一件事（同一 <strong>T-xx 事项号</strong>或同一任务话题号）同时有「会话正在跑」和「待你看 / 等你回复」时，只合并显示成一行，不再上下重复列两次；卡片内容直接跟在 Bot 名称下，不再单放分区小标题行。</p>
                 <p class="concept-muted">第一行照常是编号、标题与「话题 / 会话」；第二行并排两个软标签——左边是 Bot 正在做什么（思考中 / 执行命令等），右边是事项状态（待你看 / 等你回复），后面紧跟正在做的内容。点行尾对勾可「知道了」（8 秒可撤销）；需要回复的事项默认带回复框，或点详情卡底部「就地回复这条事项」展开。</p>
               </section>
 
@@ -6475,6 +6481,15 @@
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.36",
+          summary: "去掉卡片分组标题行，事项直接跟在 Bot 名称后",
+          items: [
+            "删掉 Bot 卡片里的「会话状态 · N」分组标题和数量行，下面的会话/事项行直接跟在 Bot 名称下方，省去一整行重复小标题的纵向占位，间距自然紧凑；",
+            "同步检查并去掉同样重复的「待办事项 · N」与合并时的「事项与状态 · N」小标题：右上角已有运行/待办小标签，每行也有「思考中 / 等你回复 / 待你看」彩色状态标签，分区文字标题只是重复信息；",
+            "同一张卡片同时显示会话行和未合并待办行时，中间只留一条 1px 极细浅色分隔线区分两组，不再用标题文字占一行；行内编号、双状态软标签、回复框、话题/会话入口和行尾图标均保持不变。",
+          ],
+        },
+        {
           version: "0.9.35",
           summary: "纸飞机机头对准实时航向、近大远小起止缩放与随机弧线",
           items: [
@@ -6611,7 +6626,7 @@
           version: "0.9.22",
           summary: "界面显示与工作台交互全面优化、桥接提速",
           items: [
-            "卡片内分成「会话状态」与「待办事项」两个清晰分区并带小标题，一眼分清运行状态和要处理的事项；运行会话置顶保留；",
+            "卡片内容直接跟在 Bot 名称下方（不再单放分区小标题，两组并存时以细浅线分隔），行内用彩色状态标签一眼分清运行状态和要处理的事项；运行会话置顶保留；",
             "待办行重排为「标题与话题/会话」+「输入框与发送同行」+「快捷短语与知道了整组按钮」的紧凑结构，不再出现孤零零掉行的裸文字按钮；",
             "整体字号与状态对比度提升：卡片图标与标题放大对齐，状态提示改成紧凑软底色小标签且不再用下划线挤占空间，卡片等高不撑高，小圆角轻边框；",
             "「相关 BOT / 全部 BOT」改成清晰的实体分段控件，「刷新」移到其右侧工具栏并始终带按钮样式；非编辑模式不再留空荡底部横条；相关模式下隐藏空闲 Bot 时底部给出「其余 N 个 Bot 空闲 · 查看全部 BOT」说明，不再像页面坏了；",
@@ -11316,7 +11331,6 @@
         });
         for (const row of existing.values()) row.remove();
         panel.dataset.runBot = assistant.id;
-        panel.dataset.labelText = mergedMap && mergedMap.size > 0 ? `事项与状态 · ${runningForBot.length}` : "";
         panel.dataset.signature = runPanelSignature(assistant, runningForBot, mergedMap);
       }
 
@@ -12024,39 +12038,13 @@
         updateVersionNoticeUi();
       }
 
-      function ensurePanelLabel(content, kind, text) {
-        let label = content.querySelector(`.panel-section-label[data-for="${kind}"]`);
-        if (!label) {
-          label = document.createElement("div");
-          label.className = "panel-section-label";
-          label.dataset.for = kind;
-        }
-        if (label.textContent !== text) label.textContent = text;
-        return label;
-      }
-
-      function orderPanelGroups(content, runPanelEl, attentionPanelEl, runCount, attentionCount) {
-        const desired = [];
-        if (runPanelEl) {
-          desired.push(
-            ensurePanelLabel(content, "run", runPanelEl.dataset.labelText || `会话状态 · ${runCount}`),
-            runPanelEl,
-          );
-        }
-        if (attentionPanelEl) {
-          desired.push(
-            ensurePanelLabel(content, "attention", `待办事项 · ${attentionCount}`),
-            attentionPanelEl,
-          );
-        }
-        for (const label of [...content.querySelectorAll(".panel-section-label")]) {
-          if (!desired.includes(label)) label.remove();
-        }
+      function orderPanelGroups(content, runPanelEl, attentionPanelEl) {
+        const desired = [runPanelEl, attentionPanelEl].filter(Boolean);
+        for (const label of [...content.querySelectorAll(".panel-section-label")]) label.remove();
         let anchor = null;
         for (const child of [...content.children]) {
           if (
-            !child.classList.contains("panel-section-label")
-            && !child.classList.contains("run-sessions")
+            !child.classList.contains("run-sessions")
             && !child.classList.contains("attention-panel")
           ) {
             anchor = child;
@@ -12200,14 +12188,7 @@
               content,
               runPanelEl,
               content.querySelector(".attention-panel"),
-              running.length,
-              attention.length,
             );
-            const runLabelEl = content.querySelector('.panel-section-label[data-for="run"]');
-            if (runLabelEl) {
-              const nextLabel = mergedMap.size > 0 ? `事项与状态 · ${running.length}` : `会话状态 · ${running.length}`;
-              if (runLabelEl.textContent !== nextLabel) runLabelEl.textContent = nextLabel;
-            }
           }
           const attentionExpanded = state.expandedAttentionBotIds.has(assistant.id);
           appendAttentionPill(right, assistant, attentionExpanded, attention);
@@ -12594,19 +12575,11 @@
           content.append(head, ...makeCardInfoNodes(assistant, target, hasTarget, changed));
 
           if (expanded && state.liveEnabled && runningForBot.length) {
-            const runPanel = makeRunPanel(assistant, runningForBot);
-            content.append(
-              ensurePanelLabel(content, "run", `会话状态 · ${runningForBot.length}`),
-              runPanel,
-            );
+            content.append(makeRunPanel(assistant, runningForBot));
           }
 
           if (attentionExpanded && attentionForBot.length) {
-            const attentionPanel = makeAttentionPanel(assistant, attentionForBot);
-            content.append(
-              ensurePanelLabel(content, "attention", `待办事项 · ${attentionForBot.length}`),
-              attentionPanel,
-            );
+            content.append(makeAttentionPanel(assistant, attentionForBot));
           }
 
           if (checkbox) card.append(checkbox);

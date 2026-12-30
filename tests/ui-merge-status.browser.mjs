@@ -151,8 +151,9 @@ export async function runMergeStatusBrowserTest(page, { screenshotDir = "" } = {
     assert.deepEqual([...layout.runRowKeys].sort(), ["s-ask", "s-new", "s-solo"], "no duplicate run rows, old sessionKey not listed");
     assert.equal(layout.mergedCount, 3);
     assert.deepEqual(layout.attRowIds.sort(), ["tr_other_room", "tr_unrelated"], "only unmerged / other-room items stay in attention panel");
-    assert.equal(layout.runLabel, "事项与状态 · 3");
-    assert.equal(layout.attLabel, "待办事项 · 2");
+    assert.equal(layout.runLabel, "", "no run group label text");
+    assert.equal(layout.attLabel, "", "no attention group label text");
+    assert.equal(await page.evaluate(() => document.querySelectorAll(".panel-section-label").length), 0, "no .panel-section-label nodes rendered");
     assert.equal(layout.attStatusText, "待你看");
     assert.ok(layout.runStatusText.length > 0);
     assert.deepEqual(layout.tagHeights, [20, 20]);

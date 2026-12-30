@@ -40,7 +40,7 @@
 ## 同一事项双状态合并约定（0.9.31）
 
 - `pairSessionsWithAttention(sessions, items)` 只在 `view === "all"` 合并：严格 1 对 1，Pass 1 按 `item.itemNo`（或 badge `T-n`）等于会话 `sessionBadges[key].no` / `sessionItems[key].no`；Pass 2 仅用 `item.thread`（不要用 `taskRecord` 裸记录号，避免误并测试夹具与普通任务字段）匹配 `sessionThreadNumberFor(session)`，且双方都有 `room` 时必须相等。**禁止按裸 `sessionKey` 合并**，否则无法支持跨接替会话且容易误并。
-- 合并行渲染在 `.run-sessions`（`.run-sessions-row.merged-state-row`，`dataset.mergedAttentionId` 记录事项 id），未合并项留在 `.attention-panel`；有合并行时面板标题用 `panel.dataset.labelText = "事项与状态 · N"`，确保二次 `orderPanelGroups` 不覆盖回「会话状态」。顶部 `.attention-pill` 只计未合并项。
+- 合并行渲染在 `.run-sessions`（`.run-sessions-row.merged-state-row`，`dataset.mergedAttentionId` 记录事项 id），未合并项留在 `.attention-panel`；**0.9.36 起卡片不渲染任何 `.panel-section-label` 分组标题行**（「会话状态 · N / 待办事项 · N / 事项与状态 · N」均已删除，不要再加回；`orderPanelGroups` 只排 `.run-sessions` 和 `.attention-panel` 顺序并清理旧标签；两个面板相邻时靠 1px 浅 `border-top` 分隔）。顶部 `.attention-pill` 只计未合并项。
 - 布局：`.bot-content` 为 `display: contents`（仅 `.bot-head` 在第 1 行第 2 列，其余面板 `grid-column: 1 / -1` 与头像左沿对齐，无左侧空白带）。行内标签（`.run-status`、`.attention-state`、`.merged-att-state`）统一 20px 高且必须 `flex: none` 防横向挤字；合并行 `.merged-ack-btn` 复用 `.run-icon-btn` 20×20 无边框样式，不能套 `.merged-quick-btns button` 的 6px 横向 padding 和边框。
 
 ## 收件箱整合与任务进度约定（0.9.25）

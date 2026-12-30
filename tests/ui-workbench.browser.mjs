@@ -280,13 +280,10 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       refreshBorder: getComputedStyle(document.querySelector("#refresh")).borderTopWidth,
       sectionLabels: [...devCard.querySelectorAll(".panel-section-label")].map((el) => el.textContent),
       labelsOrderOk: (() => {
-        const runLabel = devCard.querySelector('.panel-section-label[data-for="run"]');
-        const attLabel = devCard.querySelector('.panel-section-label[data-for="attention"]');
         return Boolean(
-          runLabel && attLabel
-          && (runLabel.compareDocumentPosition(runPanel) & Node.DOCUMENT_POSITION_FOLLOWING)
-          && (runPanel.compareDocumentPosition(attLabel) & Node.DOCUMENT_POSITION_FOLLOWING)
-          && (attLabel.compareDocumentPosition(attPanel) & Node.DOCUMENT_POSITION_FOLLOWING)
+          runPanel && attPanel
+          && !devCard.querySelector(".panel-section-label")
+          && (runPanel.compareDocumentPosition(attPanel) & Node.DOCUMENT_POSITION_FOLLOWING)
         );
       })(),
       pillsInHeadRight: Boolean(
@@ -369,8 +366,17 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
   assert.equal(initial.queueChipText, "排队 3");
   assert.ok(initial.queueChipTitle.includes("方案 A 先跑"), initial.queueChipTitle);
   assert.notEqual(initial.refreshBorder, "0px");
-  assert.deepEqual(initial.sectionLabels, ["会话状态 · 2", "待办事项 · 2"]);
+  assert.deepEqual(initial.sectionLabels, [], "group title rows removed from bot cards");
   assert.equal(initial.labelsOrderOk, true);
+  const compactGap = await page.evaluate(() => {
+    const card = document.querySelector('[data-bot-id="dev"]');
+    const head = card.querySelector(".bot-head").getBoundingClientRect();
+    const runPanel = card.querySelector(".run-sessions").getBoundingClientRect();
+    const attPanel = card.querySelector(".attention-panel");
+    return { headToRun: runPanel.top - head.bottom, dividerW: attPanel ? getComputedStyle(card.querySelector(".attention-panel")).borderTopWidth : "" };
+  });
+  assert.ok(compactGap.headToRun >= -2 && compactGap.headToRun <= 18, `items follow Bot head compactly: ${JSON.stringify(compactGap)}`);
+  assert.equal(compactGap.dividerW, "1px", "light 1px hairline between coexisting panels");
   assert.equal(initial.pillsInHeadRight, true);
   assert.ok(initial.runTitleFont >= 11 && initial.attTitleFont >= 11);
   assert.equal(initial.replyLineSameRow, true);
