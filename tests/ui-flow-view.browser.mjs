@@ -123,7 +123,7 @@ export async function runFlowViewBrowserTest(page) {
   );
   const initial = await page.evaluate(() => ({
     summary: document.querySelector("#bot-summary").textContent,
-    hasTabs: Boolean(document.querySelector('[role="tablist"], #flow-view')),
+    hasTabs: Boolean(document.querySelector('main [role="tablist"], #flow-view')),
     hasPersistentFlow: Boolean(document.querySelector(
       "#flow-ribbon, .card-flow, .flow-row",
     )),

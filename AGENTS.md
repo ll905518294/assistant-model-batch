@@ -108,12 +108,14 @@
 
 - 小圆角、轻边框：控件约 4px、卡片/浮层约 6px；禁止 999px 胶囊大圆角、厚重大边框和大面积白底圆角按钮框；头像和状态小圆点保持圆形。
 - 运行会话行的跳转按钮统一使用「话题」「会话」文案：有任务卡片位置时显示「话题」，点击仍打开任务话题卡片，`title` 可保留“打开任务话题”的完整说明；普通会话只显示「会话」。两者统一浅色中性样式与点击热区，彼此不再一蓝一白；保留键盘 `focus-visible`，不残留鼠标点击焦点蓝框。只有强调动作（如“同步此模型”）和状态语义（等待橙/报错红）使用强调色。
-- 标题栏右侧顺序为搜索、指南、「编辑 / 完成编辑」切换、设置齿轮（设置使用传统齿轮 SVG）。设置面板集中放同步设置（仅编辑模式显示）与显示开关，底部显示当前版本与运行方式。
-- 工作台默认非编辑只读（`state.editMode` 每次打开均为 false、不持久化）、默认「相关 BOT」（`assistant-model-batch.bot-scope.v1` 持久化，可选 `all`）。「刷新」在列表工具栏 `.list-toolbar` 内、`#refresh` 始终显示；非编辑隐藏模型配置行、整个底部 `.action-row`、卡片启停开关、模型同步按钮与拖动把手。相关模式有空闲 Bot 被隐藏时显示 `#related-tail-note` 尾部说明。读取失败用 `#status-inline-alert` 单条提示 + 重试，不给每卡挂「状态未知」pill。
+- 标题栏左侧用插件自身品牌 SVG（`#brand-mark`），右侧顺序为搜索、指南、`#refresh` 刷新图标按钮、设置齿轮（设置使用传统齿轮 SVG）。设置面板集中放同步设置（仅编辑模式显示）与显示开关，底部显示当前版本与运行方式。
+- 编号前缀统一 `.id-chip-fixed` 固定 48px 宽：有 T 事项显示 `.run-item-chip`（蓝），无 T 但有 `taskRecord` 显示 `.run-task-chip`（灰，`#taskRecord`），两者都无也保留 `.id-chip-placeholder` 占位，保证同一区域标题左边界对齐；bridge 从 `task.record` 与 triage `origin.taskRecord` 下发 `taskRecord`。
+- `#guide-overlay` 用 `setGuideTab("concepts" | "model")` 双标签：默认打开 `#guide-pane-concepts`（Bot/任务/事项/会话/Triage 与 T 号、# 任务记录号关系图解），模型教程在 `#guide-pane-model`（隐藏时不可参与主界面选择器断言）。
+- 工具栏 `.list-toolbar` 左组 `#mode-switch` 为「查看模式 / 编辑模式」双标签（`#view-mode-toggle` / `#edit-mode-toggle` 经 `setEditMode` 互斥切换，`state.editMode` 每次打开默认 false 不持久化），右组 `#bot-scope-row` 为「全部 BOT 在左、相关 BOT 在右」（`bot-scope-all` 在 DOM 前于 `bot-scope-related`），默认「相关 BOT」（`assistant-model-batch.bot-scope.v1`）。主 Bot（`id === matrix` 或 `uid === ai-matrix`）在所有模式下必须固定显示；非编辑隐藏模型配置行、整个底部 `.action-row`、卡片启停开关、模型同步按钮与拖动把手。相关模式有空闲 Bot 被隐藏时显示 `#related-tail-note` 尾部说明。读取失败用 `#status-inline-alert` 单条提示 + 重试，不给每卡挂「状态未知」pill。
 - 展开区域的运行会话（`running` 置顶、其次 `waiting`/`error`）排在待办列表之前，两者用面板外的兄弟节点 `.panel-section-label` 分区（不要放进 `.run-sessions` 内部以免破坏行 `:nth-child` 选择器）；卡片内 `.run-sessions` 与 `.attention-panel` 全部展开、`max-height: none` 且不设内部纵向滚动条，由外层 `.scroll-area` 滚动。面板排序用 `orderPanelGroups` 只在位置不对时 `insertBefore`，禁止每次刷新无条件 `append` 搬动已就位面板（会吞掉 mousedown→mouseup 点击并打断输入）。只读模式 `loadNow` 允许 `patchCardsInPlace` 原位更新以防输入框丢焦点。
 - 桥接轮询原子（`triageView`/`triageAct`/`chatHistory`/`sessions`）在 `createCli.trySocket` 走 WebSocket 直连，不为轮询起 CLI 子进程；`server.mjs` 用 `toolConcurrencyLane` 分流——`model` 写队列、`triage` 写队列各自串行，其余只读工具并发执行不排队。前端 `handledAttentionAt` 15 秒防闪回守卫配合 `attentionPollQueued` 强制补拉。
 - 「待我处理会话自动展开」用独立键 `assistant-model-batch.attention-auto-expand.v1`，默认 true（未设置过的老用户也为 true），与运行自动展开分开；关闭时不强制展开并尊重手动折叠。
-- 图标用 `space.sessions.avatar(uid)`（传 `ai-` 前缀 uid）和桥接 `avatarUrl`（`chat/blobs/sha256/<前2>/<后62>` 读出的 data URL），失败兜底主程序 face 造型，不再自造配色假图标。
+- 图标严格按宿主 `Byn` 规则在 `resolveAssistantIconSpec` 中实现：有效显式 `face` > `avatarUrl`（桥接从 `chat/blobs/sha256/<前2>/<后62>` 读出的同源 data URL）> Mira Bot 专用蓝脸（`MATRIX_FACE_SVG`，来自宿主 `ra` 组件 `Bvn` 路径与 `#2a58c0` 配色）> 模板默认脸（20 项 `templateFaces` 映射，按 `id` 及去 6 位后缀查）> 对 `id` 做 FNV-1a 哈希取前 16 脸。宿主 `space.sessions.avatar` 只返回自定义图片字节、对纯 face Bot 返回 null，不要再用它决定脸型；`MIRA_FACES` 几何来自宿主 `rS`/`y_` 不要手改。
 - 每行按该会话实际可用的跳转目标显示入口，不渲染必然失败的入口；入口的可见文案与打开目标保持上节约定。
 - 新增按钮/提示必须说明副作用，尤其是“清除强度覆盖”。同步成功类 `runSyncStates` ok 提示 4 秒自动清除（`scheduleRunSyncOkDismiss`），失败提示保留到重试或下一次操作。
 - Bot 拖动顺序保存在 `space.storage` 的 `assistant-model-batch.bot-order.v1`；Mira 当前没有官方 Bot 排序接口，不要改宿主 Bot 顺序。预设同样只存插件自己的 storage，不写入 Bot 配置，不要随意重命名已有存储键。

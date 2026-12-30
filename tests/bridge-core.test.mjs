@@ -13,6 +13,7 @@ import {
   clientSnapshot,
   computeSupersededSessionKeys,
   createCli,
+  createSessionQueueMonitor,
   flowOfSession,
   imageMimeFromBytes,
   itemFromChatEvents,
@@ -21,6 +22,8 @@ import {
   openChatCard,
   preflightUpdates,
   preflightSessionUpdates,
+  queuePromptPreview,
+  summarizeQueueItems,
   readAvatarDataUrl,
   readChatTargets,
   readAttention,
@@ -2211,6 +2214,9 @@ function testInlineWorkbenchRules() {
     "sessionIsActiveForDisplay",
     "sortActiveSessionsForDisplay",
     "botHasRelevantActivity",
+    "attentionNeedsReply",
+    "attentionDoingText",
+    "resolveAssistantIconSpec",
     "workbenchVisibility",
   ]);
   assert.equal(rules.resolveBotScope(null), "related");
@@ -2245,6 +2251,38 @@ function testInlineWorkbenchRules() {
   assert.equal(rules.botHasRelevantActivity([], 2), true);
   assert.equal(rules.botHasRelevantActivity([], 0), false);
   assert.equal(rules.botHasRelevantActivity([{ botId: "developer-uvjoiv", sessionKey: "s2", status: "completed" }], 0), false);
+  assert.equal(rules.botHasRelevantActivity([], 0, true), true, "主 Bot 始终显示");
+
+  const iconMira = rules.resolveAssistantIconSpec({ id: "matrix", uid: "ai-matrix" });
+  assert.equal(iconMira.type, "mira");
+  assert.equal(rules.resolveAssistantIconSpec({ id: "ai-other", uid: "ai-matrix" }).type, "mira");
+  assert.equal(rules.resolveAssistantIconSpec({ id: "design-sr8rur", face: "" }).faceId, "bunny");
+  assert.equal(rules.resolveAssistantIconSpec({ id: "content-78v6q6" }).faceId, "heart");
+  assert.equal(rules.resolveAssistantIconSpec({ id: "developer-uvjoiv" }).faceId, "star");
+  assert.equal(rules.resolveAssistantIconSpec({ id: "ppt-b4fe5z" }).faceId, "tv");
+  const explicitIcon = rules.resolveAssistantIconSpec({ id: "design-sr8rur", face: "house", avatarUrl: "data:image/png;base64,x" });
+  assert.deepEqual(explicitIcon, { type: "face", faceId: "house", fallbackFaceId: "house" });
+  const imageIcon = rules.resolveAssistantIconSpec({ id: "design-sr8rur", avatarUrl: "data:image/png;base64,x" });
+  assert.equal(imageIcon.type, "image");
+  assert.equal(imageIcon.url, "data:image/png;base64,x");
+  assert.equal(imageIcon.fallbackFaceId, "bunny");
+  const hashIcon1 = rules.resolveAssistantIconSpec({ id: "archi-ud4rk0" });
+  const hashIcon2 = rules.resolveAssistantIconSpec({ id: "archi-ud4rk0" });
+  assert.equal(hashIcon1.faceId, hashIcon2.faceId);
+  assert.ok(rules.resolveAssistantIconSpec({ id: "matrix", face: "house", avatarUrl: "data:image/png;base64,x" }).faceId === "house");
+
+  assert.equal(
+    rules.attentionDoingText({ title: "事项标题", oneLineSummary: "正在按方案 B 改造布局", summary: "旧摘要" }),
+    "正在按方案 B 改造布局",
+  );
+  assert.equal(
+    rules.attentionDoingText({ title: "事项标题", waitState: "asking", bucket: "must_decide", sideQuestion: "需要你确认是否发布" }),
+    "需要你确认是否发布",
+  );
+  assert.equal(
+    rules.attentionDoingText({ title: "事项标题", summary: "**已生成** `3` 个文件" }),
+    "已生成 3 个文件",
+  );
 
 
   const readonlyVis = rules.workbenchVisibility(false);
@@ -2271,7 +2309,14 @@ function testInlineWorkbenchRules() {
     assert.ok(block.includes("max-height: none"), `${selector} max-height`);
     assert.ok(block.includes("overflow: visible"), `${selector} overflow`);
   }
-  assert.ok(html.indexOf('id="edit-mode-toggle"') < html.indexOf('id="sync-settings-toggle"'));
+  assert.ok(html.indexOf('id="view-mode-toggle"') < html.indexOf('id="edit-mode-toggle"'));
+  assert.ok(html.indexOf('id="bot-scope-all"') < html.indexOf('id="bot-scope-related"'));
+  assert.ok(html.indexOf('id="edit-mode-toggle"') < html.indexOf('id="bot-scope-all"'));
+  assert.ok(html.indexOf('id="refresh"') < html.indexOf('id="sync-settings-toggle"'));
+  assert.ok(html.indexOf('id="bot-scope-related"') < html.indexOf('class="scroll-area"'));
+  const modePos = html.indexOf('id="mode-switch"');
+  const headerActionsPos = html.indexOf('class="pane-actions"');
+  assert.ok(modePos > headerActionsPos, "查看/编辑标签组在标题栏下方的工具行内");
   assert.ok(html.includes('id="attention-auto-expand-toggle"'));
   assert.ok(/editMode:\s*false/.test(html));
 }
@@ -2352,4 +2397,80 @@ await testReadAttentionInlineFields();
 await testSupersededSessionsAndAvatar();
 testInlineWorkbenchRules();
 await testWebSocketDirectTransportAndLanes();
+
+function testQueuePromptPreviews() {
+  const wrapped = "ll905518294's own words (room#1, verbatim — what they ask is what to do):\n把相关bot放到右边，全部bot放到左边\n\n——\nFrom DM · Mira Bot";
+  assert.equal(queuePromptPreview(wrapped), "把相关bot放到右边，全部bot放到左边");
+  assert.equal(queuePromptPreview("  普通任务提示词  \n第二行 "), "普通任务提示词 第二行");
+  assert.equal(queuePromptPreview("x".repeat(100), 10), `${"x".repeat(10)}…`);
+  assert.deepEqual(summarizeQueueItems([{ prompt: wrapped }, { prompt: "" }], 5), ["把相关bot放到右边，全部bot放到左边"]);
+}
+
+async function testSessionQueueMonitorPushAndDedupe() {
+  const itemsBySession = {
+    s1: [{ prompt: "第一条排队消息" }],
+    s2: [],
+  };
+  const instances = [];
+  const subscribeCounts = {};
+  class FakeQueueSocket {
+    constructor(url) {
+      this.url = url;
+      this.readyState = 0;
+      this.handlers = {};
+      instances.push(this);
+      queueMicrotask(() => { this.readyState = 1; this.emit("open", {}); });
+    }
+    addEventListener(type, cb) { (this.handlers[type] ||= []).push(cb); }
+    emit(type, payload) { for (const cb of this.handlers[type] || []) cb(payload); }
+    send(raw) {
+      const f = JSON.parse(raw);
+      if (f.type === "subscribe") {
+        subscribeCounts[f.sessionKey] = (subscribeCounts[f.sessionKey] || 0) + 1;
+        queueMicrotask(() => {
+          this.emit("message", {
+            data: JSON.stringify({ type: "outbox", sessionKey: f.sessionKey, items: itemsBySession[f.sessionKey] || [] }),
+          });
+        });
+      }
+    }
+    close() { this.readyState = 3; this.emit("close", {}); }
+  }
+  const monitor = createSessionQueueMonitor({
+    WebSocketImpl: FakeQueueSocket,
+    readToken: async () => "tok",
+    subscribeTimeoutMs: 500,
+  });
+  try {
+    const first = await monitor.readQueues(4970, ["s1", "s2"]);
+    assert.equal(first.s1.count, 1);
+    assert.deepEqual(first.s1.previews, ["第一条排队消息"]);
+    assert.equal(first.s2.count, 0);
+    assert.equal(instances.length, 1);
+    assert.deepEqual(subscribeCounts, { s1: 1, s2: 1 });
+
+    // 增量 outbox 推送立即更新缓存，再次读取不重新 subscribe 且秒回
+    itemsBySession.s1.push({ prompt: "第二条排队消息" });
+    instances[0].emit("message", {
+      data: JSON.stringify({ type: "outbox", sessionKey: "s1", items: itemsBySession.s1 }),
+    });
+    const t0 = Date.now();
+    const second = await monitor.readQueues(4970, ["s1", "s2"]);
+    assert.ok(Date.now() - t0 < 50);
+    assert.equal(second.s1.count, 2);
+    assert.deepEqual(subscribeCounts, { s1: 1, s2: 1 });
+
+    // 混入新会话 key 只为新 key 发 subscribe
+    itemsBySession.s3 = [{ prompt: "s3 排队" }];
+    const third = await monitor.readQueues(4970, ["s1", "s3"]);
+    assert.equal(third.s3.count, 1);
+    assert.deepEqual(subscribeCounts, { s1: 1, s2: 1, s3: 1 });
+    assert.deepEqual(await monitor.readQueues(0, ["s1"]), {});
+  } finally {
+    monitor.close();
+  }
+}
+
+testQueuePromptPreviews();
+await testSessionQueueMonitorPushAndDedupe();
 console.log("bridge-core tests passed");
