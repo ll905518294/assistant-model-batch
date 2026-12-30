@@ -12,8 +12,8 @@
 
 - 用简体中文写提交信息、说明和用户可见文案；代码标识符保留英文。页面文案沿用现有中文风格，`plugin.json` 保留中英文元数据。
 - 修改后运行与改动最相关的验证：
-  - `node tests/bridge-core.test.mjs`
-  - UI 改动运行对应隔离浏览器回归：`tests/ui-run-actions.browser.mjs`、`tests/ui-run-status-sync.browser.mjs`、`tests/ui-flow-view.browser.mjs`、`tests/ui-refresh-cache.browser.mjs`、`tests/ui-version-info.browser.mjs`
+  - `node tests/bridge-core.test.mjs` 和 `node tests/bridge-inbox.test.mjs`
+  - UI 改动运行对应隔离浏览器回归：`tests/ui-run-actions.browser.mjs`、`tests/ui-run-status-sync.browser.mjs`、`tests/ui-flow-view.browser.mjs`、`tests/ui-refresh-cache.browser.mjs`、`tests/ui-version-info.browser.mjs`、`tests/ui-inbox-workbench.browser.mjs`（官方入口 `tests/run-ui-browser-tests.mjs` 已含全部 9 套）
   - `mirasim-publish plugin check .`
 - 需要更新可安装包时运行 `mirasim-publish plugin pack . dist-plugin`；不要手改 `dist-plugin`。
 - 新增或修改桥接逻辑必须补 `tests/bridge-core.test.mjs` 的隔离测试，使用假 CLI/假会话；不要对真实用户会话调用 `setSessionModel`、`apply_batch` 或 `sync_session_model`。
@@ -28,7 +28,15 @@
 
 ## 项目结构
 
-- `plugin.json`：Mira 插件清单；服务工具为 `get_snapshot`、`apply_batch`、`get_session_targets`、`get_session_items`、`get_attention`、`reply_attention`、`act_attention`、`sync_session_model`、`open_chat`、`open_bot_chat`、`set_bot_enabled`。就地回复/处理走宿主正式 `triageAct`（`reply` / `dismiss` / 校验归属且非 high-risk 的 `choose`），不要伪造 `author`/`userToken`。
+- `plugin.json`：Mira 插件清单；服务工具为 `get_snapshot`、`apply_batch`、`get_session_targets`、`get_session_items`、`get_attention`、`reply_attention`、`act_attention`、`get_inbox_board`、`act_inbox`、`sync_session_model`、`open_chat`、`open_bot_chat`、`set_bot_enabled`。就地回复/处理走宿主正式 `triageAct`（`reply` / `dismiss` / 校验归属且非 high-risk 的 `choose`），不要伪造 `author`/`userToken`。
+
+## 收件箱整合与任务进度约定（0.9.25）
+
+- 运行会话行是收件箱式两行：第一行保留 0.9.23 的 48px `.run-id-slot.id-chip-fixed` 编号徽标（`T-xx` 或 `#任务记录号`，不要改回动态宽度或双徽标）与 `.run-sessions-title-text` + `.run-plan-chip`（`planShort`）+ 排队 chip，第二行 `.run-sessions-meta` 放 `.run-status` 与 `.run-doing-text`（`getTurnFacts` 实时轨迹的当前动作/最近进展，排队阶段显示「排队中」）。
+- 实时进度来自 `getTurnFacts`（`{sessionKey, ids:[], latest:true, trace:true}`）：`plan` 为 `{done,total,now}`，`summarizeTurnFacts` 生成 `planShort`/`planFull`/`doing`；`chatDelegations` 提供任务 `state`（`working/queued/asking`）与 `under.no` 事项号。
+- `callAtomsBatch` 在一条 WebSocket 上并发多个原子请求、按输入下标对齐返回数组（缺响应补 `null`），禁止在循环里各开一条 WS。桥接 `get_inbox_board` 必须带 `sessionQueues`（`queueMonitor.readQueues`）与 `supersededSessionKeys`；UI `pollAttention` 优先走它并保留回退 `get_attention`。
+- `act_inbox` 只放行 `pin`/`snooze`/`reopen`/`reopen_many`/`ack_many`：`snooze` 只传未来 `until`（不传 `preset` 给宿主避免污染标签），`ack_many` 在桥接侧也只允许 `bucket === "fyi"` 且宿主 `ackMany` 本身也只收 fyi。置顶事项需先取消置顶才能延后。处理成功用 `reopen`/`reopenMany` 实现 8 秒撤销与「已处理 / 已延后」捞回，并配合 `handledAttentionAt` 防闪回。
+- 事项视图筛选 `state.inboxView`（`all/action/running/snoozed/recent`）仅内存态、每次打开默认 `all`；`snoozed`/`recent` 显示独立面板（隐藏 Bot 列表与空闲尾部说明）；`guide-pane-concepts` 必须保留 `grid-template-columns: minmax(0,1fr)` 防 `min-width` 表格撑爆弹窗。
 - `pro.mira/ui/app.html`：单文件插件页面，CSS/JS 内联，无 CDN、无 ES module import。
 - `pro.mira/bridge/bridge-core.mjs`：读取 Bot/会话、预检、保存与单会话模型同步。
 - `pro.mira/bridge/server.mjs`：本地 MCP 桥接，只接受 `mira-plugin-service` 客户端，并从插件根目录的 `plugin.json` 读取真实版本。
