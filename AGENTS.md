@@ -34,7 +34,7 @@
 
 - 会话未读标记用官方 `setSessionMark`（无直接 ack，靠同一 WS 顺序发 `watchSessionMarks on:true` 读回 `sessionMarks.marks[key]` 校验）；会话归档用 `setSessionArchived`（无 ack，发完同连接 `getSessionRow` 回读 `row.archived`）。两个工具归 `triage` 串行队列。未读列表读取可读本机 `session-marks.json` 的 `people[uid]`（uid 取自 `triageView.view.uid`）。
 - 用量成本来自 `getTrafficStats`（`bucket:"week", groupBy:"kind"`），桥接缓存 120 秒。账本里的会话键是不带 `agent:` 前缀的原生 UUID，而 `sessionKey` 带前缀——匹配时必须同时兼容 `key` 与 `slice(indexOf(":")+1)`（全景的 `LP` 规则）。花费显示严格按全景 `rMe`/`bA` 规则：`usd==null` 显示 `—`，部分未计价用 `≥`，绝不把未计价 0 当免费。
-- 「全部收起」必须置 `state.manualCollapsedAll = true`，并让 `applyAttentionAutoExpand`/`syncAutoExpandedRuns` 在它为 true 时不自动重开；用户手动点卡片 run/attention pill 或切换视图/时间档时清除该标志。会话详情卡默认收起（`state.expandedDetailSessions`），展开后 `runPanelSignature` 须含 `detailOpen` 以原位更新，且卡内不嵌套按钮外框。
+- 主界面不渲染「活跃 / 今天 / 含已归档 / 全部收起」第二行工具条（0.9.32 移除）：固定活跃会话视图（前端不再把 `todaySessions` 合入卡片会话行）；「显示已归档会话」开关放在设置「显示」分组（`#include-archived-toggle`，`.bot-switch`，存 `assistant-model-batch.include-archived.v1`）；「全部收起 / 全部展开」是顶栏图标按钮 `#collapse-all-btn`（在指南与刷新之间，调用 `toggleCollapseAllPanels`，收起态加 `.active`）。「全部收起」置 `state.manualCollapsedAll = true` 并让 `applyAttentionAutoExpand`/`syncAutoExpandedRuns` 在它为 true 时不自动重开；用户手动点卡片 run/attention pill、切换视图或点「全部展开」（`expandAllPanels` 展开有运行/待办的卡片）时清除该标志。历史 0.9.30 条目里的「活跃 / 今天」只是版本历史说明，不代表当前界面。
 
 ## 同一事项双状态合并约定（0.9.31）
 

@@ -9,7 +9,7 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
     ok: true,
     canEdit: true,
     snapshotId: "st-snap-1",
-    pluginVersion: "0.9.30",
+    pluginVersion: "0.9.32",
     pluginMode: "local",
     supersededSessionKeys: [],
     assistants: [
@@ -73,7 +73,7 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
     window.testState.board.todaySessions = window.testState.today;
     window.space = {
       me: async () => ({ id: "usr_test", role: "owner", canWrite: true }),
-      storage: { get: async () => null, set: async () => true, watch: () => {} },
+      storage: { get: async (k) => window.testState.storage[k] ?? null, set: async (k, v) => { window.testState.storage[k] = v; return true; }, watch: () => {} },
       ui: { title: () => {}, toast: () => {}, openSession: async (key) => { window.testCalls.push({ tool: "openSession", key }); } },
       sessions: { watch: () => {}, avatar: async () => null, list: async () => ({ ok: true, data: { sessions: window.testState.live } }) },
       service: {
@@ -131,17 +131,32 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
     doneTodayVisible: Boolean(document.querySelector('.run-sessions-row[data-session-key="s-today-done"]')),
     archVisible: Boolean(document.querySelector('.run-sessions-row[data-session-key="s-arch"]')),
     dotPresent: Boolean(document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-unread-dot')),
-    barHeights: [...new Set([...document.querySelectorAll("#session-tools-bar button")].map((b) => Math.round(b.getBoundingClientRect().height)))],
-    barOverflow: document.querySelector("#session-tools-bar").scrollWidth - document.querySelector("#session-tools-bar").clientWidth,
+    barRemoved: !document.querySelector("#session-tools-bar"),
+    oldBtnsGone: !document.querySelector("#range-today, #range-active, #include-archived-btn"),
+    collapseBtnInHeader: Boolean(document.querySelector(".pane-actions > #collapse-all-btn")),
+    headerHeights: [".pane-actions #search-toggle", ".pane-actions #guide-toggle", ".pane-actions #collapse-all-btn", ".pane-actions #refresh", ".pane-actions #sync-settings-toggle"].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().height)),
+    headerOverlap: (() => {
+      const head = document.querySelector(".pane-heading").getBoundingClientRect();
+      const actions = document.querySelector(".pane-actions").getBoundingClientRect();
+      return head.right > actions.left + 0.5;
+    })(),
     docSW: document.documentElement.scrollWidth,
   }));
   assert.equal(initial.runRowVisible, true);
-  assert.equal(initial.doneTodayVisible, false);
+  assert.equal(initial.doneTodayVisible, false, "today completed sessions never mixed into active view");
   assert.equal(initial.archVisible, false);
   assert.equal(initial.dotPresent, true, "initial unread dot visible");
-  assert.deepEqual(initial.barHeights, [22], "session-tools-bar buttons uniform 22px");
-  assert.ok(initial.barOverflow <= 1, `session-tools-bar overflow: ${initial.barOverflow}`);
+  assert.equal(initial.barRemoved, true, "second toolbar row #session-tools-bar removed from main UI");
+  assert.equal(initial.oldBtnsGone, true, "active/today/include-archived-btn old controls removed");
+  assert.equal(initial.collapseBtnInHeader, true, "collapse-all icon moved into header actions");
+  assert.deepEqual(initial.headerHeights, [30, 30, 30, 30, 30], "all 5 header icon buttons uniform 30px");
+  assert.equal(initial.headerOverlap, false, "5 header icons do not overlap title on 360px");
   assert.ok(initial.docSW <= 360, `doc overflow: ${initial.docSW}`);
+
+  if (screenshotDir) {
+    await mkdir(screenshotDir, { recursive: true });
+    await page.screenshot({ path: path.join(screenshotDir, "compact-toolbar-360.png") });
+  }
 
   // 3) 详情就地展开 + 轮询后保持
   await page.click(`${runRowSel("s-run")} .detail-toggle`);
@@ -186,47 +201,46 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
   const markCalls = await page.evaluate(() => window.testCalls.filter((c) => c.tool === "mark_session").map((c) => c.args));
   assert.deepEqual(markCalls, [{ sessionKey: "s-run", unread: false }, { sessionKey: "s-run", unread: true }]);
 
-  // 2) 归档 + 含已归档 开关
+  // 2) 归档 + 设置里的「显示已归档会话」开关（含持久化）
   await page.click(`${runRowSel("s-run")} .archive-toggle`);
   await page.waitForFunction((sel) => !document.querySelector(sel), runRowSel("s-run"));
-  await page.click("#include-archived-btn");
+  await page.click("#sync-settings-toggle");
+  await page.waitForSelector("#include-archived-toggle");
+  await page.click("#include-archived-toggle");
+  assert.equal(await page.evaluate(() => document.querySelector("#include-archived-toggle").getAttribute("aria-checked")), "true");
+  await page.click("#sync-settings-close");
   await page.waitForSelector(`${runRowSel("s-run")}`);
-  assert.equal(await page.evaluate(() => document.querySelector("#include-archived-btn").getAttribute("aria-pressed")), "true");
   assert.equal(await page.evaluate((sel) => document.querySelector(`${sel} .archive-toggle`).classList.contains("active"), runRowSel("s-run")), true);
+  await page.waitForFunction(() => window.testState.storage["assistant-model-batch.include-archived.v1"]?.enabled === true);
   await page.click(`${runRowSel("s-run")} .archive-toggle`);
   await page.waitForFunction(() => !document.querySelector('.run-sessions-row[data-session-key="s-run"] .archive-toggle.active'));
-  await page.click("#include-archived-btn");
+  await page.click("#sync-settings-toggle");
+  await page.click("#include-archived-toggle");
+  assert.equal(await page.evaluate(() => document.querySelector("#include-archived-toggle").getAttribute("aria-checked")), "false");
+  await page.click("#sync-settings-close");
   await page.waitForSelector(`${runRowSel("s-run")}`);
-  assert.equal(await page.evaluate(() => document.querySelector("#include-archived-btn").getAttribute("aria-pressed")), "false");
+  await page.waitForFunction(() => window.testState.storage["assistant-model-batch.include-archived.v1"]?.enabled === false);
   const archCalls = await page.evaluate(() => window.testCalls.filter((c) => c.tool === "archive_session").map((c) => c.args));
   assert.deepEqual(archCalls, [{ sessionKey: "s-run", archived: true }, { sessionKey: "s-run", archived: false }]);
 
-  // 4a) 今天 时间档：显示今天已完成的会话（标 已完成），切回活跃隐藏
-  await page.click("#range-today");
-  await page.waitForSelector(`${runRowSel("s-today-done")}`);
-  const todayInfo = await page.evaluate((sel) => ({
-    status: document.querySelector(sel + " .run-status")?.textContent || "",
-    activePressed: document.querySelector("#range-today").getAttribute("aria-pressed"),
-    archShown: Boolean(document.querySelector('.run-sessions-row[data-session-key="s-arch"]')),
-    unarchivedShown: Boolean(document.querySelector('.run-sessions-row[data-session-key="s-today-done"]')),
-  }), runRowSel("s-today-done"));
-  assert.equal(todayInfo.status, "已完成");
-  assert.equal(todayInfo.activePressed, "true");
-  assert.equal(todayInfo.archShown, false, "archived hidden when 含已归档 off");
-  assert.equal(todayInfo.unarchivedShown, true);
+  // 4a) 「今天」入口移除后：今天已完成的会话即使随 board 下发也不混入活跃卡片
+  assert.equal(await page.evaluate(() => Boolean(document.querySelector('.run-sessions-row[data-session-key="s-today-done"]'))), false);
 
-  if (screenshotDir) await page.screenshot({ path: path.join(screenshotDir, "session-today-360.png") });
-
-  await page.click("#range-active");
-  await page.waitForFunction((sel) => !document.querySelector(sel), runRowSel("s-today-done"));
-
-  // 4b) 全部收起 + 轮询不会重新自动展开，手动点 pill 恢复
+  // 4b) 顶栏「全部收起 / 全部展开」双向切换 + 轮询不自动重开 + 手动点 pill 恢复并同步按钮状态
   await page.click("#collapse-all-btn");
   assert.equal(await page.evaluate(() => document.querySelectorAll(".run-sessions, .attention-panel").length), 0, "collapse-all closes panels immediately");
+  assert.equal(await page.evaluate(() => document.querySelector("#collapse-all-btn").getAttribute("aria-label")), "全部展开");
+  assert.equal(await page.evaluate(() => document.querySelector("#collapse-all-btn").getAttribute("aria-pressed")), "true");
   await new Promise((r) => setTimeout(r, 4500));
   assert.equal(await page.evaluate(() => document.querySelectorAll(".run-sessions, .attention-panel").length), 0, "poll must NOT re-expand after 全部收起");
+  await page.click("#collapse-all-btn");
+  await page.waitForFunction(() => Boolean(document.querySelector('.run-sessions-row[data-session-key="s-run"]')), undefined, { timeout: 5000 });
+  assert.equal(await page.evaluate(() => document.querySelector("#collapse-all-btn").getAttribute("aria-pressed")), "false");
+  await page.click("#collapse-all-btn");
+  assert.equal(await page.evaluate(() => document.querySelectorAll(".run-sessions, .attention-panel").length), 0);
   await page.click('.bot-card[data-bot-id="dev"] .run-pill');
   await page.waitForFunction(() => Boolean(document.querySelector('.run-sessions-row[data-session-key="s-run"]')));
+  await page.waitForFunction(() => document.querySelector("#collapse-all-btn").getAttribute("aria-pressed") === "false");
 
   // 统一外框高度最终复检（非 coarse 模式）
   const finalHeights = await page.evaluate((sel) => {
@@ -243,6 +257,22 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
   assert.ok(finalHeights.openBtns.every((v) => v === 20));
   assert.equal(finalHeights.status, 20);
   assert.ok(finalHeights.icons.every((v) => v === 20));
+
+  // 触屏 coarse 模式 360px 复检：5 个顶栏图标 32px 等高、无重叠无横向溢出，测完复位环境
+  await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: "coarse" }] });
+  await new Promise((r) => setTimeout(r, 200));
+  const coarseHead = await page.evaluate(() => {
+    const head = document.querySelector(".pane-heading").getBoundingClientRect();
+    const actions = document.querySelector(".pane-actions").getBoundingClientRect();
+    const hs = [...document.querySelectorAll(".pane-actions .icon-btn, .pane-actions .guide-btn")].map((b) => Math.round(b.getBoundingClientRect().height));
+    return { overlap: head.right > actions.left + 0.5, hs, sw: document.documentElement.scrollWidth };
+  });
+  assert.equal(coarseHead.overlap, false, "coarse header title/icon no overlap");
+  assert.deepEqual([...new Set(coarseHead.hs)], [32], `coarse header buttons 32px: ${coarseHead.hs}`);
+  assert.ok(coarseHead.sw <= 360, `coarse doc overflow: ${coarseHead.sw}`);
+  await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: "fine" }] });
 
   console.log("session tools browser test passed");
 }

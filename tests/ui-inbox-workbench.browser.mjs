@@ -430,7 +430,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
   });
   assert.equal(touch.coarse, true);
   assert.ok(touch.docSW <= touch.innerW, JSON.stringify(touch));
-  assert.ok(touch.iconHeights.length === 4 && touch.iconHeights.every((h) => Math.abs(h - touch.iconHeights[0]) <= 1 && h <= 32), `icon heights not uniform: ${JSON.stringify(touch.iconHeights)}`);
+  assert.ok(touch.iconHeights.length === 5 && touch.iconHeights.every((h) => Math.abs(h - touch.iconHeights[0]) <= 1 && h <= 32), `icon heights not uniform: ${JSON.stringify(touch.iconHeights)}`);
   assert.ok(touch.badgeSizes.every((b) => b.w === 48 && b.h <= 20), `badges stretched: ${JSON.stringify(touch.badgeSizes)}`);
   assert.ok(touch.runBtnHeights.every((h) => h <= 23), `run buttons too tall on touch: ${touch.runBtnHeights}`);
   assert.ok(touch.titleInfo.every((t) => !t.text.startsWith("↪") && t.w >= 70), `titles crushed: ${JSON.stringify(touch.titleInfo)}`);

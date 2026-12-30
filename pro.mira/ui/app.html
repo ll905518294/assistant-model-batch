@@ -5421,62 +5421,11 @@
       padding-left: 0;
     }
 
-    .session-tools-bar {
-      display: flex;
-      align-items: center;
-      flex-wrap: nowrap;
-      gap: 5px;
-      padding: 0 4px 5px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .session-tools-bar::-webkit-scrollbar {
-      display: none;
-    }
-
-    .session-range-group {
-      display: inline-flex;
-      align-items: center;
-      flex: none;
-      padding: 1px;
-      gap: 1px;
-      border: 1px solid var(--border);
-      border-radius: 5px;
-    }
-
-    .session-range-btn,
-    .session-tool-chip {
-      flex: none;
-      height: 22px;
-      min-height: 22px;
-      max-height: 22px;
-      padding: 0 8px;
-      border-radius: 4px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted-foreground);
-      font-size: 10.5px;
-      font-weight: 550;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      line-height: 1;
-    }
-
-    .session-tool-chip {
-      border-color: var(--border);
-      background: var(--card);
-    }
-
-    .session-range-btn.active,
-    .session-range-btn[aria-pressed="true"],
-    .session-tool-chip.active,
-    .session-tool-chip[aria-pressed="true"] {
+    .collapse-all-btn.active,
+    .collapse-all-btn[aria-pressed="true"] {
       background: color-mix(in srgb, var(--primary) 11%, var(--card));
       color: var(--primary);
-      font-weight: 650;
+      border-color: color-mix(in srgb, var(--primary) 30%, var(--border)) !important;
     }
 
     .run-id-slot {
@@ -5744,6 +5693,9 @@
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5c2.4-.5 4.4 0 6.5 1.4v10c-2.1-1.4-4.1-1.9-6.5-1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16.5 4.5c-2.4-.5-4.4 0-6.5 1.4v10c2.1-1.4 4.1-1.9 6.5-1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
             <span>指南</span>
           </button>
+          <button id="collapse-all-btn" class="icon-btn collapse-all-btn" type="button" aria-label="全部收起" aria-pressed="false" title="全部收起：把所有卡片展开的会话和待办面板一次收起；再点一次恢复展开">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6.2L10 2.8l4 3.4M6 13.8l4 3.4 4-3.4M4 10h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
           <button id="refresh" class="icon-btn refresh-icon-btn" type="button" aria-label="刷新" title="刷新 Bot 配置、运行状态与待办事项">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.8 6.3A6.2 6.2 0 1 0 16.2 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M15.8 3.4v3.4h-3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
@@ -5790,14 +5742,6 @@
         <button type="button" class="inbox-view-chip" data-inbox-view="snoozed" aria-pressed="false">已延后<span id="inbox-count-snoozed" class="ib-count"></span></button>
         <button type="button" class="inbox-view-chip" data-inbox-view="recent" aria-pressed="false">已处理</button>
         <button id="inbox-ack-all-btn" type="button" hidden title="把所有「待你看 / 知会」事项标为知道了（不会动需要回复的事项，可在 8 秒内撤销）">全部知道</button>
-      </div>
-      <div id="session-tools-bar" class="session-tools-bar" role="group" aria-label="会话范围与收起">
-        <div id="session-time-group" class="session-range-group" role="group" aria-label="会话时间范围">
-          <button id="range-active" type="button" class="session-range-btn active" aria-pressed="true" title="只看正在运行、等待、报错（15分钟内）的会话">活跃</button>
-          <button id="range-today" type="button" class="session-range-btn" aria-pressed="false" title="显示今天有过活动的所有会话（含已完成）">今天</button>
-        </div>
-        <button id="include-archived-btn" type="button" class="session-tool-chip" aria-pressed="false" title="显示已归档的会话；归档只是移出侧栏列表，不会停止或删除会话">含已归档</button>
-        <button id="collapse-all-btn" type="button" class="session-tool-chip" title="收起所有卡片的展开面板与详情">全部收起</button>
       </div>
       <div id="status-inline-alert" class="status-inline-alert" role="status" hidden>
         <span id="status-inline-alert-text"></span>
@@ -5980,7 +5924,7 @@
         <section class="settings-group" aria-labelledby="settings-display-title">
           <div class="settings-group-head">
             <h3 id="settings-display-title">显示</h3>
-            <p>控制卡片上的运行提示与自动展开。</p>
+            <p>控制卡片上的运行提示、自动展开与已归档会话显示。</p>
           </div>
           <div class="run-animation-setting">
             <div class="run-animation-copy">
@@ -6002,6 +5946,13 @@
               <span>Bot 开始运行任务时自动展开会话列表，运行结束后自动收起；仍可点按“运行会话”手动切换。</span>
             </div>
             <button id="run-auto-expand-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭运行会话自动展开" title="点击关闭运行会话自动展开"></button>
+          </div>
+          <div class="run-animation-setting">
+            <div class="run-animation-copy">
+              <strong>显示已归档会话</strong>
+              <span>默认隐藏已归档的会话；开启后在工作台里找回并取消归档。归档只移出列表，不会停止或删除会话。</span>
+            </div>
+            <button id="include-archived-toggle" class="bot-switch" type="button" role="switch" aria-checked="false" aria-label="开启显示已归档会话" title="点击显示已归档会话"></button>
           </div>
           <div class="run-animation-setting">
             <div class="run-animation-copy">
@@ -6408,12 +6359,10 @@
         sessionCosts: {},
         sessionUnreadSet: new Set(),
         todaySessions: [],
-        sessionTimeRange: "active",
         includeArchivedSessions: false,
         manualCollapsedAll: false,
         expandedDetailSessions: new Set(),
         sessionToolBusy: {},
-        todayAutoExpandSignature: "",
         inboxUndo: null,
         inboxUndoTimer: null,
         inboxActionBusy: {},
@@ -6448,6 +6397,7 @@
       const RUN_ANIMATION_STORAGE_KEY = "assistant-model-batch.run-animation.v1";
       const RUN_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.run-auto-expand.v1";
       const ATTENTION_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.attention-auto-expand.v1";
+      const INCLUDE_ARCHIVED_STORAGE_KEY = "assistant-model-batch.include-archived.v1";
       const BOT_SCOPE_STORAGE_KEY = "assistant-model-batch.bot-scope.v1";
       const FLOW_ANIMATION_STORAGE_KEY = "assistant-model-batch.flow-animation.v1";
       const CARD_LAYOUT_STORAGE_KEY = "assistant-model-batch.card-layout.v1";
@@ -6457,6 +6407,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.32",
+          summary: "去掉主界面「活跃/今天/含已归档/全部收起」整行，精简工具栏",
+          items: [
+            "移除筛选条下方的「活跃 / 今天 / 含已归档 / 全部收起」整行按钮条，卡片上方从原来的多排控件精简为「双标签工具栏 + 事项筛选条」两排，手机和窄侧栏多出更多卡片空间；",
+            "「活跃 / 今天」直接移除：「活跃」本来就是默认视图，「今天」和上方「全部 / 进行中 / 已处理」重复，还会把今天已跑完的旧会话塞进卡片；现在固定只看当前活跃会话，不再混入今天已完成旧会话；",
+            "「含已归档」挪进右上角「设置 → 显示 → 显示已归档会话」开关（沿用现有开关样式并记住选择）：平时不占主界面，归档后需要找回或取消归档时进设置打开即可；",
+            "「全部收起」挪到顶栏右侧图标区（指南与刷新之间），并升级为「全部收起 / 全部展开」双向切换：点一下收起全部展开面板变成清爽总览（图标高亮提示），再点一下恢复展开有运行或待办的卡片，不会收起后找不回。",
+          ],
+        },
         {
           version: "0.9.31",
           summary: "同一事项合并一行显示两种状态，不再重复列在两处",
@@ -7302,15 +7262,6 @@
           const meta = state.sessionMeta[row.sessionKey];
           if (meta && typeof meta.archived === "boolean") row.archived = meta.archived;
         }
-        if (state.sessionTimeRange === "today" && !state.manualCollapsedAll) {
-          const sig = state.todaySessions.map((row) => row.sessionKey).sort().join("|");
-          if (sig !== state.todayAutoExpandSignature) {
-            state.todayAutoExpandSignature = sig;
-            for (const assistant of state.assistants) {
-              if (sessionRowsForBot(assistant).length) state.expandedRunBotIds.add(assistant.id);
-            }
-          }
-        }
       }
 
       function isSessionUnread(key) {
@@ -7326,55 +7277,15 @@
       }
 
       function sessionRowsForBot(assistant) {
-        const base = runningSessionsFor(assistant).filter((row) =>
+        return runningSessionsFor(assistant).filter((row) =>
           state.includeArchivedSessions || !isSessionArchived(row.sessionKey),
         );
-        if (state.sessionTimeRange !== "today") return base;
-        const byKey = new Map(base.map((row) => [row.sessionKey, row]));
-        const botKey = botMatchKey(assistant.id);
-        const botUid = botMatchKey(assistant.uid);
-        for (const item of state.todaySessions || []) {
-          const key = item?.sessionKey;
-          if (!key || byKey.has(key) || state.supersededSessionKeys.has(key)) continue;
-          const matchesBot = item.botKey && (item.botKey === botKey || item.botKey === botUid)
-            || item.botUid && (botMatchKey(item.botUid) === botUid || botMatchKey(item.botUid) === botKey);
-          if (!matchesBot) continue;
-          if (!state.includeArchivedSessions && isSessionArchived(key)) continue;
-          byKey.set(key, {
-            sessionKey: key,
-            title: item.title || key,
-            model: item.model || "",
-            status: item.status || "completed",
-            activity: item.activity || "",
-            updatedAt: item.updatedAt || 0,
-            archived: isSessionArchived(key),
-            botId: assistant.id,
-            botName: assistant.name || assistant.id,
-            taskRecord: Number(item.taskRecord) || 0,
-            chatRoom: item.chatRoom || "",
-            chatSeq: item.chatSeq || 0,
-          });
-        }
-        const rank = (s) => s.status === "running" ? 0 : s.status === "waiting" ? 1 : s.status === "error" ? 2 : 3;
-        return [...byKey.values()].sort((a, b) => (rank(a) - rank(b)) || ((b.updatedAt || 0) - (a.updatedAt || 0)));
-      }
-
-      function setSessionTimeRange(range) {
-        state.sessionTimeRange = range === "today" ? "today" : "active";
-        state.manualCollapsedAll = false;
-        state.todayAutoExpandSignature = "";
-        if (state.sessionTimeRange === "today") {
-          for (const assistant of state.assistants) {
-            if (sessionRowsForBot(assistant).length) state.expandedRunBotIds.add(assistant.id);
-          }
-          state.attentionPollAt = 0;
-          void pollAttention(true);
-        }
-        renderLiveState();
       }
 
       function toggleIncludeArchivedSessions() {
         state.includeArchivedSessions = !state.includeArchivedSessions;
+        updateIncludeArchivedToggle();
+        void persistIncludeArchived();
         renderLiveState();
       }
 
@@ -7384,6 +7295,32 @@
         state.expandedAttentionBotIds.clear();
         state.expandedDetailSessions.clear();
         renderLiveState();
+      }
+
+      function expandAllPanels() {
+        state.manualCollapsedAll = false;
+        for (const assistant of state.assistants) {
+          if (sessionRowsForBot(assistant).length) state.expandedRunBotIds.add(assistant.id);
+          if (attentionFor(assistant).length) state.expandedAttentionBotIds.add(assistant.id);
+        }
+        renderLiveState();
+      }
+
+      function toggleCollapseAllPanels() {
+        if (state.manualCollapsedAll) expandAllPanels();
+        else collapseAllPanels();
+      }
+
+      function updateCollapseAllButton() {
+        const btn = $("collapse-all-btn");
+        if (!btn) return;
+        const collapsed = state.manualCollapsedAll === true;
+        btn.classList.toggle("active", collapsed);
+        btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
+        btn.setAttribute("aria-label", collapsed ? "全部展开" : "全部收起");
+        btn.title = collapsed
+          ? "全部展开：恢复展开有运行或待办事项的卡片面板"
+          : "全部收起：把所有卡片展开的会话和待办面板一次收起";
       }
 
       function botLabelForRef(ref) {
@@ -7638,26 +7575,7 @@
 
       function renderInboxBoardWidgets() {
         const view = state.inboxView || "all";
-        const sessionBar = $("session-tools-bar");
-        if (sessionBar) {
-          sessionBar.hidden = view === "snoozed" || view === "recent";
-          const activeRange = state.sessionTimeRange || "active";
-          const rActive = $("range-active");
-          const rToday = $("range-today");
-          if (rActive) {
-            rActive.classList.toggle("active", activeRange === "active");
-            rActive.setAttribute("aria-pressed", activeRange === "active" ? "true" : "false");
-          }
-          if (rToday) {
-            rToday.classList.toggle("active", activeRange === "today");
-            rToday.setAttribute("aria-pressed", activeRange === "today" ? "true" : "false");
-          }
-          const archBtn = $("include-archived-btn");
-          if (archBtn) {
-            archBtn.classList.toggle("active", state.includeArchivedSessions);
-            archBtn.setAttribute("aria-pressed", state.includeArchivedSessions ? "true" : "false");
-          }
-        }
+        updateCollapseAllButton();
         const bar = $("inbox-view-bar");
         if (!bar) return;
         for (const btn of bar.querySelectorAll("[data-inbox-view]")) {
@@ -8549,9 +8467,7 @@
             .filter((assistant) => runningKeys.has(botMatchKey(assistant.id)))
             .map((assistant) => assistant.id),
         );
-        const keepIds = state.sessionTimeRange === "today"
-          ? new Set(state.assistants.filter((assistant) => sessionRowsForBot(assistant).length > 0).map((a) => a.id))
-          : runningIds;
+        const keepIds = runningIds;
         if (!state.manualCollapsedAll) {
           for (const id of [...state.expandedRunBotIds]) {
             if (!keepIds.has(id)) state.expandedRunBotIds.delete(id);
@@ -8569,7 +8485,6 @@
         const query = state.search.trim().toLowerCase();
         const scope = state.botScope === "all" ? "all" : "related";
         const view = state.inboxView || "all";
-        const todayMode = state.sessionTimeRange === "today";
         return orderedAssistants().filter((assistant) => {
           if (view === "snoozed" || view === "recent") return false;
           const alwaysVisible = assistant?.id === "matrix" || assistant?.uid === "ai-matrix";
@@ -8577,7 +8492,6 @@
           if (
             scope === "related"
             && view === "all"
-            && !todayMode
             && !botHasRelevantActivity(
               displayRuns,
               attentionFor(assistant).length,
@@ -8585,9 +8499,6 @@
             )
           ) {
             return false;
-          }
-          if (scope === "related" && view === "all" && todayMode && !alwaysVisible) {
-            if (!displayRuns.length && !attentionFor(assistant).length) return false;
           }
           if (view === "action" && !attentionForView(assistant).length) return false;
           if (view === "running" && !displayRuns.length) return false;
@@ -8979,6 +8890,32 @@
         button.title = state.attentionAutoExpand
           ? "点击关闭待我处理会话自动展开"
           : "点击开启待我处理会话自动展开";
+      }
+
+      async function loadIncludeArchived() {
+        try {
+          const raw = await space.storage?.get?.(INCLUDE_ARCHIVED_STORAGE_KEY);
+          state.includeArchivedSessions = Boolean(raw && typeof raw === "object" && raw.enabled === true);
+        } catch {
+          state.includeArchivedSessions = false;
+        }
+      }
+
+      async function persistIncludeArchived() {
+        try {
+          await space.storage?.set?.(INCLUDE_ARCHIVED_STORAGE_KEY, {
+            version: 1,
+            enabled: state.includeArchivedSessions,
+          });
+        } catch {}
+      }
+
+      function updateIncludeArchivedToggle() {
+        const button = $("include-archived-toggle");
+        if (!button) return;
+        button.setAttribute("aria-checked", state.includeArchivedSessions ? "true" : "false");
+        button.setAttribute("aria-label", state.includeArchivedSessions ? "关闭显示已归档会话" : "开启显示已归档会话");
+        button.title = state.includeArchivedSessions ? "点击隐藏已归档会话" : "点击显示已归档会话";
       }
 
       async function loadBotScope() {
@@ -14019,10 +13956,8 @@
         render();
         setGuideOpen(true);
       });
-      $("range-active")?.addEventListener("click", () => setSessionTimeRange("active"));
-      $("range-today")?.addEventListener("click", () => setSessionTimeRange("today"));
-      $("include-archived-btn")?.addEventListener("click", toggleIncludeArchivedSessions);
-      $("collapse-all-btn")?.addEventListener("click", collapseAllPanels);
+      $("include-archived-toggle")?.addEventListener("click", toggleIncludeArchivedSessions);
+      $("collapse-all-btn")?.addEventListener("click", toggleCollapseAllPanels);
 
       $("inbox-view-bar")?.addEventListener("click", (event) => {
         const chip = event.target.closest?.("[data-inbox-view]");
@@ -14236,6 +14171,7 @@
           botScope: state.botScope,
           flowAnimation: state.flowAnimation,
           multiColumn: state.multiColumn,
+          includeArchivedSessions: state.includeArchivedSessions,
         });
       }
 
@@ -14254,11 +14190,14 @@
         await loadRunAnimation();
         await loadRunAutoExpand();
         await loadAttentionAutoExpand();
+        await loadIncludeArchived();
         await loadBotScope();
         await loadFlowAnimation();
         await loadCardLayout();
         updateBotScopeUi();
         updateAttentionAutoExpandToggle();
+        updateIncludeArchivedToggle();
+        updateCollapseAllButton();
         updateEditModeUi();
         const hadCachedSnapshot = await hydrateSnapshotCache();
         if (hadCachedSnapshot) render();
@@ -14272,6 +14211,7 @@
             loadRunAnimation(),
             loadRunAutoExpand(),
             loadAttentionAutoExpand(),
+            loadIncludeArchived(),
             loadBotScope(),
             loadFlowAnimation(),
             loadCardLayout(),
