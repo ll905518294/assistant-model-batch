@@ -1,6 +1,6 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.13",
+  "version": "0.9.14",
   "description": "Batch or individually edit Mira bot default models and reasoning effort, sync the new model into recently active task sessions by their executing bot, see which bots are running and jump to their task cards or sessions, and apply reusable per-Agent presets.",
   "author": {
     "name": "ll905518294",
@@ -81,6 +81,13 @@
               "name": "get_session_targets",
               "title": "Read task card targets and flow fields of sessions",
               "titleZh": "读取会话对应的任务话题位置与任务流转字段",
+              "writes": false,
+              "timeoutSec": 30
+            },
+            {
+              "name": "get_session_items",
+              "title": "Read the Mira item linked to task sessions",
+              "titleZh": "读取任务会话关联的事项",
               "writes": false,
               "timeoutSec": 30
             },

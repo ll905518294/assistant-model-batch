@@ -70,6 +70,7 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
           }
           return { ok: true, targets };
         }
+        if (tool === "get_session_items") return { ok: true, items: {} };
         if (tool === "set_bot_enabled") {
           window.testState.disabled = !args.enabled;
           return { ok: true, assistant: { id: args.id, disabled: !args.enabled } };

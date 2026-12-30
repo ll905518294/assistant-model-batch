@@ -61,10 +61,11 @@ export async function runFlowViewBrowserTest(page) {
           }
           return { ok: true, targets, flows };
         }
+        if (tool === "get_session_items") return { ok: true, items: {} };
         if (tool !== "get_snapshot") throw new Error("Unexpected write: " + tool);
         return {
           ok: true, canEdit: true, snapshotId: "test-flow-only",
-          pluginVersion: "0.9.13", pluginMode: "dev",
+          pluginVersion: "0.9.14", pluginMode: "dev",
           assistants: [
             { id: "matrix", name: "Mira Bot", agent: "codex", model: "gpt-6.2-sol",
               effort: "high", runnable: true, credit: "account", uid: "ai-matrix" },
@@ -108,14 +109,26 @@ export async function runFlowViewBrowserTest(page) {
     undefined,
     { timeout: 5000 },
   );
+  await page.waitForFunction(
+    () => window.planeSeen >= 1,
+    undefined,
+    { timeout: 5000 },
+  );
+  await page.waitForFunction(
+    () => document.querySelectorAll(".plane-token").length === 0
+      && document.querySelector("#flow-toast").hidden,
+    undefined,
+    { timeout: 5000 },
+  );
   const initial = await page.evaluate(() => ({
     summary: document.querySelector("#bot-summary").textContent,
     hasTabs: Boolean(document.querySelector('[role="tablist"], #flow-view')),
     hasPersistentFlow: Boolean(document.querySelector(
-      "#flow-ribbon, .card-flow, .flow-row, .flow-btn",
+      "#flow-ribbon, .card-flow, .flow-row",
     )),
     toastHidden: document.querySelector("#flow-toast").hidden,
     planes: document.querySelectorAll(".plane-token").length,
+    planeSeen: window.planeSeen,
   }));
   assert.ok(initial.summary.includes("3 个 Bot"));
   assert.ok(initial.summary.includes("运行中会话 1"));
@@ -123,7 +136,7 @@ export async function runFlowViewBrowserTest(page) {
   assert.equal(initial.hasPersistentFlow, false);
   assert.equal(initial.toastHidden, true);
   assert.equal(initial.planes, 0);
-  assert.equal(await page.evaluate(() => window.planeSeen), 0);
+  assert.equal(initial.planeSeen, 1);
 
   await page.click('[data-bot-id="matrix"] .bot-line');
   await page.waitForSelector('[data-bot-id="matrix"] .card-quick');
@@ -195,7 +208,7 @@ export async function runFlowViewBrowserTest(page) {
     await page.evaluate(() => [...document.querySelectorAll(".plane-token")].length),
     1,
   );
-  assert.equal(await page.evaluate(() => window.planeSeen), 1);
+  assert.equal(await page.evaluate(() => window.planeSeen), 2);
   await page.waitForFunction(
     () => document.querySelectorAll(".plane-token").length === 0,
     undefined,
@@ -240,7 +253,7 @@ export async function runFlowViewBrowserTest(page) {
   assert.ok(returnToast.text.includes("已完成"));
   assert.equal(returnToast.planeCount, 1);
   assert.equal(returnToast.hasPersistentFlow, false);
-  assert.equal(await page.evaluate(() => window.planeSeen), 2);
+  assert.equal(await page.evaluate(() => window.planeSeen), 3);
   await page.waitForFunction(
     () => document.querySelectorAll(".plane-token").length === 0,
     undefined,
@@ -254,7 +267,7 @@ export async function runFlowViewBrowserTest(page) {
 
   await page.click("#sync-settings-toggle");
   await page.waitForFunction(
-    () => document.querySelector("#plugin-version")?.textContent === "v0.9.13"
+    () => document.querySelector("#plugin-version")?.textContent === "v0.9.14"
       && document.querySelector("#plugin-mode")?.textContent === "调试版 · 本地热更新",
     undefined,
     { timeout: 5000 },

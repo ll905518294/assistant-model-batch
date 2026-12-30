@@ -451,6 +451,75 @@ export async function readSessionTargets(cli, port, sessionKeys) {
   return sessionFlowsForSessionKeys(list, keys);
 }
 
+export function itemFromChatEvents(events, sessionKey, room = "") {
+  const key = typeof sessionKey === "string" ? sessionKey.trim() : "";
+  if (!key || !room) return null;
+  for (const event of Array.isArray(events) ? events : []) {
+    const card = event?.card && typeof event.card === "object" ? event.card : null;
+    if (!card || card.type !== "item") continue;
+    const cid = typeof event?.cid === "string" ? event.cid.trim() : "";
+    if (cid !== `task-item:${key}`) continue;
+    const no = positiveNumber(card.no);
+    const seq = positiveNumber(event?.seq);
+    if (!no || !seq) continue;
+    const text = typeof event?.text === "string" ? event.text : "";
+    const title = text.split(/\r?\n/)[0].trim()
+      || (typeof card.title === "string" ? card.title.trim() : "");
+    return { no, key: `T-${no}`, title, room, seq };
+  }
+  return null;
+}
+
+export async function readSessionItems(cli, port, sessionKeys) {
+  const keys = [...new Set(
+    (Array.isArray(sessionKeys) ? sessionKeys : [])
+      .map((key) => (typeof key === "string" ? key.trim() : ""))
+      .filter(Boolean),
+  )].slice(0, 100);
+  if (!keys.length) return { items: {} };
+  const rows = await cli.runJson(
+    ["--port", String(port), "sessions", "--limit", String(MAX_SESSIONS), "--full"],
+    30000,
+  );
+  const list = Array.isArray(rows)
+    ? rows
+    : Array.isArray(rows?.sessions)
+      ? rows.sessions
+      : [];
+  const byKey = new Map(
+    list
+      .filter((item) => typeof item?.sessionKey === "string" && item.sessionKey)
+      .map((item) => [item.sessionKey, item]),
+  );
+  const items = {};
+  for (const key of keys) {
+    const session = byKey.get(key);
+    if (!session) continue;
+    const target = chatTargetOfSession(session);
+    if (!target) continue;
+    const queries = [
+      { around: Math.max(1, target.seq - 1), limit: 8 },
+      { before: target.seq + 1, limit: 40 },
+    ];
+    for (const query of queries) {
+      try {
+        const out = await callAtom(cli, port, "chatHistory", {
+          reqId: `session-item-${crypto.randomUUID()}`,
+          room: target.room,
+          ...query,
+        }, 15000);
+        const page = frameOf(out, "chatPage");
+        const item = itemFromChatEvents(page.events, key, target.room);
+        if (item) {
+          items[key] = item;
+          break;
+        }
+      } catch {}
+    }
+  }
+  return { items };
+}
+
 export async function readChatTargets(cli, port, sessionKeys) {
   return (await readSessionTargets(cli, port, sessionKeys)).targets;
 }

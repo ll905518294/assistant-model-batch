@@ -6,6 +6,7 @@ import {
   chatTargetsForSessionKeys,
   clientSnapshot,
   flowOfSession,
+  itemFromChatEvents,
   modelAllowedForCredit,
   openBotChat,
   openChatCard,
@@ -423,10 +424,10 @@ async function testSnapshotIncludesAvailableAgents() {
   assert.deepEqual(client.agents, snapshot.agents);
   assert.equal(client.assistants[0].credit, "account");
   const versioned = clientSnapshot(
-    { ...snapshot, pluginVersion: "0.9.13", pluginMode: "dev" },
+    { ...snapshot, pluginVersion: "0.9.14", pluginMode: "dev" },
     "versioned-snapshot",
   );
-  assert.equal(versioned.pluginVersion, "0.9.13");
+  assert.equal(versioned.pluginVersion, "0.9.14");
   assert.equal(versioned.pluginMode, "dev");
 }
 
@@ -1638,6 +1639,27 @@ await testOpenChatCard();
 await testOpenBotChat();
 await testChatTargetsForRunningSessions();
 await testFlowMappingForSessions();
+{
+  const item = itemFromChatEvents([
+    { seq: 1346, card: { type: "dispatch", session: "codex:abc" }, cid: "dispatch:codex:abc" },
+    {
+      seq: 1347,
+      text: "将任务流转动画接入插件真实数据\n\n详细说明",
+      cid: "task-item:codex:abc",
+      card: { type: "item", no: 46 },
+    },
+  ], "codex:abc", "dm-ai-matrix+usr_test");
+  assert.deepEqual(item, {
+    no: 46,
+    key: "T-46",
+    title: "将任务流转动画接入插件真实数据",
+    room: "dm-ai-matrix+usr_test",
+    seq: 1347,
+  });
+  assert.equal(itemFromChatEvents([
+    { seq: 1348, text: "别的任务", cid: "task-item:codex:other", card: { type: "item", no: 47 } },
+  ], "codex:abc", "dm-ai-matrix+usr_test"), null);
+}
 await testSessionPreflightPerBotModels();
 await testApplySyncsSessionsPerExecutingBot();
 await testSessionOnlySyncUsesCurrentBotModel();

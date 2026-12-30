@@ -9,6 +9,7 @@ import {
   openBotChat,
   openChatCard,
   readChatTargets,
+  readSessionItems,
   readSessionTargets,
   readSnapshot,
   setAssistantEnabled,
@@ -107,6 +108,24 @@ const TOOLS = [
     name: "get_session_targets",
     description:
       "Read which task chat card each session opens and the task flow fields (dispatcher, executor, origin/record, doer DM, run state) when available.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sessionKeys: {
+          type: "array",
+          minItems: 1,
+          maxItems: 100,
+          items: { type: "string" },
+        },
+      },
+      required: ["sessionKeys"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_session_items",
+    description:
+      "Read the Mira item (T-number and title) linked to task sessions by their item card, when available.",
     inputSchema: {
       type: "object",
       properties: {
@@ -277,6 +296,17 @@ async function callTool(name, args) {
       targets: read.targets,
       flows: read.flows,
     });
+  }
+  if (name === "get_session_items") {
+    const value = asObject(args);
+    const keys = (Array.isArray(value.sessionKeys) ? value.sessionKeys : [])
+      .map((key) => (typeof key === "string" ? key.trim() : ""))
+      .filter(Boolean)
+      .slice(0, 100);
+    if (!keys.length) return toolResult({ ok: true, items: {} });
+    const port = await cli.resolvePort();
+    const read = await readSessionItems(cli, port, keys);
+    return toolResult({ ok: true, items: read.items });
   }
   if (name === "open_chat") {
     const port = await cli.resolvePort();
