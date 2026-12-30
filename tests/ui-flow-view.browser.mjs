@@ -325,6 +325,8 @@ export async function runFlowViewBrowserTest(page) {
       toastWidth: toast.getBoundingClientRect().width,
       toastRight: toast.getBoundingClientRect().right,
       buttonHeight: button?.getBoundingClientRect().height || 0,
+      buttonHitArea: Boolean(button)
+        && getComputedStyle(button, "::after").content !== "none",
       hasPersistentFlow: Boolean(document.querySelector(
         "#flow-ribbon, .card-flow, .flow-row",
       )),
@@ -332,7 +334,8 @@ export async function runFlowViewBrowserTest(page) {
   });
   assert.ok(mobile.scrollWidth <= mobile.innerWidth + 1, JSON.stringify(mobile));
   assert.ok(mobile.toastRight <= mobile.innerWidth + 1, JSON.stringify(mobile));
-  assert.ok(mobile.buttonHeight >= 44, JSON.stringify(mobile));
+  assert.ok(mobile.buttonHeight >= 20 && mobile.buttonHeight <= 28, JSON.stringify(mobile));
+  assert.equal(mobile.buttonHitArea, true);
   assert.equal(mobile.hasPersistentFlow, false);
   await page.click("#flow-toast .flow-btn");
   const calls = await page.evaluate(() => window.testCalls);

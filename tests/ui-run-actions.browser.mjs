@@ -412,9 +412,9 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
     ),
   );
   assert.deepEqual(rowLabels, [
-    ["同步此模型", "任务话题", "会话"],
+    ["同步此模型", "话题", "会话"],
     ["会话"],
-    ["任务话题", "会话"],
+    ["话题", "会话"],
   ]);
   const results = [];
   for (const theme of ["light", "dark"]) {
@@ -461,7 +461,7 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
           background: computed.backgroundColor, padding: computed.paddingInlineStart,
           contrast: (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05) };
       });
-      assert.deepEqual(style.labels, ["任务话题"]);
+      assert.deepEqual(style.labels, ["话题"]);
       assert.ok(style.contrast >= 4.5, `${theme}/${interaction}: invisible text ${JSON.stringify(style)}`);
       assert.equal(style.padding, "5px");
       results.push({ theme, interaction, ...style });

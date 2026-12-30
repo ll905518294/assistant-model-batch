@@ -11,36 +11,36 @@
   "extensions": {
     "pro.mira": {
       "apiVersion": 1,
-      "displayName": "Bot Model Batch",
-      "displayNameZh": "Bot 模型批量设置",
+      "displayName": "Bot Workbench",
+      "displayNameZh": "Bot工作台",
       "descriptionZh": "在 Mira 内批量或单独修改 Bot 的默认模型与推理强度，并把新模型同步到最近活跃的任务会话；可查看 Bot 的运行会话并跳转任务话题或会话，支持规则预设、快速启停和打开 Bot 对话。",
       "icon": "pro.mira/icon.png",
       "cover": "pro.mira/assets/cover.png",
       "screenshots": [
         {
-          "src": "pro.mira/assets/shot-cards.png",
-          "caption": "Select a batch of bots, change the model once, and apply only the bots that really change; every card shows current versus target values.",
-          "captionZh": "全选或多选后一次换模型，只应用真正会变化的 Bot；每张卡片先对照当前值与改后值。"
+          "src": "pro.mira/assets/cover.png",
+          "caption": "An all-in-one control desk for multi-bot models, live status, task flow and silent refresh.",
+          "captionZh": "多 Bot 值班台：批量换模型、看运行状态、追任务流转，兼顾缓存先显与静默刷新，一页盯住。"
         },
         {
-          "src": "pro.mira/assets/shot-sync.png",
-          "caption": "Sync the new model into recently active task sessions, matched by the executing bot; uncheck any session to leave it untouched.",
-          "captionZh": "把新模型同步到最近活跃的任务会话，按执行 Bot 匹配；不想改的会话可以逐个取消。"
+          "src": "pro.mira/assets/shot-cards.png",
+          "caption": "Edit models and reasoning effort across a batch of bots, review changes first, and sync recently active sessions by executing bot.",
+          "captionZh": "一次改完一批 Bot 的模型与推理强度，先对照再提交；近期活跃会话可按执行 Bot 一并同步。"
         },
         {
           "src": "pro.mira/assets/shot-running.png",
-          "caption": "See which bots are running, expand per-session status, and jump straight to the task card or session.",
-          "captionZh": "卡片显示运行中的会话数，展开看逐条状态，一键跳到任务话题或会话。"
-        },
-        {
-          "src": "pro.mira/assets/shot-presets.png",
-          "caption": "Save reusable rules per Agent plus per-bot overrides; one click loads a preset, double-click applies it.",
-          "captionZh": "按 Agent 保存默认规则并支持单 Bot 覆盖；单击载入，双击直接套用。"
+          "caption": "Green means running, amber means waiting, red means error. Jump to problem sessions and sync one running session to the bot model.",
+          "captionZh": "绿=运行中、橙=等你处理、红=报错；异常状态点击直达会话，单个运行会话可一键同步此模型。"
         },
         {
           "src": "pro.mira/assets/shot-compare.png",
-          "caption": "Only the fields that really change are highlighted; preflight catches incompatible effort or stale config before writing.",
-          "captionZh": "只高亮真正变化的字段；保存前预检强度与配置变化，失败会说明是哪个 Bot、哪一项。"
+          "caption": "T-xx item chips reveal titles on hover and open the item on click. Paper planes show cross-bot handoffs and completed-task returns.",
+          "captionZh": "T-xx 事项编号悬停看标题、点击打开事项；跨 Bot 任务交接纸飞机飞向执行 Bot，完成反向飞回。"
+        },
+        {
+          "src": "pro.mira/assets/shot-sync.png",
+          "caption": "Show cached cards first, refresh quietly in place without losing scroll or expanded state, and open version notes from the title.",
+          "captionZh": "切回页面先显示缓存，后台静默刷新不白屏；保留滚动与展开状态，标题版本号可查看更新说明。"
         }
       ],
       "category": "agents",
@@ -126,8 +126,8 @@
         "apps": [
           {
             "id": "main",
-            "title": "Bot Model Batch",
-            "titleZh": "Bot 模型批量设置",
+            "title": "Bot Workbench",
+            "titleZh": "Bot工作台",
             "ui": "pro.mira/ui/app.html",
             "surfaces": [
               "desktop",

@@ -193,7 +193,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
     storage: window.testState.storage,
     sectionTitle: document.querySelector(".pane-heading strong")?.textContent,
   }));
-  assert.equal(savedAfterDismiss.sectionTitle, "Bot 模型批量设置");
+  assert.equal(savedAfterDismiss.sectionTitle, "Bot工作台");
   assert.equal(
     savedAfterDismiss.storage["assistant-model-batch.last-seen-version.v1"].version,
     "0.9.17",

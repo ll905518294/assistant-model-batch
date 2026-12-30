@@ -338,15 +338,48 @@ function positiveNumber(value) {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
-function sessionBot(assistants, task) {
-  const executor = taskExecutor(task);
-  if (!executor) return null;
-  const key = normalizedBotKey(executor);
+export function normalizeModelId(value) {
+  let text = String(value ?? "").trim()
+    .replace(/[\u200b-\u200d\ufeff]/g, "")
+    .replace(/\s+/g, "")
+    .toLowerCase();
+  const unwrapped = /^(?:profile|account):[^~]+~(.+)$/.exec(text);
+  if (unwrapped) text = unwrapped[1];
+  return text;
+}
+
+export function modelsSame(left, right) {
+  const a = normalizeModelId(left);
+  const b = normalizeModelId(right);
+  return Boolean(a) && a === b;
+}
+
+function assistantByBotRef(assistants, ref) {
+  const key = normalizedBotKey(ref);
+  if (!key) return null;
   return assistants.find((assistant) =>
     botKeyOf(assistant) === key
     || normalizedBotKey(assistant?.id) === key
     || normalizedBotKey(assistant?.uid) === key
   ) ?? null;
+}
+
+function sessionBot(assistants, task) {
+  const executor = taskExecutor(task);
+  if (!executor) return null;
+  return assistantByBotRef(assistants, executor);
+}
+
+function sessionOwnerBot(assistants, item) {
+  const task = item?.task && typeof item.task === "object" ? item.task : null;
+  if (task) {
+    const bot = sessionBot(assistants, task);
+    if (bot) return bot;
+  }
+  const chatAssistant = typeof item?.chat?.assistant === "string"
+    ? item.chat.assistant.trim()
+    : "";
+  return chatAssistant ? assistantByBotRef(assistants, chatAssistant) : null;
 }
 
 export function chatTargetOfSession(item) {
@@ -422,12 +455,19 @@ export function sessionFlowsForSessionKeys(rawSessions, sessionKeys) {
   }
   const targets = {};
   const flows = {};
+  const models = {};
   for (const key of keys) {
     const item = byKey.get(key);
     targets[key] = item ? chatTargetOfSession(item) : null;
     flows[key] = item ? flowOfSession(item) : null;
+    models[key] = item
+      ? {
+        model: typeof item.model === "string" ? item.model : "",
+        effort: typeof item.effort === "string" ? item.effort : "",
+      }
+      : null;
   }
-  return { targets, flows };
+  return { targets, flows, models };
 }
 
 export function chatTargetsForSessionKeys(rawSessions, sessionKeys) {
@@ -438,7 +478,7 @@ export async function readSessionTargets(cli, port, sessionKeys) {
   const keys = (Array.isArray(sessionKeys) ? sessionKeys : [])
     .map((key) => (typeof key === "string" ? key.trim() : ""))
     .filter(Boolean);
-  if (!keys.length) return { targets: {}, flows: {} };
+  if (!keys.length) return { targets: {}, flows: {}, models: {} };
   const rows = await cli.runJson(
     ["--port", String(port), "sessions", "--limit", String(MAX_SESSIONS), "--full"],
     30000,
@@ -449,6 +489,31 @@ export async function readSessionTargets(cli, port, sessionKeys) {
       ? rows.sessions
       : [];
   return sessionFlowsForSessionKeys(list, keys);
+}
+
+async function readRawSessions(cli, port) {
+  const rows = await cli.runJson(
+    ["--port", String(port), "sessions", "--limit", String(MAX_SESSIONS), "--full"],
+    30000,
+  );
+  return Array.isArray(rows)
+    ? rows
+    : Array.isArray(rows?.sessions)
+      ? rows.sessions
+      : [];
+}
+
+async function readRawSession(cli, port, sessionKey) {
+  const key = typeof sessionKey === "string" ? sessionKey.trim() : "";
+  if (!key) return null;
+  try {
+    const list = await readRawSessions(cli, port);
+    return list.find((item) =>
+      typeof item?.sessionKey === "string" && item.sessionKey.trim() === key
+    ) || null;
+  } catch {
+    return null;
+  }
 }
 
 export function itemFromChatEvents(events, sessionKey, room = "") {
@@ -1481,7 +1546,7 @@ export function preflightSessionUpdates(
       continue;
     }
 
-    if (session.model === model) {
+    if (modelsSame(session.model, model)) {
       unchanged.push({
         sessionKey,
         botId,
@@ -1644,7 +1709,37 @@ export async function syncSessionModel(
   ) {
     snap = await readSnapshot(cli, port);
   }
-  const session = (snap.sessions || []).find((item) => item?.sessionKey === key);
+  const current = await readAssistants(cli, port);
+  let session = (snap.sessions || []).find((item) => item?.sessionKey === key) || null;
+  let workingSnap = snap;
+  if (!session) {
+    const raw = await readRawSession(cli, port, key);
+    if (raw) {
+      const bot = sessionOwnerBot(current.assistants, raw);
+      if (!bot) {
+        return {
+          ok: false,
+          code: "session-bot-missing",
+          message: sessionSyncErrorMessage("session-bot-missing"),
+        };
+      }
+      session = {
+        sessionKey: key,
+        title: typeof raw.title === "string" ? raw.title : "",
+        model: typeof raw.model === "string" ? raw.model : "",
+        effort: typeof raw.effort === "string" ? raw.effort : "",
+        status: typeof raw.runState === "string" ? raw.runState : "",
+        updatedAt: positiveNumber(raw.updatedAt),
+        lastActivityAt: positiveNumber(raw.updatedAt),
+        botId: String(bot.id ?? ""),
+        botName: String(bot.name ?? bot.id ?? ""),
+      };
+      workingSnap = {
+        ...snap,
+        sessions: [...(snap.sessions || []), session],
+      };
+    }
+  }
   if (!session) {
     return {
       ok: false,
@@ -1660,10 +1755,9 @@ export async function syncSessionModel(
       message: sessionSyncErrorMessage("session-bot-missing"),
     };
   }
-  const current = await readAssistants(cli, port);
   const targetAgent = typeof agent === "string" ? agent.trim() : "";
   const preflight = preflightSessionUpdates(
-    snap,
+    workingSnap,
     current.assistants,
     [{
       id: botId,

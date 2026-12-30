@@ -95,6 +95,11 @@ export async function runRunStatusSyncBrowserTest(page) {
       updatedAt: now,
       assistant: { id: "ai-design-sr8rur", name: "设计" },
     },
+    {
+      key: "codex:dm-chat", title: "主 Bot 私聊", status: "running",
+      activity: "thinking", updatedAt: now,
+      assistant: { id: "ai-developer-uvjoiv", name: "产品研发" },
+    },
   ];
   const flows = {
     "codex:run-old": {
@@ -127,6 +132,13 @@ export async function runRunStatusSyncBrowserTest(page) {
         },
       },
       syncCalls: [],
+      models: {
+        "codex:run-old": { model: "gpt-6.1-sol", effort: "high" },
+        "codex:run-fail": { model: "gpt-6.1-sol", effort: "high" },
+        "codex:wait-1": { model: "gpt-6.2-sol", effort: "high" },
+        "codex:err-1": { model: "group/mg-dgz", effort: "high" },
+        "codex:dm-chat": { model: "gpt-6.2-sol", effort: "high" },
+      },
       openSessions: [],
       deferSync: false,
       syncFailure: false,
@@ -155,12 +167,14 @@ export async function runRunStatusSyncBrowserTest(page) {
           if (tool === "get_session_targets") {
             const targets = {};
             const flows = {};
+            const models = {};
             for (const key of args.sessionKeys) {
               const flow = window.testState.flows[key] || null;
               flows[key] = flow;
               targets[key] = flow ? { room: flow.chatRoom, seq: flow.chatSeq } : null;
+              models[key] = window.testState.models[key] || null;
             }
-            return { ok: true, targets, flows };
+            return { ok: true, targets, flows, models };
           }
           if (tool === "get_session_items") {
             const items = {};
@@ -210,7 +224,7 @@ export async function runRunStatusSyncBrowserTest(page) {
   await page.waitForFunction(
     () => {
       const text = document.querySelector("#bot-summary")?.textContent || "";
-      return text.includes("运行中会话 2")
+      return text.includes("运行中会话 3")
         && text.includes("等待 1")
         && text.includes("报错 1");
     },
@@ -225,7 +239,7 @@ export async function runRunStatusSyncBrowserTest(page) {
     designTone: document.querySelector('[data-bot-id="design-sr8rur"] .run-pill')?.className,
     designCardTone: document.querySelector('[data-bot-id="design-sr8rur"]')?.className,
   }));
-  assert.ok(cardState.developerPill.includes("运行 2"), JSON.stringify(cardState));
+  assert.ok(cardState.developerPill.includes("运行 3"), JSON.stringify(cardState));
   assert.ok(cardState.developerPill.includes("等待 1"), JSON.stringify(cardState));
   assert.ok(cardState.developerTone.includes("waiting"), JSON.stringify(cardState));
   assert.ok(cardState.designPill.includes("报错 1"), JSON.stringify(cardState));
@@ -243,6 +257,35 @@ export async function runRunStatusSyncBrowserTest(page) {
   }));
   assert.equal(statusRows.waiting, "等待你处理");
   assert.ok(statusRows.running.some((text) => text === "思考中"), JSON.stringify(statusRows));
+  await page.waitForFunction(
+    () => window.testCalls.some((item) => item.tool === "get_session_targets"
+      && Array.isArray(item.args.sessionKeys)
+      && item.args.sessionKeys.includes("codex:dm-chat")),
+    undefined,
+    { timeout: 5000 },
+  );
+  const runRowsInitially = await page.evaluate(() => {
+    const row = (title) => [...document.querySelectorAll(
+      '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
+    )].find((item) => item.textContent.includes(title));
+    const describe = (title) => {
+      const node = row(title);
+      return {
+        model: node?.querySelector(".run-model")?.textContent || "",
+        sync: Boolean(node?.querySelector(".run-sync-btn")),
+      };
+    };
+    return {
+      old: describe("运行中的旧模型任务"),
+      fail: describe("同步失败后重试"),
+      same: describe("等你确认的任务"),
+      dm: describe("主 Bot 私聊"),
+    };
+  });
+  assert.deepEqual(runRowsInitially.old, { model: "当前 gpt-6.1-sol", sync: true });
+  assert.deepEqual(runRowsInitially.fail, { model: "当前 gpt-6.1-sol", sync: true });
+  assert.deepEqual(runRowsInitially.same, { model: "", sync: false });
+  assert.deepEqual(runRowsInitially.dm, { model: "", sync: false });
   const readJumpStyle = () => page.evaluate(() => {
     const card = document.querySelector('[data-bot-id="developer-uvjoiv"]');
     const pick = (node) => {
@@ -343,7 +386,8 @@ export async function runRunStatusSyncBrowserTest(page) {
       const row = [...document.querySelectorAll(
         '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
       )].find((item) => item.textContent.includes("运行中的旧模型任务"));
-      return row?.querySelector(".run-model")?.textContent === "gpt-6.2-sol"
+      return !row?.querySelector(".run-model")
+        && !row?.querySelector(".run-sync-btn")
         && row?.querySelector(".run-sync-msg.ok")?.textContent.includes("已同步");
     },
     undefined,
@@ -390,6 +434,71 @@ export async function runRunStatusSyncBrowserTest(page) {
     undefined,
     { timeout: 5000 },
   );
+  const retryRowState = await page.evaluate(() => {
+    const row = [...document.querySelectorAll(
+      '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
+    )].find((item) => item.textContent.includes("同步失败后重试"));
+    return {
+      model: Boolean(row?.querySelector(".run-model")),
+      sync: Boolean(row?.querySelector(".run-sync-btn")),
+      message: row?.querySelector(".run-sync-msg.ok")?.textContent || "",
+    };
+  });
+  assert.equal(retryRowState.model, false);
+  assert.equal(retryRowState.sync, false);
+  assert.ok(retryRowState.message.includes("已同步"), JSON.stringify(retryRowState));
+
+  await page.click('[data-bot-id="developer-uvjoiv"] .bot-name');
+  await page.waitForSelector('[data-bot-id="developer-uvjoiv"] .card-quick', {
+    timeout: 5000,
+  });
+  const pickCardModel = async (modelId) => {
+    await page.evaluate(() => {
+      const card = document.querySelector('[data-bot-id="developer-uvjoiv"]');
+      card.querySelectorAll(".quick-trigger")[1].click();
+    });
+    await page.waitForSelector('[data-bot-id="developer-uvjoiv"] .card-options', {
+      timeout: 5000,
+    });
+    await page.evaluate((target) => {
+      const option = [...document.querySelectorAll(
+        '[data-bot-id="developer-uvjoiv"] .card-options .model-option',
+      )].find((item) => item.textContent.includes(target));
+      option.click();
+    }, modelId);
+  };
+  await pickCardModel("gpt-6.1-sol");
+  await page.waitForFunction(
+    () => {
+      const byTitle = (title) => [...document.querySelectorAll(
+        '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
+      )].find((item) => item.textContent.includes(title));
+      const dm = byTitle("主 Bot 私聊");
+      const same = byTitle("等你确认的任务");
+      return dm?.querySelector(".run-model")?.textContent === "当前 gpt-6.2-sol"
+        && Boolean(dm?.querySelector(".run-sync-btn"))
+        && same?.querySelector(".run-model")?.textContent === "当前 gpt-6.2-sol"
+        && Boolean(same?.querySelector(".run-sync-btn"));
+    },
+    undefined,
+    { timeout: 5000 },
+  );
+  await pickCardModel("gpt-6.2-sol");
+  await page.waitForFunction(
+    () => {
+      const byTitle = (title) => [...document.querySelectorAll(
+        '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
+      )].find((item) => item.textContent.includes(title));
+      const dm = byTitle("主 Bot 私聊");
+      const same = byTitle("等你确认的任务");
+      return !dm?.querySelector(".run-model")
+        && !dm?.querySelector(".run-sync-btn")
+        && !same?.querySelector(".run-model")
+        && !same?.querySelector(".run-sync-btn");
+    },
+    undefined,
+    { timeout: 5000 },
+  );
 
   await page.cdp("Emulation.setDeviceMetricsOverride", {
     width: 390, height: 844, deviceScaleFactor: 1, mobile: true,
@@ -402,10 +511,13 @@ export async function runRunStatusSyncBrowserTest(page) {
       scrollWidth: row.scrollWidth,
       clientWidth: row.clientWidth,
       height: row.getBoundingClientRect().height,
+      buttonsVisible: [...row.querySelectorAll(".run-actions button")].every((node) =>
+        node.getBoundingClientRect().width > 0),
     })),
   }));
   assert.ok(mobile.pageWidth <= mobile.innerWidth + 1, JSON.stringify(mobile));
   assert.ok(mobile.rows.every((row) => row.scrollWidth <= row.clientWidth + 1), JSON.stringify(mobile));
   assert.ok(mobile.rows.every((row) => row.height <= 36), JSON.stringify(mobile));
+  assert.ok(mobile.rows.every((row) => row.buttonsVisible), JSON.stringify(mobile));
   console.log("run status sync browser test passed");
 }

@@ -312,6 +312,7 @@ async function callTool(name, args) {
       ok: true,
       targets: read.targets,
       flows: read.flows,
+      models: read.models,
     });
   }
   if (name === "get_session_items") {

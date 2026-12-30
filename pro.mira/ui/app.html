@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Bot 模型批量设置</title>
+  <title>Bot工作台</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -12,6 +12,8 @@
       --bad: light-dark(#b43b3b, #ff9d9d);
       --soft: color-mix(in srgb, var(--primary) 11%, transparent);
       --soft-border: color-mix(in srgb, var(--primary) 30%, var(--border));
+      --radius-sm: 4px;
+      --radius-md: 6px;
     }
 
     * {
@@ -2565,11 +2567,6 @@
         min-height: 38px;
       }
     }
-    @media (max-width: 760px) {
-      .flow-toast .flow-btn {
-        min-height: 44px;
-      }
-    }
   </style>
   <style>
     body {
@@ -3364,6 +3361,185 @@
         animation: none;
       }
     }
+
+    /* 小圆角与轻边框：控件用 4px，卡片与浮层用 6px；头像/状态点保持圆形。 */
+    button,
+    select,
+    .badge,
+    .run-item-chip,
+    .run-status,
+    .run-sync-btn,
+    .run-open-btn,
+    .selection-actions button,
+    .field-block input,
+    .filter-grid input,
+    .drag-handle,
+    .disabled-toggle,
+    .bot-open-btn,
+    .compare-field,
+    .compare-new,
+    .quick-trigger,
+    .action-row button:not(.primary),
+    .version-mode,
+    .session-sync-head select,
+    .session-sync-actions button,
+    .session-row,
+    .search-toggle,
+    .search-row input,
+    .combo,
+    .combo select,
+    .combo-button,
+    .model-option,
+    .preset-chip,
+    .preset-remove,
+    .preset-manage-btn,
+    .preset-manager-item input,
+    .preset-manager-row button,
+    .preset-manager-item button,
+    .preset-rule-tag,
+    .version-pill,
+    .version-notice,
+    .version-popover-close,
+    .version-entry-badge,
+    .guide-btn,
+    #apply.primary,
+    .guide-kicker,
+    .guide-close,
+    .guide-step-num,
+    .guide-shot img,
+    .flow-toast .flow-btn {
+      border-radius: var(--radius-sm);
+    }
+
+    .mark,
+    .notice,
+    .card,
+    .controls,
+    .bot-card,
+    .card-options,
+    .bot-pane,
+    .action-pane,
+    .session-sync,
+    .settings-group,
+    .run-animation-setting,
+    .combo-menu,
+    .preset-manager,
+    .preset-rule-list,
+    .brand-mark,
+    .version-popover,
+    .guide-sheet,
+    .guide-hero,
+    .guide-step,
+    .guide-section,
+    .guide-shot,
+    .guide-faq details,
+    .flow-toast,
+    .bot-avatar,
+    .bot-switch {
+      border-radius: var(--radius-md);
+    }
+
+    .guide-hero {
+      overflow: hidden;
+    }
+
+    .guide-hero img,
+    .guide-hero figcaption {
+      border-radius: 0;
+    }
+
+    .flow-toast {
+      gap: 6px;
+      padding: 6px 9px;
+      border-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+      box-shadow: 0 6px 18px color-mix(in srgb, #1e293b 12%, transparent);
+    }
+
+    .flow-toast .flow-btn {
+      position: relative;
+      min-height: 22px;
+      padding: 0 6px;
+      border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+      background: transparent;
+      color: var(--primary);
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .flow-toast .flow-btn::after {
+      content: "";
+      position: absolute;
+      inset: -11px -6px;
+    }
+
+    .flow-toast .flow-btn:hover {
+      background: color-mix(in srgb, var(--primary) 8%, transparent);
+    }
+
+    .run-actions {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    .run-actions > button {
+      flex: none;
+    }
+
+    .run-model {
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 112px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--muted-foreground);
+      font-size: 9px;
+      line-height: 1.3;
+    }
+
+    @media (max-width: 520px) {
+      .run-model {
+        max-width: 72px;
+      }
+    }
+
+    .list-shell {
+      container-type: inline-size;
+    }
+
+    .bot-list,
+    .bot-list.multi-column {
+      grid-template-columns: 1fr;
+    }
+
+    @container (min-width: 720px) {
+      .bot-list.multi-column {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @container (min-width: 1080px) {
+      .bot-list.multi-column {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .flow-toast {
+        top: auto;
+        bottom: max(8px, env(safe-area-inset-bottom));
+        max-width: calc(100vw - 16px);
+      }
+
+      .flow-toast .flow-btn {
+        min-height: 22px;
+      }
+    }
+
+    .bot-compare {
+      max-width: 560px;
+    }
   </style>
 </head>
 <body>
@@ -3377,7 +3553,7 @@
           </svg>
           <div class="pane-heading">
             <div class="pane-title-line">
-              <strong>Bot 模型批量设置</strong>
+              <strong>Bot工作台</strong>
               <button id="header-version" class="version-pill" type="button" aria-label="查看插件版本与更新说明" aria-haspopup="dialog" aria-expanded="false" aria-controls="version-popover" title="查看版本更新说明">v—</button>
               <span id="version-update-dot" class="version-update-dot" hidden title="有新的版本更新说明"></span>
             </div>
@@ -3590,6 +3766,13 @@
               <button id="flow-animation-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭任务流转动画" title="点击关闭任务流转动画"></button>
             </div>
           </div>
+          <div class="run-animation-setting">
+            <div class="run-animation-copy">
+              <strong>多列卡片布局</strong>
+              <span>默认单列；开启后，面板较宽时自动并排显示多张卡片，手机与窄侧边栏仍保持单列。</span>
+            </div>
+            <button id="multi-column-toggle" class="bot-switch" type="button" role="switch" aria-checked="false" aria-label="开启多列卡片布局" title="点击开启多列卡片布局"></button>
+          </div>
         </section>
         <div class="settings-version">
           <span>当前插件版本</span>
@@ -3794,6 +3977,8 @@
         lastItemFetch: 0,
         runSyncStates: {},
         syncingRunSessions: new Set(),
+        sessionModels: {},
+        sessionModelsUnsupported: false,
         chatTargetsLoading: false,
         lastTargetFetch: 0,
         sessionsWithoutTime: 0,
@@ -3819,6 +4004,7 @@
         suppressCardClickUntil: 0,
         runAnimation: true,
         runAutoExpand: true,
+        multiColumn: false,
         flowDetails: {},
         knownFlowKeys: new Set(),
         flowBaselineReady: false,
@@ -3841,6 +4027,7 @@
       const RUN_ANIMATION_STORAGE_KEY = "assistant-model-batch.run-animation.v1";
       const RUN_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.run-auto-expand.v1";
       const FLOW_ANIMATION_STORAGE_KEY = "assistant-model-batch.flow-animation.v1";
+      const CARD_LAYOUT_STORAGE_KEY = "assistant-model-batch.card-layout.v1";
       const SNAPSHOT_CACHE_STORAGE_KEY = "assistant-model-batch.snapshot-cache.v1";
       const VERSION_SEEN_STORAGE_KEY = "assistant-model-batch.last-seen-version.v1";
       const FLOW_FRESH_MS = 15 * 60 * 1000;
@@ -3848,11 +4035,15 @@
       const PLUGIN_CHANGELOG = [
         {
           version: "0.9.17",
-          summary: "纸飞机飞行更舒缓、有弧线，流转提示移至底部",
+          summary: "纸飞机弧线慢飞、底部提示 · Bot工作台改名与默认单列",
           items: [
             "纸飞机放慢到约 2–3 秒，沿弧线飞行，机头跟随轨迹并带轻微滑翔感；",
             "流转提示移到面板底部，模型选择区操作时自动让位；",
-            "设置里新增「预览流转动画」，可随时播放一次查看效果。",
+            "设置里新增「预览流转动画」，可随时播放一次查看效果；",
+            "插件显示名改为 Bot工作台（Bot Workbench），唯一 id 与存储键不变；",
+            "运行会话模型一致时隐藏、不一致才在「同步此模型」旁显示当前模型，并修复普通会话误显示同步按钮；",
+            "「任务话题」按钮精简为「话题」；卡片默认单列，可在设置中开启多列布局；",
+            "统一小圆角、轻边框，流转提示入口改为轻量小圆角按钮。",
           ],
         },
         {
@@ -4064,14 +4255,14 @@
         return syncableSessions()
           .filter((session) =>
             state.sessionSelected.has(session.sessionKey)
-            && session.model !== sessionTarget(session)
+            && !modelsSame(session.model, sessionTarget(session))
           )
           .map((session) => ({ sessionKey: session.sessionKey }));
       }
 
       function sessionsNeedingChange() {
         return syncableSessions().filter(
-          (session) => session.model !== sessionTarget(session),
+          (session) => !modelsSame(session.model, sessionTarget(session)),
         );
       }
 
@@ -4083,7 +4274,7 @@
         );
         if (state.sessionSync && state.sessionAutoSelect) {
           for (const session of all) {
-            if (session.model !== sessionTarget(session)) {
+            if (!modelsSame(session.model, sessionTarget(session))) {
               next.add(session.sessionKey);
             }
           }
@@ -5311,6 +5502,46 @@
         }
       }
 
+      function applyCardLayout() {
+        for (const list of document.querySelectorAll(".bot-list")) {
+          list.classList.toggle("multi-column", state.multiColumn);
+        }
+        const button = $("multi-column-toggle");
+        if (!button) return;
+        button.setAttribute("aria-checked", state.multiColumn ? "true" : "false");
+        button.setAttribute(
+          "aria-label",
+          state.multiColumn ? "关闭多列卡片布局" : "开启多列卡片布局",
+        );
+        button.title = state.multiColumn
+          ? "点击关闭多列卡片布局"
+          : "点击开启多列卡片布局";
+      }
+
+      async function loadCardLayout() {
+        try {
+          const raw = await space.storage?.get?.(CARD_LAYOUT_STORAGE_KEY);
+          const enabled = typeof raw === "boolean"
+            ? raw
+            : Boolean(raw && typeof raw === "object" && raw.multiColumn === true);
+          state.multiColumn = enabled;
+        } catch {
+          state.multiColumn = false;
+        }
+        applyCardLayout();
+      }
+
+      async function persistCardLayout() {
+        try {
+          await space.storage?.set?.(CARD_LAYOUT_STORAGE_KEY, {
+            version: 1,
+            multiColumn: state.multiColumn,
+          });
+        } catch {
+          // The page still keeps this session's preference when storage is unavailable.
+        }
+      }
+
       function syncBotOrder() {
         if (!state.assistants.length) return;
         const ids = new Set(state.assistants.map((assistant) => assistant.id));
@@ -6316,25 +6547,42 @@
 
       function sessionModelOf(session) {
         if (!session) return "";
+        const key = typeof session.sessionKey === "string" ? session.sessionKey : "";
         if (typeof session.model === "string" && session.model) return session.model;
-        const found = state.sessions.find((item) => item?.sessionKey === session.sessionKey);
-        return typeof found?.model === "string" ? found.model : "";
+        const found = state.sessions.find((item) => item?.sessionKey === key);
+        if (found && typeof found.model === "string" && found.model) return found.model;
+        const fetched = key ? state.sessionModels?.[key] : null;
+        return fetched && typeof fetched.model === "string" ? fetched.model : "";
+      }
+
+      function normalizeModelId(value) {
+        let text = String(value ?? "").trim()
+          .replace(/[\u200b-\u200d\ufeff]/g, "")
+          .replace(/\s+/g, "")
+          .toLowerCase();
+        const unwrapped = /^(?:profile|account):[^~]+~(.+)$/.exec(text);
+        if (unwrapped) text = unwrapped[1];
+        return text;
+      }
+
+      function modelsSame(left, right) {
+        const a = normalizeModelId(left);
+        const b = normalizeModelId(right);
+        return Boolean(a) && a === b;
       }
 
       function runSyncTarget(assistant, session) {
         const pending = pendingTarget(assistant);
-        const explicit = Boolean(pending?.model);
         const model = String(pending?.model || assistant?.model || "").trim();
-        if (!model) return null;
+        const currentModel = sessionModelOf(session).trim();
+        if (!model || !currentModel) return null;
         const agent = String(pending?.agent || assistant?.agent || "").trim();
-        const currentModel = sessionModelOf(session);
-        if (!explicit && !currentModel) return null;
         return {
           model,
           agent,
           effort: pending?.effort || assistant?.effort || "",
           currentModel,
-          same: Boolean(currentModel) && currentModel === model,
+          same: modelsSame(currentModel, model),
         };
       }
 
@@ -6409,6 +6657,7 @@
             if (live) live.model = applied;
             const stored = state.sessions.find((item) => item.sessionKey === key);
             if (stored) stored.model = applied;
+            state.sessionModels[key] = { model: applied, effort: "" };
             state.runSyncStates[key] = {
               status: "ok",
               text: data?.unchanged
@@ -6580,14 +6829,6 @@
             });
             meta.append(status);
           }
-          const model = sessionModelOf(session);
-          if (model) {
-            const modelNode = document.createElement("span");
-            modelNode.className = "run-model";
-            modelNode.textContent = model;
-            modelNode.title = `会话当前模型：${model}`;
-            meta.append(modelNode);
-          }
           const syncTarget = runSyncTarget(assistant, session);
           const syncState = runSyncStateFor(session.sessionKey, syncTarget);
           if (syncState && syncState.status !== "syncing") {
@@ -6602,6 +6843,12 @@
           const actions = document.createElement("div");
           actions.className = "run-actions";
           if (syncTarget && !syncTarget.same) {
+            const modelNode = document.createElement("span");
+            modelNode.className = "run-model";
+            modelNode.textContent = `当前 ${syncTarget.currentModel}`;
+            modelNode.title = `会话当前模型：${syncTarget.currentModel}（目标：${syncTarget.model}）`;
+            modelNode.setAttribute("aria-label", modelNode.title);
+            actions.append(modelNode);
             const syncing = state.syncingRunSessions.has(session.sessionKey);
             const sync = document.createElement("button");
             sync.type = "button";
@@ -6624,8 +6871,8 @@
             const chat = document.createElement("button");
             chat.type = "button";
             chat.className = "run-open-btn chat-action";
-            chat.textContent = "任务话题";
-            chat.title = "打开助手对话中的任务话题卡片";
+            chat.textContent = "话题";
+            chat.title = "打开任务话题";
             chat.addEventListener("click", (event) => {
               event.stopPropagation();
               const target = sessionChatTarget(session.sessionKey);
@@ -7061,6 +7308,8 @@
       function renderRows() {
         const list = $("bot-list");
         const disabledList = $("disabled-bot-list");
+        list.classList.toggle("multi-column", state.multiColumn);
+        disabledList.classList.toggle("multi-column", state.multiColumn);
         const listShell = list.closest(".list-shell");
         const scrollArea = list.closest(".scroll-area");
         const scrollTop = scrollArea?.scrollTop || 0;
@@ -7612,43 +7861,78 @@
         return found ? normalizeChatTarget(found.chatRoom, found.chatSeq) : null;
       }
 
+      function sessionHasKnownModel(sessionKey) {
+        const live = state.liveSessions.find((item) => item?.sessionKey === sessionKey);
+        if (live && typeof live.model === "string" && live.model.trim()) return true;
+        const stored = state.sessions.find((item) => item?.sessionKey === sessionKey);
+        return Boolean(stored && typeof stored.model === "string" && stored.model.trim());
+      }
+
       async function ensureChatTargets(sessionKeys) {
         if (state.chatTargetsLoading || !window.space?.service?.call) return;
-        const unknown = [];
+        const needTargets = [];
+        const needModels = [];
         for (const raw of Array.isArray(sessionKeys) ? sessionKeys : []) {
           const key = typeof raw === "string" ? raw.trim() : "";
-          if (!key || Object.prototype.hasOwnProperty.call(state.chatTargets, key)) continue;
-          if (!unknown.includes(key)) unknown.push(key);
+          if (!key) continue;
+          if (
+            !Object.prototype.hasOwnProperty.call(state.chatTargets, key)
+            && !needTargets.includes(key)
+          ) {
+            needTargets.push(key);
+          }
+          if (
+            state.sessionModelsUnsupported !== true
+            && !Object.prototype.hasOwnProperty.call(state.sessionModels, key)
+            && !sessionHasKnownModel(key)
+            && !needModels.includes(key)
+          ) {
+            needModels.push(key);
+          }
         }
-        if (!unknown.length) return;
+        const requested = [...new Set([...needTargets, ...needModels])].slice(0, 100);
+        if (!requested.length) return;
         const now = Date.now();
         if (now - state.lastTargetFetch < 2500) return;
         state.lastTargetFetch = now;
         state.chatTargetsLoading = true;
         try {
           const got = await space.service.call("mirasim", "get_session_targets", {
-            sessionKeys: unknown.slice(0, 100),
+            sessionKeys: requested,
           });
           const data = unwrapServiceResult(got);
-          if (
-            got?.isError
-            || data?.ok === false
-            || !data?.targets
-            || typeof data.targets !== "object"
-          ) {
+          if (got?.isError || data?.ok === false) {
             return;
           }
           let changed = false;
+          if (data.models && typeof data.models === "object") {
+            for (const key of requested) {
+              if (!Object.prototype.hasOwnProperty.call(data.models, key)) continue;
+              const value = data.models[key];
+              if (!value || typeof value !== "object") continue;
+              const model = typeof value.model === "string" ? value.model.trim() : "";
+              const effort = typeof value.effort === "string" ? value.effort.trim() : "";
+              const previous = state.sessionModels[key];
+              if (!previous || previous.model !== model || previous.effort !== effort) {
+                state.sessionModels[key] = { model, effort };
+                changed = true;
+              }
+            }
+          } else if (needModels.length) {
+            state.sessionModelsUnsupported = true;
+          }
           const newFlowKeys = [];
           const newReturnKeys = [];
-          for (const key of unknown) {
-            if (!Object.prototype.hasOwnProperty.call(data.targets, key)) continue;
-            const value = data.targets[key];
-            state.chatTargets[key] = normalizeChatTarget(value?.room, value?.seq);
-            changed = true;
+          if (data.targets && typeof data.targets === "object") {
+            for (const key of needTargets) {
+              if (!Object.prototype.hasOwnProperty.call(data.targets, key)) continue;
+              const value = data.targets[key];
+              state.chatTargets[key] = normalizeChatTarget(value?.room, value?.seq);
+              changed = true;
+            }
           }
           if (data.flows && typeof data.flows === "object") {
-            for (const key of unknown) {
+            for (const key of needTargets) {
               if (!Object.prototype.hasOwnProperty.call(data.flows, key)) continue;
               const incoming = normalizeFlowMeta(data.flows[key]);
               if (!incoming) continue;
@@ -8075,7 +8359,7 @@
         const selected = all.filter(
           (session) =>
             state.sessionSelected.has(session.sessionKey)
-            && session.model !== sessionTarget(session),
+            && !modelsSame(session.model, sessionTarget(session)),
         ).length;
 
         if (!SESSION_RANGE_MS[state.sessionRange]) state.sessionRange = "30m";
@@ -8117,7 +8401,7 @@
         list.replaceChildren();
         for (const session of all) {
           const target = sessionTarget(session);
-          const same = session.model === target;
+          const same = modelsSame(session.model, target);
           const row = document.createElement("label");
           row.className = "session-row";
 
@@ -8403,6 +8687,7 @@
             ? data.optionErrors
             : {};
           state.sessions = Array.isArray(data.sessions) ? data.sessions : [];
+          state.sessionModels = {};
           const snapshotFlowKeys = [];
           const returnKeys = [];
           for (const session of state.sessions) {
@@ -8786,6 +9071,11 @@
         event.stopPropagation();
         previewFlowAnimation();
       });
+      $("multi-column-toggle").addEventListener("click", () => {
+        state.multiColumn = !state.multiColumn;
+        applyCardLayout();
+        persistCardLayout();
+      });
       $("disabled-toggle").addEventListener("click", () => {
         state.disabledGroupOpen = !state.disabledGroupOpen;
         if (!state.disabledGroupOpen) {
@@ -8868,12 +9158,13 @@
           runAnimation: state.runAnimation,
           runAutoExpand: state.runAutoExpand,
           flowAnimation: state.flowAnimation,
+          multiColumn: state.multiColumn,
         });
       }
 
       async function boot() {
         try {
-          space.ui?.title?.("Bot 模型批量设置");
+          space.ui?.title?.("Bot工作台");
           const me = await space.me();
           state.role = me?.role || "";
           state.userId = typeof me?.id === "string" ? me.id : "";
@@ -8886,6 +9177,7 @@
         await loadRunAnimation();
         await loadRunAutoExpand();
         await loadFlowAnimation();
+        await loadCardLayout();
         const hadCachedSnapshot = await hydrateSnapshotCache();
         if (hadCachedSnapshot) render();
         await load({ preserveSelection: false });
@@ -8898,6 +9190,7 @@
             loadRunAnimation(),
             loadRunAutoExpand(),
             loadFlowAnimation(),
+            loadCardLayout(),
           ])
             .then(() => {
               if (preferenceSignature() !== before) render();

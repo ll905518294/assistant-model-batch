@@ -827,6 +827,8 @@ async function testFlowMappingForSessions() {
     sessionKey: "codex:flow-task",
     title: "接入真实任务流转",
     agent: "codex",
+    model: "gpt-6.2-sol",
+    effort: "high",
     runState: "running",
     phase: "streaming",
     updatedAt: 1798591717432,
@@ -901,6 +903,19 @@ async function testFlowMappingForSessions() {
       "codex:missing": null,
     },
   );
+  assert.deepEqual(
+    sessionFlowsForSessionKeys(rawSessions, [
+      "codex:flow-task",
+      "codex:plain-chat",
+      "codex:missing",
+      "codex:flow-task",
+    ]).models,
+    {
+      "codex:flow-task": { model: "gpt-6.2-sol", effort: "high" },
+      "codex:plain-chat": { model: "", effort: "" },
+      "codex:missing": null,
+    },
+  );
   const cli = { async runJson() { return rawSessions; } };
   const read = await readSessionTargets(cli, 4970, ["codex:flow-task", "codex:plain-chat"]);
   assert.deepEqual(read.targets, {
@@ -911,7 +926,14 @@ async function testFlowMappingForSessions() {
     "codex:flow-task": flowOfSession(rawTask),
     "codex:plain-chat": null,
   });
-  assert.deepEqual(await readSessionTargets(cli, 4970, []), { targets: {}, flows: {} });
+  assert.deepEqual(read.models, {
+    "codex:flow-task": { model: "gpt-6.2-sol", effort: "high" },
+    "codex:plain-chat": { model: "", effort: "" },
+  });
+  assert.deepEqual(
+    await readSessionTargets(cli, 4970, []),
+    { targets: {}, flows: {}, models: {} },
+  );
 
   const assistants = [
     makeAssistant(),
@@ -978,6 +1000,77 @@ async function testSyncSessionModel() {
   assert.equal(invalid.ok, false);
   assert.equal(invalid.code, "session-model-not-on-menu");
   assert.equal(cli.calls.filter((args) => args.includes("setSessionModel")).length, 1);
+
+  const dmCli = makeFakeCli(
+    [makeAssistant()],
+    [
+      makeSession({
+        sessionKey: "codex:dm-chat",
+        title: "主 Bot 私聊",
+        model: "gpt-6.2-sol",
+        runState: "running",
+        task: null,
+        chat: { assistant: "ai-matrix", room: "dm-ai-matrix+usr_test", thread: null },
+      }),
+      makeSession({
+        sessionKey: "codex:profile-chat",
+        title: "走 profile 的同款模型",
+        model: "profile:magpie~group/mg-dgz",
+        runState: "running",
+        task: null,
+        chat: { assistant: "ai-matrix", room: "dm-ai-matrix+usr_test", thread: null },
+      }),
+    ],
+  );
+  const dmSnapshot = await snapshotFrom(dmCli);
+  assert.equal(
+    dmSnapshot.sessions.some((item) => item.sessionKey === "codex:dm-chat"),
+    false,
+  );
+  const dmSynced = await syncSessionModel(dmCli, {
+    port: 4970,
+    snapshot: dmSnapshot,
+    sessionKey: "codex:dm-chat",
+    model: "group/mg-dgz",
+    agent: "codex",
+  });
+  assert.equal(dmSynced.ok, true);
+  assert.equal(dmSynced.model, "group/mg-dgz");
+  assert.equal(dmSynced.effortCleared, true);
+  assert.equal(
+    dmCli.calls.filter((args) => args.includes("setSessionModel")).length,
+    1,
+  );
+  assert.equal(
+    dmCli.sessions.find((item) => item.sessionKey === "codex:dm-chat").model,
+    "group/mg-dgz",
+  );
+  const dmUnchanged = await syncSessionModel(dmCli, {
+    port: 4970,
+    snapshot: dmSnapshot,
+    sessionKey: "codex:dm-chat",
+    model: "group/mg-dgz",
+    agent: "codex",
+  });
+  assert.equal(dmUnchanged.ok, true);
+  assert.equal(dmUnchanged.unchanged, true);
+  assert.equal(
+    dmCli.calls.filter((args) => args.includes("setSessionModel")).length,
+    1,
+  );
+  const profileUnchanged = await syncSessionModel(dmCli, {
+    port: 4970,
+    snapshot: dmSnapshot,
+    sessionKey: "codex:profile-chat",
+    model: "group/mg-dgz",
+    agent: "codex",
+  });
+  assert.equal(profileUnchanged.ok, true);
+  assert.equal(profileUnchanged.unchanged, true);
+  assert.equal(
+    dmCli.calls.filter((args) => args.includes("setSessionModel")).length,
+    1,
+  );
 }
 
 async function testOpenChatCard() {
