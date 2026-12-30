@@ -17,11 +17,38 @@ function analyzeTrace(trace) {
   }
   const angles = trace.map((point) => point.angle);
   const scales = trace.map((point) => point.scale);
+  // 机头朝向与实时运动方向夹角（采样窗口跨越约 4 帧，过滤端点极低速段）
+  const headingErrors = [];
+  for (let i = 3; i < trace.length - 3; i++) {
+    const mx = trace[i + 3].x - trace[i - 3].x;
+    const my = trace[i + 3].y - trace[i - 3].y;
+    const ms = Math.hypot(mx, my);
+    if (ms < 3) continue;
+    const rad = trace[i].angle * Math.PI / 180;
+    const s = Number(trace[i].flip) < 0 ? -1 : 1;
+    const nx = s * Math.cos(rad);
+    const ny = s * Math.sin(rad);
+    const cross = nx * my - ny * mx;
+    const dot = nx * mx + ny * my;
+    headingErrors.push(Math.abs(Math.atan2(cross, dot) * 180 / Math.PI));
+  }
+  headingErrors.sort((a, b) => a - b);
+  const medianHeadingErr = headingErrors.length ? headingErrors[Math.floor(headingErrors.length / 2)] : 999;
+  const p90HeadingErr = headingErrors.length ? headingErrors[Math.min(headingErrors.length - 1, Math.floor(headingErrors.length * 0.9))] : 999;
+  const horizontalAngles = [];
+  for (let i = 3; i < trace.length - 3; i++) {
+    const mx = trace[i + 3].x - trace[i - 3].x;
+    const my = trace[i + 3].y - trace[i - 3].y;
+    if (Math.abs(mx) > 2 * Math.abs(my) && Math.hypot(mx, my) > 3) horizontalAngles.push(Math.abs(trace[i].angle));
+  }
   return {
+    horizontalPitchMax: horizontalAngles.length ? Math.max(...horizontalAngles) : 0,
     maxDeviation,
-    angleRange: Math.max(...angles) - Math.min(...angles),
+    medianHeadingErr,
+    p90HeadingErr,
     anglesMin: Math.min(...angles),
     anglesMax: Math.max(...angles),
+    angleRange: Math.max(...angles) - Math.min(...angles),
     firstScale: scales[0],
     middleScale: Math.max(...scales),
     lastScale: scales[scales.length - 1],
@@ -287,13 +314,14 @@ export async function runFlowMotionBrowserTest(page) {
   const dispatchMetrics = analyzeTrace(dispatchTrace.trace);
   assert.ok(dispatchMetrics.maxDeviation >= 12, JSON.stringify(dispatchMetrics));
   assert.ok(dispatchMetrics.angleRange >= 8, JSON.stringify(dispatchMetrics));
-  assert.ok(dispatchMetrics.firstScale < 0.85, JSON.stringify(dispatchMetrics));
-  assert.ok(dispatchMetrics.middleScale >= 0.9, JSON.stringify(dispatchMetrics));
-  assert.ok(dispatchMetrics.lastScale >= 0.75 && dispatchMetrics.lastScale <= 1.1, JSON.stringify(dispatchMetrics));
-  assert.ok(dispatchMetrics.angleRange >= 10 && dispatchMetrics.anglesMin >= -45 && dispatchMetrics.anglesMax <= 45, JSON.stringify(dispatchMetrics));
-  assert.ok(dispatchTrace.trace.every((p) => p.flip === "1"), "dispatch flip orientation matches travel direction");
+  assert.ok(dispatchMetrics.firstScale < 0.62, `start small scale: ${JSON.stringify(dispatchMetrics)}`);
+  assert.ok(dispatchMetrics.middleScale >= 1.08, `mid-flight grows big: ${JSON.stringify(dispatchMetrics)}`);
+  assert.ok(dispatchMetrics.lastScale < 0.66, `end shrinks small: ${JSON.stringify(dispatchMetrics)}`);
+  assert.ok(dispatchMetrics.middleScale >= dispatchMetrics.firstScale * 2, `clear perspective size arc: ${JSON.stringify(dispatchMetrics)}`);
+  assert.ok(dispatchMetrics.medianHeadingErr < 8 && dispatchMetrics.p90HeadingErr < 18, `nose follows real-time direction: ${JSON.stringify(dispatchMetrics)}`);
+  assert.ok(dispatchMetrics.horizontalPitchMax === undefined || dispatchMetrics.horizontalPitchMax < 75, `horizontal segments stay upright: ${JSON.stringify(dispatchMetrics)}`);
   assert.ok(dispatchTrace.maxPuffs >= 3, `expected cartoon puffs during dispatch, got ${dispatchTrace.maxPuffs}`);
-  assert.ok(dispatchTrace.trailSpanMax < (dispatchMetrics.maxX - dispatchMetrics.minX) * 0.65, `trail must be a short tail: ${dispatchTrace.trailSpanMax} vs span ${dispatchMetrics.maxX - dispatchMetrics.minX}`);
+  assert.ok(dispatchTrace.trailSpanMax < Math.hypot(dispatchMetrics.maxX - dispatchMetrics.minX, dispatchMetrics.maxY - dispatchMetrics.minY) * 0.65, `trail must be a short tail: ${dispatchTrace.trailSpanMax} vs diag ${Math.hypot(dispatchMetrics.maxX - dispatchMetrics.minX, dispatchMetrics.maxY - dispatchMetrics.minY).toFixed(1)}`);
   assert.ok(dispatchMetrics.minX > 0 && dispatchMetrics.maxX < 1280, JSON.stringify(dispatchMetrics));
   assert.ok(dispatchMetrics.minY > 0 && dispatchMetrics.maxY < 900, JSON.stringify(dispatchMetrics));
 
@@ -328,8 +356,10 @@ export async function runFlowMotionBrowserTest(page) {
   const returnMetrics = analyzeTrace(returnTrace.trace);
   assert.ok(returnMetrics.maxDeviation >= 12, JSON.stringify(returnMetrics));
   assert.ok(returnMetrics.angleRange >= 8, JSON.stringify(returnMetrics));
-  assert.ok(returnMetrics.anglesMin >= -45 && returnMetrics.anglesMax <= 45, `return plane must never fly upside-down: ${JSON.stringify(returnMetrics)}`);
-  assert.ok(returnTrace.trace.every((p) => p.flip === "-1"), "leftward return flight uses horizontal mirror flip instead of 180deg rotation");
+  assert.ok(returnMetrics.horizontalPitchMax < 75, `return horizontal segments stay upright: ${JSON.stringify(returnMetrics)}`);
+  assert.ok(returnMetrics.medianHeadingErr < 8 && returnMetrics.p90HeadingErr < 18, `return nose follows real-time direction: ${JSON.stringify(returnMetrics)}`);
+  assert.ok(returnMetrics.firstScale < 0.62 && returnMetrics.lastScale < 0.66 && returnMetrics.middleScale >= 1.08, `return perspective scale arc: ${JSON.stringify(returnMetrics)}`);
+  assert.ok(returnTrace.trace.every((p) => p.flip === "-1"), "leftward return flight uses fixed horizontal mirror");
   assert.ok(returnTrace.maxPuffs >= 3);
 
   await page.evaluate(() => {
@@ -378,6 +408,21 @@ export async function runFlowMotionBrowserTest(page) {
   assert.ok(previewTrace.duration >= 1800 && previewTrace.duration <= 3400,
     `preview duration ${previewTrace.duration}`);
   assert.ok(analyzeTrace(previewTrace.trace).maxDeviation >= 12);
+  const sampleAt = (trace, frac) => {
+    const pos = frac * (trace.length - 1);
+    const lo = Math.floor(pos), hi = Math.min(trace.length - 1, lo + 1);
+    return { x: trace[lo].x + (trace[hi].x - trace[lo].x) * (pos - lo), y: trace[lo].y + (trace[hi].y - trace[lo].y) * (pos - lo) };
+  };
+  let pointDiffSum = 0;
+  for (let k = 1; k < 20; k++) {
+    const a = sampleAt(dispatchTrace.trace, k / 20);
+    const b = sampleAt(previewTrace.trace, k / 20);
+    pointDiffSum += Math.hypot(a.x - b.x, a.y - b.y);
+  }
+  const meanPointDiff = pointDiffSum / 19;
+  assert.ok(meanPointDiff >= 5, `two flights should follow randomized distinct paths, mean point diff=${meanPointDiff.toFixed(2)}`);
+  const pm = analyzeTrace(previewTrace.trace);
+  assert.ok(pm.minX > 4 && pm.maxX < 1276 && pm.minY > 4 && pm.maxY < 896, `path stays within viewport: ${JSON.stringify(pm)}`);
 
   await page.cdp("Emulation.setDeviceMetricsOverride", {
     width: 390, height: 844, deviceScaleFactor: 1, mobile: true,

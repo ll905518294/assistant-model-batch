@@ -6475,6 +6475,15 @@
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.35",
+          summary: "纸飞机机头对准实时航向、近大远小起止缩放与随机弧线",
+          items: [
+            "机头朝向彻底对准实时飞行方向：改为按当前轨迹解析位置的中心差分求真实速度向量，机头角度严格跟随轨迹切线（不再限制在 ±38° 小角度里导致拐弯/爬升时指错方向，也没有逐帧抖动和滞后），左右转向靠机身水平镜像配合连续角度展开，全程不横翻肚皮朝上；",
+            "起点与终点有明确的近大远小变化：起飞时以小尺寸柔和淡入（约 0.38 倍）并从卡片上方轻轻跃起，飞到中段来到近处放大到约 1.28 倍滑翔，临近目标卡片时逐渐缩小到 0.38 倍并平滑淡出落进卡片里，告别到了终点还很大、突然一黑消失的感觉；",
+            "每次飞行的路径随机变化：在屏幕可见且不遮挡底部提示的安全范围内，每次随机拱高（距离的 15%–32%）、拱顶前后偏移、轻微波浪摆幅与频率、起飞小跳高度和飞行时长（约 2.2–2.8 秒），每趟轨迹都不一样，更轻盈有趣但不乱窜。",
+          ],
+        },
+        {
           version: "0.9.34",
           summary: "全面复审修复：摘要计数、轮询保留现场、行内图标减负",
           items: [
@@ -8403,16 +8412,80 @@
         if (!overlay || !fromEl || !toEl) return false;
         const from = flowCenterOf(fromEl);
         const to = flowCenterOf(toEl);
-        const curve = makeFlowCurve(
-          { x: from.x, y: from.y },
-          { x: to.x, y: to.y },
-          {
-            liftScale: isReturn ? 0.24 : 0.27,
-            liftMin: 76,
-            liftMax: 215,
-            isReturn,
-          },
-        );
+        const start = { x: from.x, y: from.y };
+        const viewportWidth = window.innerWidth || 1280;
+        const viewportHeight = window.innerHeight || 900;
+        const rnd = (a, b) => a + Math.random() * (b - a);
+
+        const rawDx = to.x - start.x;
+        const rawDy = to.y - start.y;
+        const rawDist = Math.hypot(rawDx, rawDy) || 1;
+        const dirSign = Math.abs(rawDx) >= 24
+          ? (rawDx < 0 ? -1 : 1)
+          : (isReturn ? -1 : 1);
+
+        const ux = rawDx / rawDist;
+        const uy = rawDy / rawDist;
+        let nx = -uy;
+        let ny = ux;
+        if (ny > 0) { nx = -nx; ny = -ny; }
+        if (Math.abs(ny) < 0.25) {
+          const side = Math.random() < 0.5 ? -1 : 1;
+          nx = side;
+          ny = 0;
+        }
+
+        const midX = (start.x + to.x) / 2;
+        const midY = (start.y + to.y) / 2;
+        const roomX = nx > 0 ? (viewportWidth - 46 - midX) : (midX - 46);
+        const roomY = ny < -0.01 ? (midY - 42) : ny > 0.01 ? (viewportHeight - 100 - midY) : 9999;
+        const roomPerp = Math.max(24, Math.min(
+          Math.abs(nx) < 0.05 ? 9999 : Math.abs(roomX / nx),
+          Math.abs(ny) < 0.05 ? 9999 : Math.abs(roomY / ny),
+        ));
+        const maxLift = Math.min(185, roomPerp * 0.86);
+        const baseLift = Math.max(24, Math.min(maxLift, rawDist * rnd(0.2, 0.4)));
+        const l1 = rnd(0.22, 0.38);
+        const l2 = rnd(0.62, 0.78);
+        const liftA = baseLift * rnd(0.65, 1.3);
+        const liftB = baseLift * rnd(0.55, 1.25);
+        const waveAmp = rnd(2.5, 5.5);
+        const waveCycles = rnd(2.0, 3.2);
+        const wavePhase = rnd(0, Math.PI * 2);
+        const clampPt = (pt) => ({
+          x: Math.min(viewportWidth - 36, Math.max(36, pt.x)),
+          y: Math.min(viewportHeight - 52, Math.max(34, pt.y)),
+        });
+        const ctrl1 = clampPt({ x: start.x + rawDx * l1 + nx * liftA, y: start.y + rawDy * l1 + ny * liftA });
+        const ctrl2 = clampPt({ x: start.x + rawDx * l2 + nx * liftB, y: start.y + rawDy * l2 + ny * liftB });
+        const curve = { start, ctrl1, ctrl2, end: { x: to.x, y: to.y }, distance: rawDist };
+
+        const curveT = (p) => 0.4 * p + 0.6 * (p * p * (3 - 2 * p));
+        const hopAmp = rnd(2, 5);
+        const posAt = (pRaw) => {
+          const p = Math.min(1, Math.max(0, pRaw));
+          const t = curveT(p);
+          const bx = flowCubicPoint(curve.start.x, curve.ctrl1.x, curve.ctrl2.x, curve.end.x, t);
+          const by = flowCubicPoint(curve.start.y, curve.ctrl1.y, curve.ctrl2.y, curve.end.y, t);
+          const wave = waveAmp * Math.sin(t * Math.PI * waveCycles + wavePhase) * Math.sin(Math.PI * t);
+          const hopT = Math.min(1, p / 0.18);
+          const hopY = hopAmp * Math.sin(Math.PI * hopT) * (1 - hopT * 0.4);
+          return { x: bx + nx * wave, y: by + ny * wave - hopY };
+        };
+        const velocityAt = (p) => {
+          const d = 0.0035;
+          const a = posAt(Math.max(0, p - d));
+          const b = posAt(Math.min(1, p + d));
+          const vx = b.x - a.x;
+          const vy = b.y - a.y;
+          if (Math.hypot(vx, vy) < 1e-4) return { vx: dirSign * 0.2, vy: 0 };
+          return { vx, vy };
+        };
+        const pitchDegAt = (p) => {
+          const { vx, vy } = velocityAt(p);
+          return (dirSign > 0 ? Math.atan2(vy, vx) : Math.atan2(-vy, -vx)) * 180 / Math.PI;
+        };
+
         const trail = document.createElementNS("http://www.w3.org/2000/svg", "path");
         trail.setAttribute("fill", "none");
         trail.setAttribute("stroke", "color-mix(in srgb, var(--primary) 58%, #9ec5ff)");
@@ -8423,27 +8496,17 @@
         trail.dataset.planeTrail = "1";
         overlay.append(trail);
 
-        const horizontalGap = curve.end.x - curve.start.x;
-        const dirSign = Math.abs(horizontalGap) >= 24
-          ? (horizontalGap < 0 ? -1 : 1)
-          : (isReturn ? -1 : 1);
-        if (Math.abs(horizontalGap) < 80) {
-          const bow = dirSign * Math.min(110, curve.distance * 0.24 + 42);
-          const vwBow = window.innerWidth || 1280;
-          const clampX = (val) => Math.min(vwBow - 36, Math.max(36, val));
-          curve.ctrl1.x = clampX(curve.start.x + horizontalGap * 0.3 + bow);
-          curve.ctrl2.x = clampX(curve.start.x + horizontalGap * 0.7 + bow * 0.92);
-        }
         const plane = document.createElement("div");
         plane.className = "plane-token";
         plane.setAttribute("aria-hidden", "true");
         plane.style.setProperty("--flip", dirSign < 0 ? "-1" : "1");
         plane.innerHTML = `<div class="plane-flip">${PLANE_DOODLE_SVG}</div>`;
-        const initScale = 0.55;
-        plane.style.transform = `translate(${(curve.start.x - 20).toFixed(1)}px, ${(curve.start.y - 20).toFixed(1)}px) rotate(0deg) scale(${initScale})`;
+
+        const pInit = posAt(0);
+        let pitch = pitchDegAt(0);
+        plane.style.transform = `translate(${(pInit.x - 20).toFixed(1)}px, ${(pInit.y - 20).toFixed(1)}px) rotate(${pitch.toFixed(1)}deg) scale(0.38)`;
         plane.style.opacity = "0";
         document.body.append(plane);
-
 
         const puffs = new Set();
         const timers = new Set();
@@ -8468,19 +8531,14 @@
           return false;
         }
 
-        const duration = Math.max(2200, Math.min(2880, 2200 + curve.distance * 0.5));
+        const duration = Math.round(rnd(2200, 2620) + Math.min(200, curve.distance * 0.14));
         const startTime = performance.now();
-        const viewportWidth = window.innerWidth || 1280;
-        const viewportHeight = window.innerHeight || 900;
-        let prevX = curve.start.x;
-        let prevY = curve.start.y;
-        let pitch = 0;
         let lastPuffAt = 0;
         let frameCount = 0;
         const history = [];
-        const easeOutBack = (x) => {
-          const c1 = 1.70158, c3 = c1 + 1;
-          return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+        const smooth01 = (a, b, x) => {
+          const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+          return t * t * (3 - 2 * t);
         };
 
         await new Promise((resolve) => {
@@ -8497,54 +8555,33 @@
               return;
             }
             const progress = Math.min(1, (now - startTime) / duration);
-            const curveT = 0.5 - 0.5 * Math.cos(Math.PI * Math.pow(progress, 1.04));
-            let x = flowCubicPoint(curve.start.x, curve.ctrl1.x, curve.ctrl2.x, curve.end.x, curveT);
-            let y = flowCubicPoint(curve.start.y, curve.ctrl1.y, curve.ctrl2.y, curve.end.y, curveT);
-            const envelope = Math.sin(Math.PI * progress);
-            const hopLift = -Math.sin(Math.min(1, progress / 0.18) * Math.PI) * 11;
-            const swoop = Math.sin(progress * Math.PI * 3.4) * 5.2 * envelope;
-            const windup = progress < 0.06 ? -Math.sin((progress / 0.06) * Math.PI) * 4.5 * dirSign : 0;
-            y += hopLift + swoop;
-            x += windup;
+            const pos = posAt(progress);
+            const targetPitch = pitchDegAt(progress);
+            const delta = ((targetPitch - pitch + 540) % 360) - 180;
+            pitch = ((pitch + delta + 180) % 360 + 360) % 360 - 180; // 连续且归一到 (-180,180]
 
-            const vx = x - prevX;
-            const vy = y - prevY;
-            if (Math.hypot(vx, vy) > 0.35) {
-              const rawPitch = Math.atan2(vy, Math.max(0.6, Math.abs(vx))) * 180 / Math.PI * dirSign;
-              const targetPitch = Math.max(-38, Math.min(38, rawPitch));
-              pitch += (targetPitch - pitch) * 0.3;
-            } else {
-              pitch += (0 - pitch) * 0.14;
-            }
-            prevX = x;
-            prevY = y;
-
-            const takeoffPop = 0.55 + 0.55 * easeOutBack(Math.min(1, progress / 0.2));
-            const breathe = 1 + 0.045 * Math.sin(progress * Math.PI * 6) * envelope;
-            const settle = progress > 0.85
-              ? 1 - 0.14 * (0.5 - 0.5 * Math.cos(Math.PI * ((progress - 0.85) / 0.15)))
-              : 1;
-            const scale = takeoffPop * breathe * settle;
+            const scale = 0.38 + 0.9 * Math.sin(Math.PI * progress);
+            const alpha = smooth01(0, 0.08, progress) * (1 - smooth01(0.88, 1, progress));
 
             plane.style.transform =
-              `translate(${(x - 20).toFixed(1)}px, ${(y - 20).toFixed(1)}px) rotate(${pitch.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
-            plane.style.opacity = String(Math.min(1, progress / 0.055));
+              `translate(${(pos.x - 20).toFixed(1)}px, ${(pos.y - 20).toFixed(1)}px) rotate(${pitch.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+            plane.style.opacity = alpha.toFixed(3);
 
-            history.push({ x, y });
-            if (history.length > 15) history.shift();
+            history.push({ x: pos.x, y: pos.y });
+            if (history.length > 14) history.shift();
             if (history.length >= 2) {
               trail.setAttribute("d", history.map((pt, idx) => `${idx === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(" "));
             }
-            trail.setAttribute("opacity", String(0.62 * Math.min(1, progress / 0.07) * Math.min(1, (1 - progress) / 0.08)));
+            trail.setAttribute("opacity", String(0.6 * alpha));
 
-            if (progress > 0.07 && progress < 0.9 && now - lastPuffAt >= 165) {
+            if (progress > 0.06 && progress < 0.88 && now - lastPuffAt >= 170) {
               lastPuffAt = now;
               const spread = (frameCount % 3 - 1) * 12;
               const puffEl = spawnPlanePuff(
-                x - dirSign * 20,
-                y + 6,
-                -dirSign * (16 + Math.random() * 12),
-                14 + spread,
+                pos.x - dirSign * 20,
+                pos.y + 6,
+                -dirSign * (14 + Math.random() * 12),
+                12 + spread,
                 frameCount % 2 === 0 ? "star" : "dot",
                 frameCount % 2 === 0 ? 10 : 9,
               );
@@ -8553,17 +8590,10 @@
             }
             frameCount += 1;
 
-
             if (progress < 1) window.requestAnimationFrame(frame);
             else {
-              plane.style.transition = "opacity 0.2s ease-out";
-              trail.style.transition = "opacity 0.22s ease-out";
-              plane.style.opacity = "0";
-              trail.style.opacity = "0";
-              later(() => {
-                cleanupNow();
-                done();
-              }, 230);
+              cleanupNow();
+              done();
             }
           };
           window.requestAnimationFrame(frame);
@@ -8583,12 +8613,12 @@
         document.body.append(ring);
         for (let k = 0; k < 6; k++) {
           const a = (-165 + k * 30) * Math.PI / 180;
-          const dist = 24 + (k % 2) * 10;
+          const burstDist = 24 + (k % 2) * 10;
           const star = spawnPlanePuff(
             endX + Math.cos(a) * 6,
             endY + Math.sin(a) * 4,
-            Math.cos(a) * dist,
-            Math.sin(a) * dist - 10,
+            Math.cos(a) * burstDist,
+            Math.sin(a) * burstDist - 10,
             k % 2 === 0 ? "star" : "dot",
             k % 2 === 0 ? 12 : 9,
           );
@@ -8600,7 +8630,7 @@
           ring.style.opacity = "0";
         });
         window.setTimeout(() => ring.remove(), 560);
-        await flowWait(200);
+        await flowWait(140);
         return tokenId === state.flowAnim.token;
       }
 

@@ -149,7 +149,7 @@
 
 - 纸飞机表示跨 Bot 任务流转：任务交接时从发起 Bot 飞向执行 Bot，完成时反向飞回；同一 Bot 自己执行不飞。
 - 造型（0.9.33 起）为手绘简笔画卡通纸飞机：统一用 `PLANE_DOODLE_SVG`（纸白 `#fffdf8`、浅蓝 `#d8ebff`/`#bcd8ff`、深灰蓝 `#2f3d59` 描边，外层 `<g>` 带 `stroke-linecap/linejoin="round"`），外层 `.plane-token` 透明无圆底、无重投影；不要改回深蓝几何块或蓝色圆底。
-- 转向与轨迹：禁止直接用切线角旋转外层 ±180°（向左飞会肚皮朝上）。方向用 `dirSign` 写入 `--flip` 由 `.plane-flip` `scaleX` 水平镜像承担，外层 `.plane-token` 只保留 `rotate(pitch)`（clamp 在 `[-38°, 38°]` 内）+ `scale`；三段卡通节奏为蓄力起跳（`easeOutBack` 弹性放大 + 上跃）、波浪滑翔（正弦 bob）、末段减速轻落（缩放约 0.9 缓出，不缩小到 0.6）。上下单列接近垂直对齐（`|dx|<80`）时去程向右绕弧、回程向左绕弧（`dirSign` 由水平位移或 `isReturn` 兜底决定），形成分流闭环而不是原路倒退。尾迹用最近 15 帧轨迹点画圆点短尾迹（不画全程长线），粒子 `.plane-doodle-puff` 与 `.plane-landing-ring` 在 `cleanupNow` 和 `clearPlaneElements` 里一并清理。切回面板或原位刷新时不能被清掉，也不重播历史任务。
+- 转向与轨迹（0.9.35 约定）：`posAt(p)` 用三次贝塞尔（控制点沿弦随机比例 `l1/l2` 加沿法向（向上或竖向随机左右侧）的独立随机拱高 `liftA/liftB`（`maxLift` 按视口余量封顶），叠加正弦微摆与起飞小跳，允许转弯处机身自然侧倾过 90° 但机头永远对准切线），瞬时速度用 `posAt(p±0.0035)` 中心差分求得，**禁止退回单帧位移差分或把俯仰 clamp 在 ±38°**。`dirSign` 一趟固定（`|dx|≥24` 取 `sign(dx)`，竖向卡片去程 1 回程 -1，且竖向时落点 x 加 `dirSign·(10~26)` 保证有前向分量），`--flip` 固定写一次，角度公式 `dirSign>0 ? atan2(vy,vx) : atan2(-vy,-vx)` 并包进 `(-180,180]`（水平飞行段恒在 ±75° 内不倒立）；尺寸包络 `0.38 + 0.9·sin(πp)`（起止小、中段大，opacity 首尾 `smooth01` 淡入淡出，`progress=1` 直接 `cleanupNow` 不在末尾补定时器）。方向由 `--flip` 在 `.plane-flip` 内做固定水平镜像，外层 `.plane-token` 承担 `rotate(pitch)` + `scale`；三段卡通节奏改为起飞淡入小跳、中段放大滑翔、末段缩小淡出落点。上下单列接近垂直对齐（`|dx|<80`）时去程向右绕弧、回程向左绕弧（`dirSign` 由水平位移或 `isReturn` 兜底决定），形成分流闭环而不是原路倒退。尾迹用最近 15 帧轨迹点画圆点短尾迹（不画全程长线），粒子 `.plane-doodle-puff` 与 `.plane-landing-ring` 在 `cleanupNow` 和 `clearPlaneElements` 里一并清理。切回面板或原位刷新时不能被清掉，也不重播历史任务。
 - 尊重 `prefers-reduced-motion` 和设置中的流转动画开关；关闭动画时只显示短暂文字提示。首次打开可补播当前正在运行的跨 Bot 任务，不重放已有历史。
 - 流转提示框悬浮在面板底部模型选择区下方，不能遮挡下拉与底部操作；自动消失，保留任务话题入口供必要时点击。
 
