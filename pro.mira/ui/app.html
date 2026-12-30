@@ -4516,16 +4516,45 @@
       width: 100%;
       height: 100%;
       transform-origin: center;
+      transform: scaleX(var(--flip, 1));
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .plane-token svg.plane-svg {
       position: absolute;
-      left: 0;
-      top: 8px;
-      width: 40px;
-      height: 24px;
+      left: -3px;
+      top: 2px;
+      width: 50px;
+      height: 39px;
       overflow: visible;
-      filter: drop-shadow(0 5px 6px rgb(37 99 235 / 28%));
+      filter: drop-shadow(0 3px 4px rgb(59 130 246 / 16%));
+    }
+
+    .plane-doodle-puff {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 59;
+      width: 12px;
+      height: 12px;
+      margin: -6px 0 0 -6px;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform, opacity;
+      animation: plane-puff-pop 0.68s cubic-bezier(0.22, 0.7, 0.35, 1) forwards;
+    }
+
+    .plane-doodle-puff svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    @keyframes plane-puff-pop {
+      0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.45) rotate(0deg); }
+      18% { opacity: 0.92; }
+      100% { opacity: 0; transform: translate(calc(var(--x) + var(--dx)), calc(var(--y) + var(--dy))) scale(1.08) rotate(40deg); }
     }
 
     .plane-route-tag {
@@ -4548,7 +4577,6 @@
       white-space: nowrap;
       box-shadow: 0 4px 12px rgb(15 23 42 / 12%);
       pointer-events: none;
-      will-change: transform, opacity;
     }
 
     .plane-route-tag .route-kind {
@@ -4567,9 +4595,9 @@
       z-index: 58;
       width: 40px;
       height: 40px;
-      border: 2px solid var(--primary);
+      border: 1.6px dashed color-mix(in srgb, var(--primary) 55%, transparent);
       border-radius: 50%;
-      background: color-mix(in srgb, var(--primary) 8%, transparent);
+      background: transparent;
       pointer-events: none;
       will-change: transform, opacity;
     }
@@ -6408,6 +6436,16 @@
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.33",
+          summary: "纸飞机重做为手绘简笔画卡通造型与轻盈动效",
+          items: [
+            "飞机造型重画为手绘简笔画纸飞机：圆角深灰蓝描边、纸白机身配柔和浅蓝折翼、暖色纸感高光，不再是硬边深蓝几何块或蓝色圆底图标；",
+            "飞行姿态不再倒立：改成左/右水平镜像转向加小角度柔和俯仰（机身始终朝上、机头随航向抬仰），彻底修掉回程向左飞时整架飞机翻转 180° 肚皮朝天的问题；",
+            "动效改卡通三段式：先蓄力起跳小弹起，再沿弧线带轻微波浪滑翔与呼吸缩放，最后减速轻落回弹，速度不再机械忽快忽慢、落地不再急缩小消失；",
+            "尾迹与起落更轻：改为跟在机身后的圆点铅笔短尾迹（飞过去就散开、不残留整条蓝线），途中飘出小星星和小圆点纸屑，落地是一圈浅虚线波纹加弹开的小星花，路线小标签也跟得更柔和。",
+          ],
+        },
+        {
           version: "0.9.32",
           summary: "去掉主界面「活跃/今天/含已归档/全部收起」整行，精简工具栏",
           items: [
@@ -7971,7 +8009,7 @@
 
             function clearPlaneElements() {
         for (const node of document.querySelectorAll(
-          ".plane-token, .plane-route-tag, .plane-landing-ring, #flow-overlay path[data-plane-trail], #flow-overlay path.plane-guide-path",
+          ".plane-token, .plane-route-tag, .plane-landing-ring, .plane-doodle-puff, #flow-overlay path[data-plane-trail], #flow-overlay path.plane-guide-path",
         )) {
           node.remove();
         }
@@ -8293,6 +8331,26 @@
         (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
       const flowEaseOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
+      const PLANE_DOODLE_SVG = '<svg class="plane-svg" viewBox="0 0 56 44" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round"><path d="M18.4 22.4 L20.8 30.6 L26.6 23.2 Z" fill="#bcd8ff" stroke="#2f3d59" stroke-width="1.7"/><path d="M50.6 21.2 L18.2 22.6 L12.2 33.6 Q30 27.4 50.6 21.2 Z" fill="#d8ebff" stroke="#2f3d59" stroke-width="1.8"/><path d="M50.6 21.2 Q29.6 12.4 10.2 6.4 Q13.8 14.8 18.2 22.6 Q34.4 21.6 50.6 21.2 Z" fill="#fffdf8" stroke="#2f3d59" stroke-width="1.9"/><path d="M48.6 21.2 Q33.2 21.5 19 22.5" fill="none" stroke="#5b7199" stroke-width="1.25"/><path d="M23 13.6 L29 16.4" fill="none" stroke="#9ec5ff" stroke-width="1.5"/></g></svg>';
+      const PUFF_STAR_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.8 Q6.3 5.7 11.2 6 Q6.3 6.3 6 11.2 Q5.7 6.3 0.8 6 Q5.7 5.7 6 0.8 Z" fill="#ffd166" stroke="#c98a1b" stroke-width="0.8" stroke-linejoin="round"/></svg>';
+      const PUFF_DOT_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.2" fill="#fffdf8" stroke="#7ea8f5" stroke-width="1.5"/></svg>';
+
+      function spawnPlanePuff(x, y, dx, dy, kind = "dot", size = 11) {
+        const el = document.createElement("div");
+        el.className = "plane-doodle-puff";
+        el.innerHTML = kind === "star" ? PUFF_STAR_SVG : PUFF_DOT_SVG;
+        el.style.width = `${size}px`;
+        el.style.height = `${size}px`;
+        el.style.margin = `${-size / 2}px 0 0 ${-size / 2}px`;
+        el.style.setProperty("--x", `${x.toFixed(1)}px`);
+        el.style.setProperty("--y", `${y.toFixed(1)}px`);
+        el.style.setProperty("--dx", `${dx.toFixed(1)}px`);
+        el.style.setProperty("--dy", `${dy.toFixed(1)}px`);
+        el.addEventListener("animationend", () => el.remove(), { once: true });
+        document.body.append(el);
+        return el;
+      }
+
       async function flyFlowPlane(fromEl, toEl, tokenId, isReturn = false, meta = null) {
         const overlay = $("flow-overlay");
         if (!overlay || !fromEl || !toEl) return false;
@@ -8302,40 +8360,40 @@
           { x: from.x, y: from.y },
           { x: to.x, y: to.y },
           {
-            liftScale: isReturn ? 0.22 : 0.26,
-            liftMin: 68,
-            liftMax: 210,
+            liftScale: isReturn ? 0.24 : 0.27,
+            liftMin: 76,
+            liftMax: 215,
             isReturn,
           },
         );
-        const guide = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        guide.setAttribute("d", curve.d);
-        guide.setAttribute("fill", "none");
-        guide.setAttribute("stroke", "var(--primary)");
-        guide.setAttribute("stroke-width", "1");
-        guide.setAttribute("stroke-dasharray", "2 6");
-        guide.setAttribute("stroke-linecap", "round");
-        guide.setAttribute("opacity", "0.2");
-        guide.classList.add("plane-guide-path");
-        overlay.append(guide);
-
         const trail = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        trail.setAttribute("d", curve.d);
         trail.setAttribute("fill", "none");
-        trail.setAttribute("stroke", "var(--primary)");
-        trail.setAttribute("stroke-width", "1.6");
+        trail.setAttribute("stroke", "color-mix(in srgb, var(--primary) 58%, #9ec5ff)");
+        trail.setAttribute("stroke-width", "3.1");
+        trail.setAttribute("stroke-dasharray", "0.1 8.2");
         trail.setAttribute("stroke-linecap", "round");
-        trail.setAttribute("opacity", "0.45");
+        trail.setAttribute("opacity", "0");
         trail.dataset.planeTrail = "1";
         overlay.append(trail);
-        const trailLength = typeof trail.getTotalLength === "function"
-          ? trail.getTotalLength()
-          : 0;
 
+        const horizontalGap = curve.end.x - curve.start.x;
+        const dirSign = Math.abs(horizontalGap) >= 24
+          ? (horizontalGap < 0 ? -1 : 1)
+          : (isReturn ? -1 : 1);
+        if (Math.abs(horizontalGap) < 80) {
+          const bow = dirSign * Math.min(110, curve.distance * 0.24 + 42);
+          const vwBow = window.innerWidth || 1280;
+          const clampX = (val) => Math.min(vwBow - 36, Math.max(36, val));
+          curve.ctrl1.x = clampX(curve.start.x + horizontalGap * 0.3 + bow);
+          curve.ctrl2.x = clampX(curve.start.x + horizontalGap * 0.7 + bow * 0.92);
+        }
         const plane = document.createElement("div");
         plane.className = "plane-token";
         plane.setAttribute("aria-hidden", "true");
-        plane.innerHTML = '<div class="plane-flip"><svg class="plane-svg" viewBox="0 0 40 24"><path d="M38 12 L10 3 L15 12 Z" fill="#dbe8ff" stroke="#6d9cf8" stroke-width="0.9" stroke-linejoin="round"/><path d="M38 12 L15 12 L10 21 Z" fill="#2563eb" stroke="#1d4ed8" stroke-width="0.9" stroke-linejoin="round"/><path d="M37 12 L15 12" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round"/><path d="M10.5 3.4 L15 11.4" stroke="#ffffff" stroke-width="0.7" opacity="0.85"/></svg></div>';
+        plane.style.setProperty("--flip", dirSign < 0 ? "-1" : "1");
+        plane.innerHTML = `<div class="plane-flip">${PLANE_DOODLE_SVG}</div>`;
+        const initScale = 0.55;
+        plane.style.transform = `translate(${(curve.start.x - 20).toFixed(1)}px, ${(curve.start.y - 20).toFixed(1)}px) rotate(0deg) scale(${initScale})`;
         plane.style.opacity = "0";
         document.body.append(plane);
 
@@ -8355,10 +8413,23 @@
         routeTag.style.opacity = "0";
         document.body.append(routeTag);
 
+        const puffs = new Set();
+        const timers = new Set();
+        let cleaned = false;
+        const later = (fn, ms) => {
+          const id = window.setTimeout(() => { timers.delete(id); fn(); }, ms);
+          timers.add(id);
+          return id;
+        };
         const cleanupNow = () => {
+          if (cleaned) return;
+          cleaned = true;
+          for (const id of timers) window.clearTimeout(id);
+          timers.clear();
+          for (const el of puffs) el.remove();
+          puffs.clear();
           plane.remove();
           routeTag.remove();
-          guide.remove();
           trail.remove();
         };
         if (tokenId !== state.flowAnim.token) {
@@ -8366,54 +8437,114 @@
           return false;
         }
 
-        const duration = Math.max(1900, Math.min(2750, 1900 + curve.distance * 0.8));
+        const duration = Math.max(2200, Math.min(2880, 2200 + curve.distance * 0.5));
         const startTime = performance.now();
         const viewportWidth = window.innerWidth || 1280;
         const viewportHeight = window.innerHeight || 900;
-        let prevAngle = null;
+        let prevX = curve.start.x;
+        let prevY = curve.start.y;
+        let pitch = 0;
+        let tagX = curve.start.x;
+        let tagY = curve.start.y + 34;
+        let lastPuffAt = 0;
+        let frameCount = 0;
+        const history = [];
+        const easeOutBack = (x) => {
+          const c1 = 1.70158, c3 = c1 + 1;
+          return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+        };
+
         await new Promise((resolve) => {
+          let finished = false;
+          const done = () => {
+            if (finished) return;
+            finished = true;
+            resolve();
+          };
           const frame = (now) => {
             if (tokenId !== state.flowAnim.token) {
               cleanupNow();
-              resolve();
+              done();
               return;
             }
             const progress = Math.min(1, (now - startTime) / duration);
-            const t = flowEaseInOutCubic(progress);
-            const x = flowCubicPoint(curve.start.x, curve.ctrl1.x, curve.ctrl2.x, curve.end.x, t);
-            const y = flowCubicPoint(curve.start.y, curve.ctrl1.y, curve.ctrl2.y, curve.end.y, t);
-            const tx = flowCubicTangent(curve.start.x, curve.ctrl1.x, curve.ctrl2.x, curve.end.x, t);
-            const ty = flowCubicTangent(curve.start.y, curve.ctrl1.y, curve.ctrl2.y, curve.end.y, t);
-            let angle = Math.atan2(ty, tx) * 180 / Math.PI;
-            if (prevAngle !== null) {
-              while (angle - prevAngle > 180) angle -= 360;
-              while (angle - prevAngle < -180) angle += 360;
+            const curveT = 0.5 - 0.5 * Math.cos(Math.PI * Math.pow(progress, 1.04));
+            let x = flowCubicPoint(curve.start.x, curve.ctrl1.x, curve.ctrl2.x, curve.end.x, curveT);
+            let y = flowCubicPoint(curve.start.y, curve.ctrl1.y, curve.ctrl2.y, curve.end.y, curveT);
+            const envelope = Math.sin(Math.PI * progress);
+            const hopLift = -Math.sin(Math.min(1, progress / 0.18) * Math.PI) * 11;
+            const swoop = Math.sin(progress * Math.PI * 3.4) * 5.2 * envelope;
+            const windup = progress < 0.06 ? -Math.sin((progress / 0.06) * Math.PI) * 4.5 * dirSign : 0;
+            y += hopLift + swoop;
+            x += windup;
+
+            const vx = x - prevX;
+            const vy = y - prevY;
+            if (Math.hypot(vx, vy) > 0.35) {
+              const rawPitch = Math.atan2(vy, Math.max(0.6, Math.abs(vx))) * 180 / Math.PI * dirSign;
+              const targetPitch = Math.max(-38, Math.min(38, rawPitch));
+              pitch += (targetPitch - pitch) * 0.3;
+            } else {
+              pitch += (0 - pitch) * 0.14;
             }
-            const baseAngle = angle;
-            if (prevAngle === null) prevAngle = baseAngle;
-            const bank = Math.sin(progress * Math.PI * 2.4) * 5 * Math.sin(Math.PI * progress);
-            const glide = Math.sin(progress * Math.PI * 2.6) * 2.2 * Math.sin(Math.PI * progress);
-            const takeoffScale = 0.62 + 0.38 * flowEaseOutCubic(Math.min(1, progress / 0.18));
-            const landingScale = 0.58 + 0.42 * flowEaseOutCubic(Math.min(1, (1 - progress) / 0.2));
-            const scale = Math.min(takeoffScale, landingScale)
-              * (0.97 + 0.04 * Math.sin(Math.PI * progress));
-            prevAngle = baseAngle;
+            prevX = x;
+            prevY = y;
+
+            const takeoffPop = 0.55 + 0.55 * easeOutBack(Math.min(1, progress / 0.2));
+            const breathe = 1 + 0.045 * Math.sin(progress * Math.PI * 6) * envelope;
+            const settle = progress > 0.85
+              ? 1 - 0.14 * (0.5 - 0.5 * Math.cos(Math.PI * ((progress - 0.85) / 0.15)))
+              : 1;
+            const scale = takeoffPop * breathe * settle;
+
             plane.style.transform =
-              `translate(${(x - 20).toFixed(1)}px, ${(y - 20 + glide).toFixed(1)}px) rotate(${(baseAngle + bank).toFixed(1)}deg) scale(${scale.toFixed(2)})`;
-            const alpha = Math.min(1, progress / 0.07);
-            plane.style.opacity = String(alpha);
+              `translate(${(x - 20).toFixed(1)}px, ${(y - 20).toFixed(1)}px) rotate(${pitch.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
+            plane.style.opacity = String(Math.min(1, progress / 0.055));
+
+            history.push({ x, y });
+            if (history.length > 15) history.shift();
+            if (history.length >= 2) {
+              trail.setAttribute("d", history.map((pt, idx) => `${idx === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(" "));
+            }
+            trail.setAttribute("opacity", String(0.62 * Math.min(1, progress / 0.07) * Math.min(1, (1 - progress) / 0.08)));
+
+            if (progress > 0.07 && progress < 0.9 && now - lastPuffAt >= 165) {
+              lastPuffAt = now;
+              const spread = (frameCount % 3 - 1) * 12;
+              const puffEl = spawnPlanePuff(
+                x - dirSign * 20,
+                y + 6,
+                -dirSign * (16 + Math.random() * 12),
+                14 + spread,
+                frameCount % 2 === 0 ? "star" : "dot",
+                frameCount % 2 === 0 ? 10 : 9,
+              );
+              puffs.add(puffEl);
+              window.setTimeout(() => puffs.delete(puffEl), 720);
+            }
+            frameCount += 1;
 
             const tagW = routeTag.offsetWidth || 140;
-            const tagX = Math.min(viewportWidth - tagW - 8, Math.max(8, x - tagW / 2));
-            const tagY = Math.min(viewportHeight - 36, Math.max(8, y + 25));
+            const targetTagX = Math.min(viewportWidth - tagW - 8, Math.max(8, x - tagW / 2));
+            const targetTagY = Math.min(viewportHeight - 32, Math.max(8, y + 34));
+            tagX += (targetTagX - tagX) * 0.2;
+            tagY += (targetTagY - tagY) * 0.2;
             routeTag.style.transform = `translate(${tagX.toFixed(1)}px, ${tagY.toFixed(1)}px)`;
-            routeTag.style.opacity = String(alpha * 0.96);
-            if (trailLength) {
-              trail.style.strokeDasharray = `${trailLength}`;
-              trail.style.strokeDashoffset = String(trailLength * (1 - progress));
-            }
+            routeTag.style.opacity = String(Math.min(1, progress / 0.1) * 0.95);
+
             if (progress < 1) window.requestAnimationFrame(frame);
-            else resolve();
+            else {
+              plane.style.transition = "opacity 0.2s ease-out";
+              routeTag.style.transition = "opacity 0.18s ease-out";
+              trail.style.transition = "opacity 0.22s ease-out";
+              plane.style.opacity = "0";
+              routeTag.style.opacity = "0";
+              trail.style.opacity = "0";
+              later(() => {
+                cleanupNow();
+                done();
+              }, 230);
+            }
           };
           window.requestAnimationFrame(frame);
         });
@@ -8427,33 +8558,30 @@
         const ring = document.createElement("div");
         ring.className = "plane-landing-ring";
         ring.setAttribute("aria-hidden", "true");
-        ring.style.transform = `translate(${endX - 20}px, ${endY - 20}px) scale(0.25)`;
-        ring.style.opacity = "0.6";
+        ring.style.transform = `translate(${(endX - 20).toFixed(1)}px, ${(endY - 20).toFixed(1)}px) scale(0.35)`;
+        ring.style.opacity = "0.8";
         document.body.append(ring);
+        for (let k = 0; k < 6; k++) {
+          const a = (-165 + k * 30) * Math.PI / 180;
+          const dist = 24 + (k % 2) * 10;
+          const star = spawnPlanePuff(
+            endX + Math.cos(a) * 6,
+            endY + Math.sin(a) * 4,
+            Math.cos(a) * dist,
+            Math.sin(a) * dist - 10,
+            k % 2 === 0 ? "star" : "dot",
+            k % 2 === 0 ? 12 : 9,
+          );
+          window.setTimeout(() => star.remove(), 760);
+        }
         window.requestAnimationFrame(() => {
-          ring.style.transition = "transform .42s ease-out, opacity .42s ease-out";
-          ring.style.transform = `translate(${endX - 20}px, ${endY - 20}px) scale(1.45)`;
+          ring.style.transition = "transform 0.52s cubic-bezier(0.2, 0.75, 0.35, 1), opacity 0.5s ease-out";
+          ring.style.transform = `translate(${(endX - 20).toFixed(1)}px, ${(endY - 20).toFixed(1)}px) scale(1.45)`;
           ring.style.opacity = "0";
         });
-
-        plane.style.transition = "opacity .14s ease, transform .14s ease";
-        routeTag.style.transition = "opacity .14s ease";
-        plane.style.opacity = "0";
-        routeTag.style.opacity = "0";
-        guide.style.transition = "opacity .38s ease";
-        trail.style.transition = "opacity .38s ease";
-        guide.style.opacity = "0";
-        trail.style.opacity = "0";
-        window.setTimeout(() => {
-          plane.remove();
-          routeTag.remove();
-        }, 150);
-        window.setTimeout(() => {
-          guide.remove();
-          trail.remove();
-          ring.remove();
-        }, 440);
-        return true;
+        window.setTimeout(() => ring.remove(), 560);
+        await flowWait(200);
+        return tokenId === state.flowAnim.token;
       }
 
       function syncAutoExpandedRuns() {

@@ -20,6 +20,8 @@ function analyzeTrace(trace) {
   return {
     maxDeviation,
     angleRange: Math.max(...angles) - Math.min(...angles),
+    anglesMin: Math.min(...angles),
+    anglesMax: Math.max(...angles),
     firstScale: scales[0],
     middleScale: Math.max(...scales),
     lastScale: scales[scales.length - 1],
@@ -128,6 +130,8 @@ export async function runFlowMotionBrowserTest(page) {
     window.planeActive = false;
     window.planeStart = 0;
     window.planeEnd = 0;
+    window.planeMaxPuffs = 0;
+    window.planeTrailSpanMax = 0;
     const readTransform = (node) => {
       const value = node?.style?.transform || "";
       const angle = Number((value.match(/rotate\(([-\d.]+)deg\)/) || [])[1] || 0);
@@ -145,12 +149,20 @@ export async function runFlowMotionBrowserTest(page) {
       }
       const rect = node.getBoundingClientRect();
       const { angle, scale } = readTransform(node);
+      const flipVal = node.style.getPropertyValue("--flip") || "1";
+      const trailEl = document.querySelector("[data-plane-trail]");
+      if (trailEl) {
+        const tr = trailEl.getBoundingClientRect();
+        window.planeTrailSpanMax = Math.max(window.planeTrailSpanMax, Math.hypot(tr.width, tr.height));
+      }
+      window.planeMaxPuffs = Math.max(window.planeMaxPuffs, document.querySelectorAll(".plane-doodle-puff").length);
       window.planeTrace.push({
         t: performance.now() - window.planeStart,
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2,
         angle,
         scale,
+        flip: flipVal,
       });
       window.requestAnimationFrame(sample);
     };
@@ -200,16 +212,27 @@ export async function runFlowMotionBrowserTest(page) {
 
   const planeLook = await page.evaluate(() => {
     const el = document.querySelector(".plane-token");
+    const svg = el?.querySelector("svg.plane-svg");
+    const grp = svg?.querySelector("g");
     const tag = document.querySelector(".plane-route-tag");
+    const fills = [...(svg?.querySelectorAll("path") || [])].map((n) => n.getAttribute("fill"));
     return {
       bg: el ? getComputedStyle(el).backgroundColor : "",
       facets: el ? el.querySelectorAll("svg.plane-svg path").length : 0,
+      strokeLinecap: grp?.getAttribute("stroke-linecap"),
+      strokeLinejoin: grp?.getAttribute("stroke-linejoin"),
+      maxStrokeWidth: Math.max(...[...(svg?.querySelectorAll("path[stroke]") || [])].map((n) => Number(n.getAttribute("stroke-width")) || 0)),
+      fills,
       tagText: tag?.textContent || "",
       tagVisible: Boolean(tag && parseFloat(getComputedStyle(tag).opacity) > 0.3),
     };
   });
   assert.equal(planeLook.bg, "rgba(0, 0, 0, 0)", JSON.stringify(planeLook));
-  assert.ok(planeLook.facets >= 3, JSON.stringify(planeLook));
+  assert.ok(planeLook.facets >= 4, JSON.stringify(planeLook));
+  assert.equal(planeLook.strokeLinecap, "round");
+  assert.equal(planeLook.strokeLinejoin, "round");
+  assert.ok(planeLook.maxStrokeWidth >= 1.6, JSON.stringify(planeLook));
+  assert.ok(planeLook.fills.includes("#fffdf8") && planeLook.fills.includes("#d8ebff"), JSON.stringify(planeLook));
   assert.ok(planeLook.tagText.includes("→") && planeLook.tagVisible, JSON.stringify(planeLook));
   const toastState = await page.evaluate(() => {
     const toast = document.querySelector("#flow-toast");
@@ -254,6 +277,8 @@ export async function runFlowMotionBrowserTest(page) {
   const dispatchTrace = await page.evaluate(() => ({
     trace: window.planeTrace.slice(),
     duration: window.planeEnd - window.planeStart,
+    maxPuffs: window.planeMaxPuffs,
+    trailSpanMax: window.planeTrailSpanMax,
   }));
   assert.ok(dispatchTrace.duration >= 1800 && dispatchTrace.duration <= 3400,
     `dispatch duration ${dispatchTrace.duration}`);
@@ -262,7 +287,11 @@ export async function runFlowMotionBrowserTest(page) {
   assert.ok(dispatchMetrics.angleRange >= 8, JSON.stringify(dispatchMetrics));
   assert.ok(dispatchMetrics.firstScale < 0.85, JSON.stringify(dispatchMetrics));
   assert.ok(dispatchMetrics.middleScale >= 0.9, JSON.stringify(dispatchMetrics));
-  assert.ok(dispatchMetrics.lastScale < 0.82, JSON.stringify(dispatchMetrics));
+  assert.ok(dispatchMetrics.lastScale >= 0.75 && dispatchMetrics.lastScale <= 1.1, JSON.stringify(dispatchMetrics));
+  assert.ok(dispatchMetrics.angleRange >= 10 && dispatchMetrics.anglesMin >= -45 && dispatchMetrics.anglesMax <= 45, JSON.stringify(dispatchMetrics));
+  assert.ok(dispatchTrace.trace.every((p) => p.flip === "1"), "dispatch flip orientation matches travel direction");
+  assert.ok(dispatchTrace.maxPuffs >= 3, `expected cartoon puffs during dispatch, got ${dispatchTrace.maxPuffs}`);
+  assert.ok(dispatchTrace.trailSpanMax < (dispatchMetrics.maxX - dispatchMetrics.minX) * 0.65, `trail must be a short tail: ${dispatchTrace.trailSpanMax} vs span ${dispatchMetrics.maxX - dispatchMetrics.minX}`);
   assert.ok(dispatchMetrics.minX > 0 && dispatchMetrics.maxX < 1280, JSON.stringify(dispatchMetrics));
   assert.ok(dispatchMetrics.minY > 0 && dispatchMetrics.maxY < 900, JSON.stringify(dispatchMetrics));
 
@@ -273,6 +302,8 @@ export async function runFlowMotionBrowserTest(page) {
     window.planeActive = false;
     window.planeStart = 0;
     window.planeEnd = 0;
+    window.planeMaxPuffs = 0;
+    window.planeTrailSpanMax = 0;
     window.testState.watchSessions();
   }, key);
   await page.waitForFunction(
@@ -288,12 +319,16 @@ export async function runFlowMotionBrowserTest(page) {
   const returnTrace = await page.evaluate(() => ({
     trace: window.planeTrace.slice(),
     duration: window.planeEnd - window.planeStart,
+    maxPuffs: window.planeMaxPuffs,
   }));
   assert.ok(returnTrace.duration >= 1800 && returnTrace.duration <= 3400,
     `return duration ${returnTrace.duration}`);
   const returnMetrics = analyzeTrace(returnTrace.trace);
   assert.ok(returnMetrics.maxDeviation >= 12, JSON.stringify(returnMetrics));
   assert.ok(returnMetrics.angleRange >= 8, JSON.stringify(returnMetrics));
+  assert.ok(returnMetrics.anglesMin >= -45 && returnMetrics.anglesMax <= 45, `return plane must never fly upside-down: ${JSON.stringify(returnMetrics)}`);
+  assert.ok(returnTrace.trace.every((p) => p.flip === "-1"), "leftward return flight uses horizontal mirror flip instead of 180deg rotation");
+  assert.ok(returnTrace.maxPuffs >= 3);
 
   await page.evaluate(() => {
     document.querySelector("#flow-toast")?.querySelector(".flow-close-btn")?.click();
@@ -319,6 +354,8 @@ export async function runFlowMotionBrowserTest(page) {
     window.planeActive = false;
     window.planeStart = 0;
     window.planeEnd = 0;
+    window.planeMaxPuffs = 0;
+    window.planeTrailSpanMax = 0;
     document.querySelector("#flow-preview-btn")?.click();
   });
   await page.waitForFunction(
