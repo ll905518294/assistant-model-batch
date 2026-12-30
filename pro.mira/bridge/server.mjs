@@ -13,6 +13,7 @@ import {
   readSessionTargets,
   readSnapshot,
   setAssistantEnabled,
+  syncSessionModel,
 } from "./bridge-core.mjs";
 
 const cli = createCli();
@@ -137,6 +138,22 @@ const TOOLS = [
         },
       },
       required: ["sessionKeys"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "sync_session_model",
+    description:
+      "Sync one task session's model to a target model using the existing session model write path; clears the session effort override.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sessionKey: { type: "string" },
+        model: { type: "string" },
+        agent: { type: "string" },
+        snapshotId: { type: "string" },
+      },
+      required: ["sessionKey", "model"],
       additionalProperties: false,
     },
   },
@@ -307,6 +324,27 @@ async function callTool(name, args) {
     const port = await cli.resolvePort();
     const read = await readSessionItems(cli, port, keys);
     return toolResult({ ok: true, items: read.items });
+  }
+  if (name === "sync_session_model") {
+    const value = asObject(args);
+    const sessionKey = typeof value.sessionKey === "string" ? value.sessionKey.trim() : "";
+    const model = typeof value.model === "string" ? value.model.trim() : "";
+    if (!sessionKey || !model) {
+      return toolFailure("invalid", "缺少会话标识或目标模型。");
+    }
+    pruneSnapshots();
+    const snapshotId = typeof value.snapshotId === "string" ? value.snapshotId : "";
+    let snapshot = snapshotId ? snapshots.get(snapshotId) : null;
+    const port = snapshot?.port || await cli.resolvePort();
+    if (!snapshot) snapshot = await readSnapshot(cli, port);
+    const result = await syncSessionModel(cli, {
+      port,
+      snapshot,
+      sessionKey,
+      model,
+      agent: typeof value.agent === "string" ? value.agent : "",
+    });
+    return toolResult(result);
   }
   if (name === "open_chat") {
     const port = await cli.resolvePort();

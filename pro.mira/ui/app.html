@@ -351,12 +351,12 @@
       grid-column: 1 / -1;
       max-height: 104px;
       overflow-y: auto;
-      padding: 1px 0 1px 7px;
+      padding: 0 0 0 5px;
       border: 0;
-      border-left: 2px solid color-mix(in srgb, var(--muted-foreground) 22%, transparent);
+      border-left: 1px solid color-mix(in srgb, var(--muted-foreground) 16%, transparent);
       background: none;
       display: grid;
-      gap: 2px;
+      gap: 0;
       cursor: default;
     }
 
@@ -364,14 +364,20 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       min-width: 0;
+      min-height: 22px;
+      padding: 1px 0;
+    }
+
+    .run-sessions-row + .run-sessions-row {
+      border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
     }
 
     .run-sessions-info {
       display: flex;
-      align-items: baseline;
-      gap: 5px;
+      align-items: center;
+      gap: 4px;
       min-width: 0;
     }
 
@@ -379,27 +385,30 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 600;
       color: var(--foreground);
-      line-height: 1.35;
+      line-height: 1.3;
       flex: 1;
     }
 
     .run-item-chip {
       display: inline-flex;
       align-items: center;
-      height: 16px;
+      justify-content: center;
+      min-height: 0;
+      height: 17px;
       padding: 0 4px;
       margin-right: 2px;
-      border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
-      border-radius: 4px;
-      background: color-mix(in srgb, var(--primary) 8%, transparent);
+      border: 0;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
       color: var(--primary);
-      font-size: 9px;
-      font-weight: 700;
+      font-size: 8.5px;
+      font-weight: 650;
       line-height: 1;
-      vertical-align: 1px;
+      white-space: nowrap;
+      flex: none;
       cursor: pointer;
     }
 
@@ -408,23 +417,99 @@
     }
 
     .run-sessions-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
       color: var(--muted-foreground);
       font-size: 9.5px;
       line-height: 1.3;
+      min-width: 0;
+      flex: 0 1 auto;
+    }
+
+    .run-model {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 96px;
+      color: var(--muted-foreground);
+      font-size: 9px;
+    }
+
+    .run-status {
+      display: inline-flex;
+      align-items: center;
+      min-height: 0;
+      height: 17px;
+      padding: 0 4px;
+      border: 0;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--muted-foreground) 9%, transparent);
+      color: var(--muted-foreground);
+      font-size: 9px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
       flex: none;
     }
 
+    button.run-status {
+      cursor: pointer;
+    }
+
+    .run-status.running {
+      color: var(--ok);
+      background: color-mix(in srgb, var(--ok) 10%, transparent);
+    }
+
+    .run-status.waiting {
+      color: var(--warn);
+      background: color-mix(in srgb, var(--warn) 12%, transparent);
+    }
+
+    .run-status.error {
+      color: var(--bad);
+      background: color-mix(in srgb, var(--bad) 11%, transparent);
+    }
+
+    .run-sync-btn {
+      min-height: 18px;
+      padding: 0 5px;
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--primary) 7%, transparent);
+      color: var(--primary);
+      font-size: 9px;
+      line-height: 1;
+      flex: none;
+    }
+
+    .run-sync-msg {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 150px;
+      font-size: 9px;
+      color: var(--muted-foreground);
+    }
+
+    .run-sync-msg.ok {
+      color: var(--ok);
+    }
+
+    .run-sync-msg.error {
+      color: var(--bad);
+    }
+
     .run-open-btn {
-      min-height: 20px;
-      padding: 0 6px;
+      min-height: 18px;
+      padding: 0 5px;
       border: 1px solid var(--border);
       border-radius: 5px;
       background: var(--background);
       color: var(--muted-foreground);
-      font-size: 9.5px;
+      font-size: 9px;
       line-height: 1;
       cursor: pointer;
     }
@@ -442,7 +527,7 @@
     .run-actions {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
       flex: none;
     }
 
@@ -859,6 +944,14 @@
 
     .bot-card.running {
       border-color: color-mix(in srgb, var(--ok) 46%, var(--border));
+    }
+
+    .bot-card.status-waiting {
+      border-color: color-mix(in srgb, var(--warn) 58%, var(--border));
+    }
+
+    .bot-card.status-error {
+      border-color: color-mix(in srgb, var(--bad) 62%, var(--border));
     }
 
     .bot-card.running::after {
@@ -3426,6 +3519,8 @@
         itemLookupDone: new Set(),
         itemFetchInFlight: false,
         lastItemFetch: 0,
+        runSyncStates: {},
+        syncingRunSessions: new Set(),
         chatTargetsLoading: false,
         lastTargetFetch: 0,
         sessionsWithoutTime: 0,
@@ -3475,6 +3570,7 @@
       const FLOW_ANIMATION_STORAGE_KEY = "assistant-model-batch.flow-animation.v1";
       const SNAPSHOT_CACHE_STORAGE_KEY = "assistant-model-batch.snapshot-cache.v1";
       const FLOW_FRESH_MS = 15 * 60 * 1000;
+      const RUN_ERROR_FRESH_MS = 24 * 60 * 60 * 1000;
 
       function clearResultDismiss() {
         if (resultDismissTimer) {
@@ -3682,7 +3778,9 @@
         for (const raw of rows) {
           const key = typeof raw?.key === "string" ? raw.key.trim() : "";
           if (!key) continue;
-          const status = normalizeFlowStatus(raw.status);
+          const status = normalizeFlowStatus(
+            raw.status ?? raw.runState ?? (raw.awaiting ? "waiting" : ""),
+          );
           if (
             status !== "running"
             && status !== "waiting"
@@ -3704,12 +3802,41 @@
             status,
             activity: typeof raw.activity === "string" ? raw.activity : "",
             updatedAt: Number.isFinite(raw?.updatedAt) ? raw.updatedAt : existing?.updatedAt || 0,
-            model: existing?.model || "",
+            model: typeof raw.model === "string" && raw.model
+              ? raw.model
+              : existing?.model || "",
             botId: assistantId,
             botName: assistant?.name || existing?.botName || assistantId,
           });
         }
         return next;
+      }
+
+      function isActiveLiveSession(session, now = Date.now()) {
+        if (!session) return false;
+        if (session.status === "running" || session.status === "waiting") return true;
+        if (session.status === "error") {
+          const at = Number(session.updatedAt) || 0;
+          return !at || now - at <= RUN_ERROR_FRESH_MS;
+        }
+        return false;
+      }
+
+      function liveStatusCounts(sessions) {
+        const counts = { running: 0, waiting: 0, error: 0 };
+        for (const session of sessions || []) {
+          if (session?.status === "waiting") counts.waiting += 1;
+          else if (session?.status === "error") counts.error += 1;
+          else counts.running += 1;
+        }
+        return counts;
+      }
+
+      function liveStatusTone(sessions) {
+        const counts = liveStatusCounts(sessions);
+        if (counts.error) return "error";
+        if (counts.waiting) return "waiting";
+        return "";
       }
 
       async function pollLiveSessions() {
@@ -3738,10 +3865,15 @@
             const liveByKey = new Map(
               allLive.map((session) => [session.sessionKey, session]),
             );
-            state.liveSessions = allLive.filter((session) => session.status === "running");
+            state.liveSessions = allLive.filter((session) => isActiveLiveSession(session));
             for (const key of [...state.flowRunning]) {
               const live = liveByKey.get(key);
-              if (live?.status === "running") continue;
+              if (
+                live
+                && (live.status === "running" || live.status === "waiting" || live.status === "error")
+              ) {
+                continue;
+              }
               if (live?.status === "completed") {
                 triggerFlowReturn(key);
                 continue;
@@ -3767,6 +3899,7 @@
               state.liveSessions.map((session) => [
                 session.sessionKey,
                 session.status,
+                session.model || "",
                 session.activity || "",
                 session.title || "",
               ]),
@@ -4290,7 +4423,7 @@
       function syncAutoExpandedRuns() {
         const runningKeys = new Set(
           state.liveSessions
-            .filter((session) => session.status === "running" && session.botId)
+            .filter((session) => isActiveLiveSession(session) && session.botId)
             .map((session) => botMatchKey(session.botId)),
         );
         const runningIds = new Set(
@@ -5709,7 +5842,127 @@
 
       function runningSessionsFor(assistant) {
         return (liveSessionsByBot().get(botMatchKey(assistant.id)) || [])
-          .filter((session) => session.status === "running");
+          .filter((session) => isActiveLiveSession(session));
+      }
+
+      function sessionModelOf(session) {
+        if (!session) return "";
+        if (typeof session.model === "string" && session.model) return session.model;
+        const found = state.sessions.find((item) => item?.sessionKey === session.sessionKey);
+        return typeof found?.model === "string" ? found.model : "";
+      }
+
+      function runSyncTarget(assistant, session) {
+        const pending = pendingTarget(assistant);
+        const explicit = Boolean(pending?.model);
+        const model = String(pending?.model || assistant?.model || "").trim();
+        if (!model) return null;
+        const agent = String(pending?.agent || assistant?.agent || "").trim();
+        const currentModel = sessionModelOf(session);
+        if (!explicit && !currentModel) return null;
+        return {
+          model,
+          agent,
+          effort: pending?.effort || assistant?.effort || "",
+          currentModel,
+          same: Boolean(currentModel) && currentModel === model,
+        };
+      }
+
+      function runSyncStateFor(sessionKey, target) {
+        const value = state.runSyncStates?.[sessionKey];
+        if (!value) return null;
+        if (
+          target
+          && (value.model !== target.model || value.agent !== target.agent)
+        ) {
+          return null;
+        }
+        return value;
+      }
+
+      async function openSessionByKey(sessionKey) {
+        if (!sessionKey || typeof space.ui?.openSession !== "function") return;
+        try {
+          await space.ui.openSession(sessionKey);
+        } catch (error) {
+          space.ui?.toast?.(`无法打开会话：${serviceErrorText(error)}`);
+        }
+      }
+
+      async function syncRunningSessionModel(session, target) {
+        const key = typeof session?.sessionKey === "string" ? session.sessionKey : "";
+        if (
+          !key
+          || !target?.model
+          || state.syncingRunSessions.has(key)
+          || !window.space?.service?.call
+        ) {
+          return;
+        }
+        state.syncingRunSessions.add(key);
+        state.runSyncStates[key] = {
+          status: "syncing",
+          text: "正在同步…",
+          model: target.model,
+          agent: target.agent,
+        };
+        renderLiveState();
+        try {
+          const got = await space.service.call("mirasim", "sync_session_model", {
+            sessionKey: key,
+            model: target.model,
+            agent: target.agent,
+            ...(state.snapshotId ? { snapshotId: state.snapshotId } : {}),
+          });
+          const data = unwrapServiceResult(got);
+          if (got?.isError || data?.ok === false) {
+            const code = data?.code || "";
+            const detail = data?.message
+              || (code
+                ? problemText({
+                  code,
+                  sessionKey: key,
+                  value: data?.value,
+                })
+                : "同步会话模型失败");
+            state.runSyncStates[key] = {
+              status: "error",
+              text: `同步失败：${detail}`,
+              model: target.model,
+              agent: target.agent,
+            };
+          } else {
+            const applied = typeof data?.model === "string" && data.model
+              ? data.model
+              : target.model;
+            const live = state.liveSessions.find((item) => item.sessionKey === key);
+            if (live) live.model = applied;
+            const stored = state.sessions.find((item) => item.sessionKey === key);
+            if (stored) stored.model = applied;
+            state.runSyncStates[key] = {
+              status: "ok",
+              text: data?.unchanged
+                ? "已是此模型"
+                : data?.effortCleared === false
+                  ? "已同步"
+                  : "已同步（强度覆盖已清除）",
+              model: applied,
+              agent: target.agent,
+            };
+            void persistSnapshotCache();
+          }
+        } catch (error) {
+          state.runSyncStates[key] = {
+            status: "error",
+            text: `同步失败：${serviceErrorText(error)}`,
+            model: target.model,
+            agent: target.agent,
+          };
+        } finally {
+          state.syncingRunSessions.delete(key);
+          if (!state.loading) renderLiveState();
+        }
       }
 
       function runningItems(runningForBot) {
@@ -5730,7 +5983,8 @@
           if (existing) existing.remove();
           return null;
         }
-        const tone = state.liveError ? "unknown" : "";
+        const counts = liveStatusCounts(runningForBot);
+        const tone = state.liveError ? "unknown" : liveStatusTone(runningForBot);
         const canExpand = Boolean(runningForBot.length) && !state.liveError;
         const items = runningItems(runningForBot);
         const itemSuffix = items.length === 1
@@ -5767,7 +6021,9 @@
         if (pill.className !== className) pill.className = className;
         const title = state.liveError
           ? `运行状态读取失败：${state.liveError}`
-          : `${runningForBot.length} 个会话正在运行${items.length
+          : `${runningForBot.length} 个活跃会话${counts.waiting
+            ? `，${counts.waiting} 个等待你处理`
+            : ""}${counts.error ? `，${counts.error} 个报错` : ""}${items.length
             ? `；事项：${items.map((item) => `${item.key}${item.title ? ` ${item.title}` : ""}`).join("、")}`
             : ""}；点按展开或收起。`;
         if (pill.title !== title) pill.title = title;
@@ -5776,9 +6032,14 @@
         } else {
           pill.removeAttribute("aria-expanded");
         }
-        const labelText = state.liveError
-          ? "状态未知"
-          : `运行会话 ${runningForBot.length}${itemSuffix}`;
+        const statusLabel = counts.waiting || counts.error
+          ? [
+            counts.running ? `运行 ${counts.running}` : "",
+            counts.waiting ? `等待 ${counts.waiting}` : "",
+            counts.error ? `报错 ${counts.error}` : "",
+          ].filter(Boolean).join(" · ")
+          : `运行会话 ${counts.running}`;
+        const labelText = state.liveError ? "状态未知" : `${statusLabel}${itemSuffix}`;
         const labelNode = pill.querySelector(".run-label");
         if (labelNode && labelNode.textContent !== labelText) {
           labelNode.textContent = labelText;
@@ -5792,8 +6053,13 @@
         panel.dataset.runBot = assistant.id;
         panel.dataset.signature = runPanelSignature(assistant, runningForBot);
         for (const session of runningForBot) {
+          const tone = session.status === "waiting"
+            ? "waiting"
+            : session.status === "error"
+              ? "error"
+              : "running";
           const row = document.createElement("div");
-          row.className = "run-sessions-row";
+          row.className = `run-sessions-row status-${tone}`;
           const info = document.createElement("div");
           info.className = "run-sessions-info";
           const title = document.createElement("div");
@@ -5819,12 +6085,71 @@
           title.append(document.createTextNode(`${item ? " " : ""}${titleText}`));
           const meta = document.createElement("div");
           meta.className = "run-sessions-meta";
-          const activity = RUN_ACTIVITY_TEXT[session.activity] || session.activity;
-          meta.textContent = activity || "运行中";
+          const activity = RUN_ACTIVITY_TEXT[session.activity] || session.activity || "运行中";
+          const statusLabel = tone === "waiting"
+            ? "等待你处理"
+            : tone === "error"
+              ? "报错"
+              : activity;
+          if (tone === "running") {
+            const status = document.createElement("span");
+            status.className = "run-status running";
+            status.textContent = statusLabel;
+            meta.append(status);
+          } else {
+            const status = document.createElement("button");
+            status.type = "button";
+            status.className = `run-status ${tone}`;
+            status.textContent = statusLabel;
+            status.title = tone === "waiting"
+              ? "会话正在等待你确认或输入；点击打开会话"
+              : "会话报错或失败（Mira 未提供具体错误原因）；点击打开会话";
+            status.setAttribute("aria-label", status.title);
+            status.addEventListener("click", (event) => {
+              event.stopPropagation();
+              openSessionByKey(session.sessionKey);
+            });
+            meta.append(status);
+          }
+          const model = sessionModelOf(session);
+          if (model) {
+            const modelNode = document.createElement("span");
+            modelNode.className = "run-model";
+            modelNode.textContent = model;
+            modelNode.title = `会话当前模型：${model}`;
+            meta.append(modelNode);
+          }
+          const syncTarget = runSyncTarget(assistant, session);
+          const syncState = runSyncStateFor(session.sessionKey, syncTarget);
+          if (syncState && syncState.status !== "syncing") {
+            const message = document.createElement("span");
+            message.className = `run-sync-msg ${syncState.status === "ok" ? "ok" : "error"}`;
+            message.textContent = syncState.text;
+            message.title = syncState.text;
+            meta.append(message);
+          }
           info.append(title, meta);
           row.append(info);
           const actions = document.createElement("div");
           actions.className = "run-actions";
+          if (syncTarget && !syncTarget.same) {
+            const syncing = state.syncingRunSessions.has(session.sessionKey);
+            const sync = document.createElement("button");
+            sync.type = "button";
+            sync.className = "run-sync-btn";
+            sync.disabled = syncing;
+            sync.textContent = syncing
+              ? "同步中…"
+              : syncState?.status === "error"
+                ? "重试同步"
+                : "同步此模型";
+            sync.title = `把会话模型同步为 ${syncTarget.model}；按现有规则清除会话强度覆盖`;
+            sync.addEventListener("click", (event) => {
+              event.stopPropagation();
+              syncRunningSessionModel(session, syncTarget);
+            });
+            actions.append(sync);
+          }
           const chatTarget = sessionChatTarget(session.sessionKey);
           if (chatTarget && window.space?.service?.call) {
             const chat = document.createElement("button");
@@ -5848,11 +6173,7 @@
             open.title = "打开会话页面";
             open.addEventListener("click", async (event) => {
               event.stopPropagation();
-              try {
-                await space.ui.openSession(session.sessionKey);
-              } catch (error) {
-                space.ui?.toast?.(`无法打开会话：${serviceErrorText(error)}`);
-              }
+              await openSessionByKey(session.sessionKey);
             });
             actions.append(open);
           }
@@ -5865,13 +6186,22 @@
       function runPanelSignature(assistant, runningForBot) {
         return JSON.stringify({
           botId: assistant.id,
-          rows: runningForBot.map((session) => ({
-            sessionKey: session.sessionKey,
-            title: session.title || session.sessionKey,
-            activity: session.activity || "",
-            target: sessionChatTarget(session.sessionKey),
-            item: state.sessionItems?.[session.sessionKey] || null,
-          })),
+          rows: runningForBot.map((session) => {
+            const syncTarget = runSyncTarget(assistant, session);
+            return {
+              sessionKey: session.sessionKey,
+              title: session.title || session.sessionKey,
+              activity: session.activity || "",
+              status: session.status || "",
+              model: sessionModelOf(session),
+              syncTarget: syncTarget
+                ? { model: syncTarget.model, agent: syncTarget.agent, same: syncTarget.same }
+                : null,
+              syncState: runSyncStateFor(session.sessionKey, syncTarget),
+              target: sessionChatTarget(session.sessionKey),
+              item: state.sessionItems?.[session.sessionKey] || null,
+            };
+          }),
         });
       }
 
@@ -5965,23 +6295,26 @@
       }
 
       function updateLiveSummary() {
-        const runningTotal = state.liveSessions.filter(
-          (session) => session.status === "running",
-        ).length;
+        const counts = liveStatusCounts(state.liveSessions);
         let text = `${state.assistants.length} 个 Bot`;
         if (state.liveEnabled) {
           if (!state.liveReady) {
             text += " · 正在读取运行状态";
           } else {
-            text += state.liveError
-              ? " · 运行状态未知"
-              : ` · 运行中会话 ${runningTotal}`;
+            if (state.liveError) {
+              text += " · 运行状态未知";
+            } else {
+              const parts = [`运行中会话 ${counts.running}`];
+              if (counts.waiting) parts.push(`等待 ${counts.waiting}`);
+              if (counts.error) parts.push(`报错 ${counts.error}`);
+              text += ` · ${parts.join(" · ")}`;
+            }
           }
         }
         if (state.refreshing) text += " · 更新中…";
         const summary = $("bot-summary");
         if (summary.textContent !== text) summary.textContent = text;
-        summary.title = "运行中会话指正在执行任务的会话，不等同于 Bot 数量。";
+        summary.title = "运行中会话指正在执行任务的会话；等待和报错来自 Mira 会话状态摘要，不等同于 Bot 数量。";
       }
 
       function updatePluginVersion() {
@@ -6021,10 +6354,19 @@
           const content = card.querySelector(".bot-content");
           if (!right || !content) continue;
           const running = (byBot.get(botMatchKey(assistant.id)) || [])
-            .filter((session) => session.status === "running");
+            .filter((session) => isActiveLiveSession(session));
+          const statusTone = liveStatusTone(running);
           card.classList.toggle(
             "running",
             state.runAnimation && state.liveEnabled && running.length > 0,
+          );
+          card.classList.toggle(
+            "status-waiting",
+            state.liveEnabled && statusTone === "waiting",
+          );
+          card.classList.toggle(
+            "status-error",
+            state.liveEnabled && statusTone === "error",
           );
           const oldPill = right.querySelector(".run-pill");
           const switchButton = right.querySelector(".bot-switch");
@@ -6353,9 +6695,18 @@
           right.append(makeBotOpenButton(assistant));
 
           const runningForBot = runningSessionsFor(assistant);
+          const runStatusTone = liveStatusTone(runningForBot);
           card.classList.toggle(
             "running",
             state.runAnimation && state.liveEnabled && runningForBot.length > 0,
+          );
+          card.classList.toggle(
+            "status-waiting",
+            state.liveEnabled && runStatusTone === "waiting",
+          );
+          card.classList.toggle(
+            "status-error",
+            state.liveEnabled && runStatusTone === "error",
           );
           appendRunPill(right, assistant, expanded, runningForBot);
           right.append(makeBotSwitch(assistant));

@@ -1,0 +1,387 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+export async function runRunStatusSyncBrowserTest(page) {
+  let html = await readFile(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
+  const now = Date.now();
+  const snapshot = {
+    ok: true,
+    canEdit: true,
+    snapshotId: "status-sync-test",
+    pluginVersion: "0.9.15",
+    pluginMode: "dev",
+    assistants: [
+      {
+        id: "developer-uvjoiv", name: "产品研发", agent: "codex",
+        model: "gpt-6.2-sol", effort: "high", runnable: true,
+        credit: "account", uid: "ai-developer-uvjoiv",
+      },
+      {
+        id: "design-sr8rur", name: "设计", agent: "codex",
+        model: "group/mg-dgz", effort: "high", runnable: true,
+        credit: "account", uid: "ai-design-sr8rur",
+      },
+    ],
+    agents: [{ id: "codex", label: "Codex" }],
+    optionsByAgent: {
+      codex: {
+        models: [
+          { id: "gpt-6.1-sol" },
+          { id: "gpt-6.2-sol" },
+          { id: "group/mg-dgz" },
+        ],
+        routeByModel: {
+          "gpt-6.1-sol": "direct",
+          "gpt-6.2-sol": "direct",
+          "group/mg-dgz": "direct",
+        },
+        effort: [{ id: "high", label: "high" }],
+        effortByModel: {
+          "gpt-6.1-sol": [{ id: "high", label: "high" }],
+          "gpt-6.2-sol": [{ id: "high", label: "high" }],
+          "group/mg-dgz": [{ id: "high", label: "high" }],
+        },
+      },
+    },
+    sessions: [
+      {
+        sessionKey: "codex:run-old", botId: "developer-uvjoiv", botName: "产品研发",
+        title: "运行中的旧模型任务", model: "gpt-6.1-sol", effort: "high",
+        status: "running", updatedAt: now, lastActivityAt: now,
+        dispatcher: "ai-matrix", executor: "ai-developer-uvjoiv",
+        chatRoom: "room-test", chatSeq: 10, taskAt: now, returned: false,
+      },
+      {
+        sessionKey: "codex:run-fail", botId: "developer-uvjoiv", botName: "产品研发",
+        title: "同步失败后重试", model: "gpt-6.1-sol", effort: "high",
+        status: "running", updatedAt: now, lastActivityAt: now,
+        dispatcher: "ai-matrix", executor: "ai-developer-uvjoiv",
+        chatRoom: "room-test", chatSeq: 11, taskAt: now, returned: false,
+      },
+      {
+        sessionKey: "codex:wait-1", botId: "developer-uvjoiv", botName: "产品研发",
+        title: "等你确认的任务", model: "gpt-6.2-sol", effort: "high",
+        status: "running", updatedAt: now, lastActivityAt: now,
+        dispatcher: "ai-matrix", executor: "ai-developer-uvjoiv",
+        chatRoom: "room-test", chatSeq: 12, taskAt: now, returned: false,
+      },
+      {
+        sessionKey: "codex:err-1", botId: "design-sr8rur", botName: "设计",
+        title: "已经报错的任务", model: "group/mg-dgz", effort: "high",
+        status: "incomplete", updatedAt: now, lastActivityAt: now,
+        dispatcher: "ai-matrix", executor: "ai-design-sr8rur",
+        chatRoom: "room-test", chatSeq: 13, taskAt: now, returned: false,
+      },
+    ],
+  };
+  const live = [
+    {
+      key: "codex:run-old", title: "运行中的旧模型任务", status: "running",
+      activity: "thinking", updatedAt: now,
+      assistant: { id: "ai-developer-uvjoiv", name: "产品研发" },
+    },
+    {
+      key: "codex:run-fail", title: "同步失败后重试", status: "running",
+      activity: "command", updatedAt: now,
+      assistant: { id: "ai-developer-uvjoiv", name: "产品研发" },
+    },
+    {
+      key: "codex:wait-1", title: "等你确认的任务", status: "waiting",
+      updatedAt: now,
+      assistant: { id: "ai-developer-uvjoiv", name: "产品研发" },
+    },
+    {
+      key: "codex:err-1", title: "已经报错的任务", status: "error",
+      updatedAt: now,
+      assistant: { id: "ai-design-sr8rur", name: "设计" },
+    },
+  ];
+  const flows = {
+    "codex:run-old": {
+      sessionKey: "codex:run-old", title: "运行中的旧模型任务",
+      dispatcher: "ai-matrix", executor: "ai-developer-uvjoiv", selfExecuted: false,
+      chatRoom: "room-test", chatSeq: 10, status: "running", updatedAt: now,
+    },
+    "codex:run-fail": {
+      sessionKey: "codex:run-fail", title: "同步失败后重试",
+      dispatcher: "ai-matrix", executor: "ai-developer-uvjoiv", selfExecuted: false,
+      chatRoom: "room-test", chatSeq: 11, status: "running", updatedAt: now,
+    },
+  };
+  const mock = `
+    window.testCalls = [];
+    window.testState = {
+      storage: {},
+      watchSessions: null,
+      snapshot: ${JSON.stringify(snapshot)},
+      live: ${JSON.stringify(live)},
+      flows: ${JSON.stringify(flows)},
+      items: {
+        "codex:run-old": {
+          no: 50, key: "T-50", title: "运行中的旧模型任务",
+          room: "room-test", seq: 9,
+        },
+        "codex:wait-1": {
+          no: 51, key: "T-51", title: "等你确认的任务",
+          room: "room-test", seq: 12,
+        },
+      },
+      syncCalls: [],
+      openSessions: [],
+      deferSync: false,
+      syncFailure: false,
+      releaseSync: null,
+    };
+    window.space = {
+      me: async () => ({ id: "usr_test", role: "owner", canWrite: true }),
+      storage: {
+        get: async (key) => window.testState.storage[key] ?? null,
+        set: async (key, value) => { window.testState.storage[key] = value; return true; },
+        watch: () => {},
+      },
+      ui: {
+        title: () => {},
+        toast: () => {},
+        openSession: async (key) => { window.testState.openSessions.push(key); },
+      },
+      sessions: {
+        watch: (callback) => { window.testState.watchSessions = callback; },
+        list: async () => ({ sessions: window.testState.live }),
+      },
+      service: {
+        call: async (service, tool, args) => {
+          window.testCalls.push({ service, tool, args });
+          if (tool === "get_snapshot") return window.testState.snapshot;
+          if (tool === "get_session_targets") {
+            const targets = {};
+            const flows = {};
+            for (const key of args.sessionKeys) {
+              const flow = window.testState.flows[key] || null;
+              flows[key] = flow;
+              targets[key] = flow ? { room: flow.chatRoom, seq: flow.chatSeq } : null;
+            }
+            return { ok: true, targets, flows };
+          }
+          if (tool === "get_session_items") {
+            const items = {};
+            for (const key of args.sessionKeys) {
+              if (window.testState.items[key]) items[key] = window.testState.items[key];
+            }
+            return { ok: true, items };
+          }
+          if (tool === "sync_session_model") {
+            window.testState.syncCalls.push({ service, tool, args });
+            if (window.testState.deferSync) {
+              await new Promise((resolve) => { window.testState.releaseSync = resolve; });
+            }
+            if (window.testState.syncFailure) {
+              return {
+                ok: false,
+                code: "session-model-not-on-menu",
+                message: "目标模型不在执行 Bot 的模型菜单中",
+              };
+            }
+            return {
+              ok: true,
+              sessionKey: args.sessionKey,
+              model: args.model,
+              effortCleared: true,
+            };
+          }
+          if (tool === "open_chat" || tool === "open_bot_chat") return { ok: true };
+          throw new Error("Unexpected write: " + tool);
+        },
+      },
+    };
+  `;
+  html = html.replace("<script>", `<script>${mock}</script><script>`);
+  await page.goto("about:blank");
+  await page.cdp("Page.setDocumentContent", {
+    frameId: (await page.cdp("Page.getFrameTree")).frameTree.frame.id,
+    html,
+  });
+  await page.waitForSelector('[data-bot-id="developer-uvjoiv"]', { timeout: 5000 });
+  const clickSync = (title) => page.evaluate((rowTitle) => {
+    const row = [...document.querySelectorAll(
+      '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
+    )].find((item) => item.textContent.includes(rowTitle));
+    row?.querySelector(".run-sync-btn")?.click();
+  }, title);
+  await page.waitForFunction(
+    () => {
+      const text = document.querySelector("#bot-summary")?.textContent || "";
+      return text.includes("运行中会话 2")
+        && text.includes("等待 1")
+        && text.includes("报错 1");
+    },
+    undefined,
+    { timeout: 5000 },
+  );
+
+  const cardState = await page.evaluate(() => ({
+    developerPill: document.querySelector('[data-bot-id="developer-uvjoiv"] .run-pill')?.textContent,
+    developerTone: document.querySelector('[data-bot-id="developer-uvjoiv"] .run-pill')?.className,
+    designPill: document.querySelector('[data-bot-id="design-sr8rur"] .run-pill')?.textContent,
+    designTone: document.querySelector('[data-bot-id="design-sr8rur"] .run-pill')?.className,
+    designCardTone: document.querySelector('[data-bot-id="design-sr8rur"]')?.className,
+  }));
+  assert.ok(cardState.developerPill.includes("运行 2"), JSON.stringify(cardState));
+  assert.ok(cardState.developerPill.includes("等待 1"), JSON.stringify(cardState));
+  assert.ok(cardState.developerTone.includes("waiting"), JSON.stringify(cardState));
+  assert.ok(cardState.designPill.includes("报错 1"), JSON.stringify(cardState));
+  assert.ok(cardState.designTone.includes("error"), JSON.stringify(cardState));
+  assert.ok(cardState.designCardTone.includes("status-error"), JSON.stringify(cardState));
+
+  await page.waitForSelector('[data-bot-id="developer-uvjoiv"] .run-sessions', { timeout: 5000 });
+  const statusRows = await page.evaluate(() => ({
+    waiting: document.querySelector(
+      '[data-bot-id="developer-uvjoiv"] .run-sessions-row.status-waiting .run-status.waiting',
+    )?.textContent,
+    running: [...document.querySelectorAll(
+      '[data-bot-id="developer-uvjoiv"] .run-sessions-row.status-running .run-status.running',
+    )].map((node) => node.textContent),
+  }));
+  assert.equal(statusRows.waiting, "等待你处理");
+  assert.ok(statusRows.running.some((text) => text === "思考中"), JSON.stringify(statusRows));
+  await page.click('[data-bot-id="developer-uvjoiv"] .run-status.waiting');
+  const designExpanded = await page.evaluate(() =>
+    document.querySelector('[data-bot-id="design-sr8rur"]')?.classList.contains("expanded"));
+  if (!designExpanded) await page.click('[data-bot-id="design-sr8rur"] .run-pill');
+  await page.waitForSelector('[data-bot-id="design-sr8rur"] .run-status.error', { timeout: 5000 });
+  const errorStatus = await page.evaluate(() =>
+    document.querySelector('[data-bot-id="design-sr8rur"] .run-status.error')?.textContent);
+  assert.equal(errorStatus, "报错");
+  await page.click('[data-bot-id="design-sr8rur"] .run-status.error');
+  assert.deepEqual(
+    await page.evaluate(() => window.testState.openSessions),
+    ["codex:wait-1", "codex:err-1"],
+  );
+
+  const buttons = await page.evaluate(() => {
+    const row = (key) => [...document.querySelectorAll(
+      '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
+    )].find((item) => item.textContent.includes(
+      key === "codex:run-old" ? "运行中的旧模型任务" : key === "codex:run-fail"
+        ? "同步失败后重试" : "等你确认的任务",
+    ));
+    return {
+      oldSync: Boolean(row("codex:run-old")?.querySelector(".run-sync-btn")),
+      failSync: Boolean(row("codex:run-fail")?.querySelector(".run-sync-btn")),
+      sameSync: Boolean(row("codex:wait-1")?.querySelector(".run-sync-btn")),
+      chipHeight: document.querySelector('[data-bot-id="developer-uvjoiv"] .run-item-chip')
+        ?.getBoundingClientRect().height || 0,
+      rowHeight: document.querySelector('[data-bot-id="developer-uvjoiv"] .run-sessions-row')
+        ?.getBoundingClientRect().height || 0,
+    };
+  });
+  assert.equal(buttons.oldSync, true);
+  assert.equal(buttons.failSync, true);
+  assert.equal(buttons.sameSync, false);
+  assert.ok(buttons.chipHeight > 0 && buttons.chipHeight <= 20, JSON.stringify(buttons));
+  assert.ok(buttons.rowHeight > 0 && buttons.rowHeight <= 32, JSON.stringify(buttons));
+
+  const cardBefore = await page.evaluate(() => {
+    window.__developerCard = document.querySelector('[data-bot-id="developer-uvjoiv"]');
+    return true;
+  });
+  assert.equal(cardBefore, true);
+  const snapshotCallsBeforeSync = await page.evaluate(() =>
+    window.testCalls.filter((item) => item.tool === "get_snapshot").length);
+  await page.evaluate(() => { window.testState.deferSync = true; });
+  await clickSync("运行中的旧模型任务");
+  await page.waitForFunction(
+    () => window.testState.syncCalls.length === 1,
+    undefined,
+    { timeout: 5000 },
+  );
+  const syncing = await page.evaluate(() => {
+    const button = [...document.querySelectorAll(".run-sync-btn")].find(
+      (item) => item.textContent.includes("同步中"),
+    );
+    return {
+      disabled: button?.disabled === true,
+      calls: window.testState.syncCalls.slice(),
+    };
+  });
+  assert.equal(syncing.disabled, true);
+  assert.deepEqual(syncing.calls[0].args, {
+    sessionKey: "codex:run-old",
+    model: "gpt-6.2-sol",
+    agent: "codex",
+    snapshotId: "status-sync-test",
+  });
+  await page.evaluate(() => {
+    window.testState.deferSync = false;
+    window.testState.releaseSync();
+  });
+  await page.waitForFunction(
+    () => {
+      const row = [...document.querySelectorAll(
+        '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
+      )].find((item) => item.textContent.includes("运行中的旧模型任务"));
+      return row?.querySelector(".run-model")?.textContent === "gpt-6.2-sol"
+        && row?.querySelector(".run-sync-msg.ok")?.textContent.includes("已同步");
+    },
+    undefined,
+    { timeout: 5000 },
+  );
+  assert.equal(
+    await page.evaluate(() =>
+      document.querySelector('[data-bot-id="developer-uvjoiv"]') === window.__developerCard),
+    true,
+  );
+  assert.equal(
+    await page.evaluate(() =>
+      window.testState.syncCalls.filter((item) => item.tool === "sync_session_model").length),
+    1,
+  );
+
+  await page.evaluate(() => { window.testState.syncFailure = true; });
+  await clickSync("同步失败后重试");
+  await page.waitForFunction(
+    () => [...document.querySelectorAll(".run-sync-msg.error")].some(
+      (node) => node.textContent.includes("目标模型不在执行 Bot 的模型菜单中"),
+    ),
+    undefined,
+    { timeout: 5000 },
+  );
+  const retryState = await page.evaluate(() => ({
+    errorText: [...document.querySelectorAll(".run-sync-msg.error")]
+      .map((node) => node.textContent),
+    retry: [...document.querySelectorAll(".run-sync-btn")]
+      .some((node) => node.textContent.includes("重试同步")),
+    snapshotCalls: window.testCalls.filter((item) => item.tool === "get_snapshot").length,
+  }));
+  assert.ok(retryState.errorText.some((text) => text.includes("同步失败")), JSON.stringify(retryState));
+  assert.equal(retryState.retry, true);
+  assert.equal(retryState.snapshotCalls, snapshotCallsBeforeSync);
+
+  await page.evaluate(() => { window.testState.syncFailure = false; });
+  await clickSync("同步失败后重试");
+  await page.waitForFunction(
+    () => [...document.querySelectorAll(
+      '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
+    )].every((row) => !row.querySelector(".run-sync-btn")
+      || !row.textContent.includes("同步失败后重试")),
+    undefined,
+    { timeout: 5000 },
+  );
+
+  await page.cdp("Emulation.setDeviceMetricsOverride", {
+    width: 390, height: 844, deviceScaleFactor: 1, mobile: true,
+  });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
+  const mobile = await page.evaluate(() => ({
+    pageWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+    rows: [...document.querySelectorAll(".run-sessions-row")].map((row) => ({
+      scrollWidth: row.scrollWidth,
+      clientWidth: row.clientWidth,
+      height: row.getBoundingClientRect().height,
+    })),
+  }));
+  assert.ok(mobile.pageWidth <= mobile.innerWidth + 1, JSON.stringify(mobile));
+  assert.ok(mobile.rows.every((row) => row.scrollWidth <= row.clientWidth + 1), JSON.stringify(mobile));
+  assert.ok(mobile.rows.every((row) => row.height <= 36), JSON.stringify(mobile));
+  console.log("run status sync browser test passed");
+}

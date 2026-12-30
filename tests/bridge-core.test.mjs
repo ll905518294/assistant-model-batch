@@ -19,6 +19,7 @@ import {
   sessionFlowsForSessionKeys,
   sessionRangeMs,
   setAssistantEnabled,
+  syncSessionModel,
 } from "../pro.mira/bridge/bridge-core.mjs";
 
 function makeAssistant(overrides = {}) {
@@ -424,10 +425,10 @@ async function testSnapshotIncludesAvailableAgents() {
   assert.deepEqual(client.agents, snapshot.agents);
   assert.equal(client.assistants[0].credit, "account");
   const versioned = clientSnapshot(
-    { ...snapshot, pluginVersion: "0.9.14", pluginMode: "dev" },
+    { ...snapshot, pluginVersion: "0.9.15", pluginMode: "dev" },
     "versioned-snapshot",
   );
-  assert.equal(versioned.pluginVersion, "0.9.14");
+  assert.equal(versioned.pluginVersion, "0.9.15");
   assert.equal(versioned.pluginMode, "dev");
 }
 
@@ -926,6 +927,57 @@ async function testFlowMappingForSessions() {
   assert.equal(session.phase, "streaming");
   assert.equal(session.taskAt, 1798591715577);
   assert.equal(session.returned, false);
+}
+
+async function testSyncSessionModel() {
+  const cli = makeFakeCli(
+    [
+      makeAssistant(),
+      makeAssistant({
+        id: "developer",
+        name: "Developer",
+        uid: "ai-developer",
+      }),
+    ],
+    [
+      makeSession({
+        sessionKey: "codex:sync-session",
+        model: "group/mg-dgz",
+        runState: "running",
+        task: {
+          dispatcher: "ai-matrix",
+          assistant: "ai-developer",
+          requester: "usr_test",
+        },
+      }),
+    ],
+  );
+  const snapshot = await snapshotFrom(cli);
+  const synced = await syncSessionModel(cli, {
+    port: 4970,
+    snapshot,
+    sessionKey: "codex:sync-session",
+    model: "shared/model",
+    agent: "codex",
+  });
+  assert.equal(synced.ok, true);
+  assert.equal(synced.model, "shared/model");
+  assert.equal(synced.effortCleared, true);
+  const writes = cli.calls.filter((args) => args.includes("setSessionModel"));
+  assert.equal(writes.length, 1);
+  const writeArgs = JSON.parse(writes[0][writes[0].indexOf("--args") + 1]);
+  assert.equal(writeArgs.sessionKey, "codex:sync-session");
+  assert.equal(writeArgs.model, "shared/model");
+
+  const invalid = await syncSessionModel(cli, {
+    port: 4970,
+    snapshot,
+    sessionKey: "codex:sync-session",
+    model: "not-on-menu",
+  });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.code, "session-model-not-on-menu");
+  assert.equal(cli.calls.filter((args) => args.includes("setSessionModel")).length, 1);
 }
 
 async function testOpenChatCard() {
@@ -1639,6 +1691,7 @@ await testOpenChatCard();
 await testOpenBotChat();
 await testChatTargetsForRunningSessions();
 await testFlowMappingForSessions();
+await testSyncSessionModel();
 {
   const item = itemFromChatEvents([
     { seq: 1346, card: { type: "dispatch", session: "codex:abc" }, cid: "dispatch:codex:abc" },

@@ -411,7 +411,11 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
       [...row.querySelectorAll(".run-actions button")].map((item) => item.textContent),
     ),
   );
-  assert.deepEqual(rowLabels, [["任务话题", "会话"], ["会话"], ["任务话题", "会话"]]);
+  assert.deepEqual(rowLabels, [
+    ["同步此模型", "任务话题", "会话"],
+    ["会话"],
+    ["任务话题", "会话"],
+  ]);
   const results = [];
   for (const theme of ["light", "dark"]) {
     await page.evaluate((mode) => {
@@ -431,14 +435,13 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
       const documentNode = (await page.cdp("DOM.getDocument")).root.nodeId;
       const nodeId = (await page.cdp("DOM.querySelector", {
         nodeId: documentNode,
-        selector: ".run-sessions-row:first-child .run-actions button",
+        selector: ".run-sessions-row:first-child .run-actions .chat-action",
       })).nodeId;
       await page.cdp("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: interaction === "normal" ? [] : [interaction === "focus" ? "focus-visible" : "hover"] });
       const style = await page.evaluate(() => {
-        const buttons = [...document.querySelectorAll(
-          ".run-sessions-row:first-child .run-actions button",
-        )];
-        const button = buttons[0];
+        const button = document.querySelector(
+          ".run-sessions-row:first-child .run-actions .chat-action",
+        );
         const computed = getComputedStyle(button);
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = 1;
@@ -454,20 +457,20 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
         };
         const text = luminance(computed.color);
         const background = luminance(computed.backgroundColor);
-        return { labels: buttons.map((item) => item.textContent), color: computed.color,
+        return { labels: [button.textContent], color: computed.color,
           background: computed.backgroundColor, padding: computed.paddingInlineStart,
           contrast: (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05) };
       });
-      assert.deepEqual(style.labels, ["任务话题", "会话"]);
+      assert.deepEqual(style.labels, ["任务话题"]);
       assert.ok(style.contrast >= 4.5, `${theme}/${interaction}: invisible text ${JSON.stringify(style)}`);
-      assert.equal(style.padding, "6px");
+      assert.equal(style.padding, "5px");
       results.push({ theme, interaction, ...style });
     }
   }
   console.log(await page.snapshot());
-  await page.click(".run-sessions-row:nth-child(1) .run-actions button:first-child");
+  await page.click(".run-sessions-row:nth-child(1) .run-actions .chat-action");
   await page.click(".run-sessions-row:nth-child(2) .run-actions button:first-child");
-  await page.click(".run-sessions-row:nth-child(3) .run-actions button:first-child");
+  await page.click(".run-sessions-row:nth-child(3) .run-actions .chat-action");
   await page.click(".run-sessions-row:nth-child(1) .run-actions button:last-child");
   const calls = await page.evaluate(() => window.testCalls);
   assert.deepEqual(calls.filter((item) => item.tool === "open_chat"), [

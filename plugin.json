@@ -1,6 +1,6 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.14",
+  "version": "0.9.15",
   "description": "Batch or individually edit Mira bot default models and reasoning effort, sync the new model into recently active task sessions by their executing bot, see which bots are running and jump to their task cards or sessions, and apply reusable per-Agent presets.",
   "author": {
     "name": "ll905518294",
@@ -90,6 +90,13 @@
               "titleZh": "读取任务会话关联的事项",
               "writes": false,
               "timeoutSec": 30
+            },
+            {
+              "name": "sync_session_model",
+              "title": "Sync one running session to a target model",
+              "titleZh": "把单个运行会话同步到目标模型",
+              "writes": true,
+              "timeoutSec": 60
             },
             {
               "name": "open_chat",

@@ -1610,6 +1610,124 @@ async function writeSessionModel(cli, port, plan) {
   }
 }
 
+function sessionSyncErrorMessage(code) {
+  const messages = {
+    "session-empty": "缺少会话标识",
+    "session-not-found": "会话已不存在或已移除",
+    "session-bot-missing": "找不到会话对应的执行 Bot",
+    "session-bot-model-missing": "执行 Bot 还没设置模型",
+    "session-options-unavailable": "无法读取执行 Bot 的模型菜单",
+    "session-model-menu-unavailable": "执行 Bot 没有可用模型菜单",
+    "session-model-not-on-menu": "目标模型不在执行 Bot 的模型菜单中",
+    "session-model-not-for-credit": "目标模型不适用于该 Bot 的额度来源",
+    "session-time-unknown": "无法确认会话的活动时间",
+    "session-time-invalid": "会话活动时间异常",
+    "session-write-failed": "Mira 拒绝修改这个会话的模型",
+  };
+  return messages[code] || "同步会话模型的条件不满足";
+}
+
+export async function syncSessionModel(
+  cli,
+  { port, snapshot, sessionKey, model, agent = "" },
+) {
+  const key = typeof sessionKey === "string" ? sessionKey.trim() : "";
+  const targetModel = typeof model === "string" ? model.trim() : "";
+  if (!key || !targetModel) {
+    return { ok: false, code: "invalid", message: "缺少会话标识或目标模型。" };
+  }
+  let snap = snapshot;
+  if (
+    !snap
+    || !Array.isArray(snap.sessions)
+    || !snap.sessions.some((session) => session?.sessionKey === key)
+  ) {
+    snap = await readSnapshot(cli, port);
+  }
+  const session = (snap.sessions || []).find((item) => item?.sessionKey === key);
+  if (!session) {
+    return {
+      ok: false,
+      code: "session-not-found",
+      message: sessionSyncErrorMessage("session-not-found"),
+    };
+  }
+  const botId = typeof session.botId === "string" ? session.botId : "";
+  if (!botId) {
+    return {
+      ok: false,
+      code: "session-bot-missing",
+      message: sessionSyncErrorMessage("session-bot-missing"),
+    };
+  }
+  const current = await readAssistants(cli, port);
+  const targetAgent = typeof agent === "string" ? agent.trim() : "";
+  const preflight = preflightSessionUpdates(
+    snap,
+    current.assistants,
+    [{
+      id: botId,
+      model: targetModel,
+      ...(targetAgent ? { agent: targetAgent } : {}),
+    }],
+    [{ sessionKey: key }],
+    { rangeMs: Number.MAX_SAFE_INTEGER, now: Date.now() },
+  );
+  if (preflight.problems.length) {
+    const problem = preflight.problems[0];
+    return {
+      ok: false,
+      code: problem.code || "session-sync-failed",
+      message: sessionSyncErrorMessage(problem.code),
+      ...(problem.value ? { value: problem.value } : {}),
+    };
+  }
+  if (preflight.skipped.length) {
+    const skipped = preflight.skipped[0];
+    return {
+      ok: false,
+      code: skipped.code || "session-sync-failed",
+      message: sessionSyncErrorMessage(skipped.code),
+    };
+  }
+  if (preflight.unchanged.length) {
+    return {
+      ok: true,
+      unchanged: true,
+      sessionKey: key,
+      model: targetModel,
+      effortCleared: false,
+    };
+  }
+  const plan = preflight.plans[0];
+  if (!plan) {
+    return {
+      ok: false,
+      code: "session-sync-failed",
+      message: sessionSyncErrorMessage("session-sync-failed"),
+    };
+  }
+  const written = await writeSessionModel(cli, port, plan);
+  if (!written.ok) {
+    const code = written.code || "session-write-failed";
+    return {
+      ok: false,
+      code,
+      message: written.reason
+        ? `${sessionSyncErrorMessage(code)}：${written.reason}`
+        : sessionSyncErrorMessage(code),
+      ...(written.reason ? { reason: written.reason } : {}),
+    };
+  }
+  return {
+    ok: true,
+    sessionKey: key,
+    model: written.model || targetModel,
+    effortCleared: true,
+    message: SESSION_EFFORT_NOTE,
+  };
+}
+
 export async function applyUpdates(
   cli,
   { port, snapshot, updates, sessionUpdates = [], sessionRange = "" },

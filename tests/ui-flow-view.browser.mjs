@@ -65,7 +65,7 @@ export async function runFlowViewBrowserTest(page) {
         if (tool !== "get_snapshot") throw new Error("Unexpected write: " + tool);
         return {
           ok: true, canEdit: true, snapshotId: "test-flow-only",
-          pluginVersion: "0.9.14", pluginMode: "dev",
+          pluginVersion: "0.9.15", pluginMode: "dev",
           assistants: [
             { id: "matrix", name: "Mira Bot", agent: "codex", model: "gpt-6.2-sol",
               effort: "high", runnable: true, credit: "account", uid: "ai-matrix" },
@@ -267,7 +267,7 @@ export async function runFlowViewBrowserTest(page) {
 
   await page.click("#sync-settings-toggle");
   await page.waitForFunction(
-    () => document.querySelector("#plugin-version")?.textContent === "v0.9.14"
+    () => document.querySelector("#plugin-version")?.textContent === "v0.9.15"
       && document.querySelector("#plugin-mode")?.textContent === "调试版 · 本地热更新",
     undefined,
     { timeout: 5000 },
