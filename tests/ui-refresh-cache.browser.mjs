@@ -6,7 +6,7 @@ function makeSnapshot(now, matrixModel = "gpt-6.2-sol") {
     ok: true,
     canEdit: true,
     snapshotId: "test-refresh-cache",
-    pluginVersion: "0.9.16",
+    pluginVersion: "0.9.17",
     pluginMode: "dev",
     assistants: [
       {

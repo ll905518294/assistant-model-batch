@@ -1,0 +1,338 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+function analyzeTrace(trace) {
+  assert.ok(trace.length >= 12, `expected animation samples, got ${trace.length}`);
+  const first = trace[0];
+  const last = trace[trace.length - 1];
+  const dx = last.x - first.x;
+  const dy = last.y - first.y;
+  const distance = Math.hypot(dx, dy) || 1;
+  let maxDeviation = 0;
+  for (const point of trace) {
+    const deviation = Math.abs(
+      (point.x - first.x) * dy - (point.y - first.y) * dx,
+    ) / distance;
+    maxDeviation = Math.max(maxDeviation, deviation);
+  }
+  const angles = trace.map((point) => point.angle);
+  const scales = trace.map((point) => point.scale);
+  return {
+    maxDeviation,
+    angleRange: Math.max(...angles) - Math.min(...angles),
+    firstScale: scales[0],
+    middleScale: Math.max(...scales),
+    lastScale: scales[scales.length - 1],
+    minX: Math.min(...trace.map((point) => point.x)),
+    maxX: Math.max(...trace.map((point) => point.x)),
+    minY: Math.min(...trace.map((point) => point.y)),
+    maxY: Math.max(...trace.map((point) => point.y)),
+  };
+}
+
+export async function runFlowMotionBrowserTest(page) {
+  const html = await readFile(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
+  const now = Date.now();
+  const snapshot = {
+    ok: true,
+    canEdit: true,
+    snapshotId: "flow-motion-test",
+    pluginVersion: "0.9.17",
+    pluginMode: "dev",
+    assistants: [
+      {
+        id: "matrix", name: "Mira Bot", agent: "codex", model: "gpt-6.2-sol",
+        effort: "high", runnable: true, credit: "account", uid: "ai-matrix",
+      },
+      {
+        id: "developer-uvjoiv", name: "产品研发", agent: "codex",
+        model: "group/mg-dgz", effort: "high", runnable: true,
+        credit: "account", uid: "ai-developer-uvjoiv",
+      },
+    ],
+    agents: [{ id: "codex", label: "Codex" }],
+    optionsByAgent: {
+      codex: {
+        models: [{ id: "gpt-6.2-sol" }, { id: "group/mg-dgz" }],
+        effort: [{ id: "high", label: "high" }],
+        effortByModel: {},
+      },
+    },
+    sessions: [],
+  };
+  const mock = `
+    window.testCalls = [];
+    window.testState = {
+      storage: {},
+      snapshot: ${JSON.stringify(snapshot)},
+      live: [],
+      flows: {},
+      watchSessions: null,
+    };
+    window.space = {
+      me: async () => ({ id: "usr_test", role: "owner", canWrite: true }),
+      storage: {
+        get: async (key) => window.testState.storage[key] ?? null,
+        set: async (key, value) => { window.testState.storage[key] = value; return true; },
+        watch: () => {},
+      },
+      ui: {
+        title: () => {},
+        toast: (message) => window.testCalls.push({ tool: "toast", message }),
+        openSession: async () => {},
+      },
+      sessions: {
+        watch: (callback) => { window.testState.watchSessions = callback; },
+        list: async () => ({ sessions: window.testState.live }),
+      },
+      service: {
+        call: async (service, tool, args) => {
+          window.testCalls.push({ service, tool, args });
+          if (tool === "get_snapshot") return window.testState.snapshot;
+          if (tool === "get_session_targets") {
+            const targets = {};
+            const flows = {};
+            for (const key of args.sessionKeys) {
+              const flow = window.testState.flows[key] || null;
+              flows[key] = flow;
+              targets[key] = flow ? { room: flow.chatRoom, seq: flow.chatSeq } : null;
+            }
+            return { ok: true, targets, flows };
+          }
+          if (tool === "get_session_items") return { ok: true, items: {} };
+          if (tool === "open_chat" || tool === "open_bot_chat") return { ok: true };
+          throw new Error("Unexpected write: " + tool);
+        },
+      },
+    };
+  `;
+  const pageHtml = html.replace("<script>", `<script>${mock}</script><script>`);
+  await page.cdp("Emulation.setDeviceMetricsOverride", {
+    width: 1280, height: 900, deviceScaleFactor: 1, mobile: false,
+  });
+  await page.goto("about:blank");
+  await page.cdp("Page.setDocumentContent", {
+    frameId: (await page.cdp("Page.getFrameTree")).frameTree.frame.id,
+    html: pageHtml,
+  });
+  await page.waitForSelector('[data-bot-id="matrix"]', { timeout: 5000 });
+  await page.waitForFunction(
+    () => typeof window.testState.watchSessions === "function",
+    undefined,
+    { timeout: 5000 },
+  );
+
+  await page.evaluate(() => {
+    window.planeTrace = [];
+    window.planeActive = false;
+    window.planeStart = 0;
+    window.planeEnd = 0;
+    const readTransform = (node) => {
+      const value = node?.style?.transform || "";
+      const angle = Number((value.match(/rotate\(([-\d.]+)deg\)/) || [])[1] || 0);
+      const scale = Number((value.match(/scale\(([-\d.]+)\)/) || [])[1] || 1);
+      return { angle, scale };
+    };
+    const sample = () => {
+      const node = document.querySelector(".plane-token");
+      if (!node) {
+        if (window.planeActive) {
+          window.planeActive = false;
+          window.planeEnd = performance.now();
+        }
+        return;
+      }
+      const rect = node.getBoundingClientRect();
+      const { angle, scale } = readTransform(node);
+      window.planeTrace.push({
+        t: performance.now() - window.planeStart,
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+        angle,
+        scale,
+      });
+      window.requestAnimationFrame(sample);
+    };
+    new MutationObserver(() => {
+      const node = document.querySelector(".plane-token");
+      if (node && !window.planeActive) {
+        window.planeActive = true;
+        window.planeStart = performance.now();
+        window.planeTrace = [];
+        window.requestAnimationFrame(sample);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+
+  const key = "codex:motion-plane";
+  const flow = {
+    sessionKey: key,
+    title: "弧线纸飞机测试",
+    dispatcher: "ai-matrix",
+    executor: "ai-developer-uvjoiv",
+    selfExecuted: false,
+    chatRoom: "room-test",
+    chatSeq: 2001,
+    status: "running",
+    phase: "streaming",
+    updatedAt: now,
+    taskAt: now,
+    returned: false,
+  };
+  await page.evaluate(({ key, flow, now }) => {
+    window.testState.flows[key] = flow;
+    window.testState.live = [{
+      key,
+      title: flow.title,
+      status: "running",
+      activity: "thinking",
+      updatedAt: now,
+      assistant: { id: "ai-developer-uvjoiv", name: "产品研发" },
+    }];
+    window.testState.watchSessions();
+  }, { key, flow, now });
+  await page.waitForFunction(
+    () => window.planeActive && window.planeTrace.length >= 4,
+    undefined,
+    { timeout: 5000 },
+  );
+  const toastState = await page.evaluate(() => {
+    const toast = document.querySelector("#flow-toast");
+    const rect = toast.getBoundingClientRect();
+    const topic = toast.querySelector(".flow-btn");
+    const close = toast.querySelector(".flow-close-btn");
+    return {
+      top: rect.top,
+      bottom: rect.bottom,
+      left: rect.left,
+      right: rect.right,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+      pointer: getComputedStyle(toast).pointerEvents,
+      topicPointer: topic ? getComputedStyle(topic).pointerEvents : "",
+      closePointer: close ? getComputedStyle(close).pointerEvents : "",
+    };
+  });
+  assert.ok(toastState.top > toastState.innerHeight * 0.55, JSON.stringify(toastState));
+  assert.ok(toastState.bottom <= toastState.innerHeight + 1, JSON.stringify(toastState));
+  assert.equal(toastState.pointer, "none");
+  assert.equal(toastState.topicPointer, "auto");
+  assert.equal(toastState.closePointer, "auto");
+
+  await page.evaluate(() => {
+    document.querySelector("#agent-trigger")?.click();
+  });
+  await page.waitForFunction(
+    () => !document.querySelector("#agent-menu")?.hidden
+      && getComputedStyle(document.querySelector("#flow-toast")).opacity === "0",
+    undefined,
+    { timeout: 3000 },
+  );
+  await page.evaluate(() => {
+    document.querySelector("#agent-trigger")?.click();
+  });
+  await page.waitForFunction(
+    () => window.planeActive === false && window.planeEnd > window.planeStart,
+    undefined,
+    { timeout: 6000 },
+  );
+  const dispatchTrace = await page.evaluate(() => ({
+    trace: window.planeTrace.slice(),
+    duration: window.planeEnd - window.planeStart,
+  }));
+  assert.ok(dispatchTrace.duration >= 1800 && dispatchTrace.duration <= 3400,
+    `dispatch duration ${dispatchTrace.duration}`);
+  const dispatchMetrics = analyzeTrace(dispatchTrace.trace);
+  assert.ok(dispatchMetrics.maxDeviation >= 12, JSON.stringify(dispatchMetrics));
+  assert.ok(dispatchMetrics.angleRange >= 8, JSON.stringify(dispatchMetrics));
+  assert.ok(dispatchMetrics.firstScale < 0.85, JSON.stringify(dispatchMetrics));
+  assert.ok(dispatchMetrics.middleScale >= 0.9, JSON.stringify(dispatchMetrics));
+  assert.ok(dispatchMetrics.lastScale < 0.82, JSON.stringify(dispatchMetrics));
+  assert.ok(dispatchMetrics.minX > 0 && dispatchMetrics.maxX < 1280, JSON.stringify(dispatchMetrics));
+  assert.ok(dispatchMetrics.minY > 0 && dispatchMetrics.maxY < 900, JSON.stringify(dispatchMetrics));
+
+  await page.evaluate((key) => {
+    window.testState.flows[key].status = "completed";
+    window.testState.live = [];
+    window.planeTrace = [];
+    window.planeActive = false;
+    window.planeStart = 0;
+    window.planeEnd = 0;
+    window.testState.watchSessions();
+  }, key);
+  await page.waitForFunction(
+    () => window.planeActive && window.planeTrace.length >= 4,
+    undefined,
+    { timeout: 6000 },
+  );
+  await page.waitForFunction(
+    () => window.planeActive === false && window.planeEnd > window.planeStart,
+    undefined,
+    { timeout: 6000 },
+  );
+  const returnTrace = await page.evaluate(() => ({
+    trace: window.planeTrace.slice(),
+    duration: window.planeEnd - window.planeStart,
+  }));
+  assert.ok(returnTrace.duration >= 1800 && returnTrace.duration <= 3400,
+    `return duration ${returnTrace.duration}`);
+  const returnMetrics = analyzeTrace(returnTrace.trace);
+  assert.ok(returnMetrics.maxDeviation >= 12, JSON.stringify(returnMetrics));
+  assert.ok(returnMetrics.angleRange >= 8, JSON.stringify(returnMetrics));
+
+  await page.evaluate(() => {
+    document.querySelector("#flow-toast")?.querySelector(".flow-close-btn")?.click();
+  });
+  await page.waitForFunction(
+    () => document.querySelector("#flow-toast")?.hidden,
+    undefined,
+    { timeout: 3000 },
+  );
+
+  await page.evaluate(() => {
+    document.querySelector("#sync-settings-toggle")?.click();
+  });
+  await page.waitForSelector("#flow-preview-btn", { timeout: 3000 });
+  const previewReady = await page.evaluate(() => ({
+    disabled: document.querySelector("#flow-preview-btn")?.disabled,
+    settingsOpen: !document.querySelector("#sync-settings-overlay")?.hidden,
+  }));
+  assert.equal(previewReady.settingsOpen, true);
+  assert.equal(previewReady.disabled, false);
+  await page.evaluate(() => {
+    window.planeTrace = [];
+    window.planeActive = false;
+    window.planeStart = 0;
+    window.planeEnd = 0;
+    document.querySelector("#flow-preview-btn")?.click();
+  });
+  await page.waitForFunction(
+    () => document.querySelector("#sync-settings-overlay")?.hidden
+      && window.planeActive && window.planeTrace.length >= 4,
+    undefined,
+    { timeout: 5000 },
+  );
+  await page.waitForFunction(
+    () => window.planeActive === false && window.planeEnd > window.planeStart,
+    undefined,
+    { timeout: 6000 },
+  );
+  const previewTrace = await page.evaluate(() => ({
+    trace: window.planeTrace.slice(),
+    duration: window.planeEnd - window.planeStart,
+  }));
+  assert.ok(previewTrace.duration >= 1800 && previewTrace.duration <= 3400,
+    `preview duration ${previewTrace.duration}`);
+  assert.ok(analyzeTrace(previewTrace.trace).maxDeviation >= 12);
+
+  await page.cdp("Emulation.setDeviceMetricsOverride", {
+    width: 390, height: 844, deviceScaleFactor: 1, mobile: true,
+  });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
+  const mobile = await page.evaluate(() => ({
+    pageWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  assert.ok(mobile.pageWidth <= mobile.innerWidth + 1, JSON.stringify(mobile));
+  console.log("flow motion browser test passed");
+}

@@ -8,7 +8,7 @@ export async function runRunStatusSyncBrowserTest(page) {
     ok: true,
     canEdit: true,
     snapshotId: "status-sync-test",
-    pluginVersion: "0.9.16",
+    pluginVersion: "0.9.17",
     pluginMode: "dev",
     assistants: [
       {

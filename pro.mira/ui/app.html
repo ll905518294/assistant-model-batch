@@ -1828,6 +1828,29 @@
       line-height: 1.35;
     }
 
+    .run-animation-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+    }
+
+    .preview-flow-btn {
+      min-height: 26px;
+      padding: 0 7px;
+      border-radius: 7px;
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+      background: color-mix(in srgb, var(--primary) 7%, transparent);
+      font-size: 10.5px;
+    }
+
+    .preview-flow-btn:disabled {
+      color: var(--muted-foreground);
+      border-color: var(--border);
+      background: transparent;
+    }
+
     .sync-settings-body .session-sync-list {
       max-height: min(320px, 45vh);
     }
@@ -2542,6 +2565,11 @@
         min-height: 38px;
       }
     }
+    @media (max-width: 760px) {
+      .flow-toast .flow-btn {
+        min-height: 44px;
+      }
+    }
   </style>
   <style>
     body {
@@ -2916,8 +2944,8 @@
       overflow: hidden;
       border: 1px solid color-mix(in srgb, var(--border) 65%, var(--primary));
       border-radius: 20px;
-      background: var(--card);
-      color: var(--foreground);
+      background: var(--card, #fff);
+      color: var(--foreground, #202124);
       box-shadow: 0 24px 80px rgb(15 23 42 / 32%);
     }
 
@@ -3214,8 +3242,8 @@
     .flow-toast {
       position: fixed;
       left: 50%;
-      top: 14px;
-      z-index: 80;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      z-index: 45;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -3223,11 +3251,11 @@
       padding: 8px 11px;
       border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border));
       border-radius: 10px;
-      background: var(--card);
-      color: var(--foreground);
+      background: var(--card, #fff);
+      color: var(--foreground, #202124);
       box-shadow: 0 10px 28px color-mix(in srgb, #1e293b 18%, transparent);
       font-size: 11.5px;
-      transform: translate(-50%, -8px);
+      transform: translate(-50%, 8px);
       opacity: 0;
       pointer-events: none;
       transition: opacity .16s ease, transform .16s ease;
@@ -3236,7 +3264,15 @@
     .flow-toast.show {
       opacity: 1;
       transform: translate(-50%, 0);
-      pointer-events: auto;
+      pointer-events: none;
+    }
+
+    body:has(.action-pane .combo-menu:not([hidden])) .flow-toast,
+    body:has(.action-pane .combo-row:focus-within) .flow-toast,
+    body:has(.action-pane:hover) .flow-toast {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translate(-50%, 8px) !important;
     }
 
     .flow-toast-route {
@@ -3246,6 +3282,7 @@
     }
 
     .flow-toast-title {
+      flex: 1 1 auto;
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -3266,6 +3303,25 @@
       background: color-mix(in srgb, var(--primary) 7%, var(--background));
       color: var(--primary);
       font-size: 10.5px;
+      pointer-events: auto;
+    }
+
+    .flow-toast .flow-close-btn {
+      min-height: 22px;
+      width: 22px;
+      padding: 0;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 15px;
+      line-height: 1;
+      pointer-events: auto;
+    }
+
+    .flow-toast .flow-close-btn:hover {
+      background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+      color: var(--foreground);
     }
 
     .bot-card.flow-pulse {
@@ -3286,7 +3342,8 @@
 
     @media (max-width: 760px) {
       .flow-toast {
-        top: 8px;
+        top: auto;
+        bottom: max(8px, env(safe-area-inset-bottom));
         max-width: calc(100vw - 16px);
       }
 
@@ -3528,7 +3585,10 @@
               <strong>任务流转动画</strong>
               <span>新观察到 Bot 交接或完成任务时播放纸飞机往返；关闭后不播动画，只显示短暂文字提示。</span>
             </div>
-            <button id="flow-animation-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭任务流转动画" title="点击关闭任务流转动画"></button>
+            <div class="run-animation-actions">
+              <button id="flow-preview-btn" class="preview-flow-btn" type="button" title="播放一次纸飞机流转预览">预览流转动画</button>
+              <button id="flow-animation-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭任务流转动画" title="点击关闭任务流转动画"></button>
+            </div>
           </div>
         </section>
         <div class="settings-version">
@@ -3786,6 +3846,15 @@
       const FLOW_FRESH_MS = 15 * 60 * 1000;
       const RUN_ERROR_FRESH_MS = 24 * 60 * 60 * 1000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.17",
+          summary: "纸飞机飞行更舒缓、有弧线，流转提示移至底部",
+          items: [
+            "纸飞机放慢到约 2–3 秒，沿弧线飞行，机头跟随轨迹并带轻微滑翔感；",
+            "流转提示移到面板底部，模型选择区操作时自动让位；",
+            "设置里新增「预览流转动画」，可随时播放一次查看效果。",
+          ],
+        },
         {
           version: "0.9.16",
           summary: "标题显示版本与更新说明 · 运行状态支持颜色区分与一键同步模型",
@@ -4436,6 +4505,17 @@
           });
           toast.append(button);
         }
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "flow-close-btn";
+        close.textContent = "×";
+        close.title = "关闭流转提示";
+        close.setAttribute("aria-label", "关闭流转提示");
+        close.addEventListener("click", (event) => {
+          event.stopPropagation();
+          hideFlowToast();
+        });
+        toast.append(close);
         toast.hidden = false;
         window.requestAnimationFrame(() => toast.classList.add("show"));
         window.clearTimeout(flowToastTimer);
@@ -4496,6 +4576,56 @@
         if (keys.length) enqueueFlowAnimation(keys, "dispatch");
       }
 
+      function previewFlowPair() {
+        const available = state.assistants.filter(
+          (assistant) => assistant && typeof assistant.id === "string" && assistant.id,
+        );
+        const dispatcher = available.find((assistant) => assistant.id === "matrix")
+          || available[0];
+        const executor = available.find(
+          (assistant) => assistant.id !== dispatcher?.id,
+        );
+        return dispatcher && executor ? { dispatcher, executor } : null;
+      }
+
+      function previewFlowAnimation() {
+        if (prefersReducedFlowMotion()) {
+          space.ui?.toast?.("任务流转动画已关闭，或系统开启了减少动态效果。");
+          return;
+        }
+        const pair = previewFlowPair();
+        if (!pair) {
+          space.ui?.toast?.("至少需要两个 Bot 才能预览流转动画。");
+          return;
+        }
+        setSyncSettingsOpen(false);
+        const now = Date.now();
+        const key = `preview:${now}`;
+        state.flowDetails[key] = {
+          sessionKey: key,
+          title: "任务流转动画预览",
+          dispatcher: pair.dispatcher.uid || pair.dispatcher.id,
+          executor: pair.executor.uid || pair.executor.id,
+          selfExecuted: false,
+          chatRoom: "",
+          chatSeq: 0,
+          doerRoom: "",
+          doerSeq: 0,
+          status: "running",
+          phase: "preview",
+          updatedAt: now,
+          createdAt: now,
+          taskAt: now,
+          completedAt: 0,
+          returnedAt: 0,
+          returned: false,
+        };
+        enqueueFlowAnimation([key], "dispatch");
+        window.setTimeout(() => {
+          delete state.flowDetails[key];
+        }, 6000);
+      }
+
       function flowAnnouncement(meta, kind) {
         const title = meta.title || meta.sessionKey;
         if (kind === "return") {
@@ -4524,7 +4654,7 @@
         pulseFlowCards(meta);
         announceFlow(flowAnnouncement(meta, kind));
         if (prefersReducedFlowMotion()) return;
-        await flowWait(160);
+        await flowWait(180);
         if (token !== state.flowAnim.token) return;
         const fromEl = findFlowCardEl(isReturn ? meta.executor : meta.dispatcher);
         const toEl = findFlowCardEl(isReturn ? meta.dispatcher : meta.executor);
@@ -4535,7 +4665,7 @@
           && fromRect.width > 0 && fromRect.height > 0
           && toRect.width > 0 && toRect.height > 0
         ) {
-          await flyFlowPlane(fromEl, toEl, token);
+          await flyFlowPlane(fromEl, toEl, token, isReturn);
         }
       }
 
@@ -4553,7 +4683,27 @@
         return `${x.toFixed(1)} ${y.toFixed(1)}`;
       }
 
-      function makeFlowCurve(start, end, liftScale = 0.18, liftMin = 42, liftMax = 110) {
+      function flowCubicPoint(a, b, c, d, t) {
+        const inv = 1 - t;
+        return inv * inv * inv * a
+          + 3 * inv * inv * t * b
+          + 3 * inv * t * t * c
+          + t * t * t * d;
+      }
+
+      function flowCubicTangent(a, b, c, d, t) {
+        const inv = 1 - t;
+        return 3 * inv * inv * (b - a)
+          + 6 * inv * t * (c - b)
+          + 3 * t * t * (d - c);
+      }
+
+      function makeFlowCurve(start, end, {
+        liftScale = 0.28,
+        liftMin = 72,
+        liftMax = 240,
+        isReturn = false,
+      } = {}) {
         const dx = end.x - start.x;
         const dy = end.y - start.y;
         const dist = Math.hypot(dx, dy) || 1;
@@ -4564,19 +4714,46 @@
           ny = -ny;
         }
         if (Math.abs(ny) < 1e-6) {
-          ny = -1;
-          nx = 0;
+          ny = 0;
+          nx = nx < 0 ? -1 : 1;
         }
-        const lift = Math.min(liftMax, Math.max(liftMin, dist * liftScale));
-        const ctrl = {
-          x: (start.x + end.x) / 2 + nx * lift,
-          y: (start.y + end.y) / 2 + ny * lift,
-        };
+        const mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+        const viewportWidth = window.innerWidth || 1280;
+        const viewportHeight = window.innerHeight || 900;
+        const availableTop = Math.max(
+          18,
+          Math.min(start.y, end.y, mid.y) - 38,
+        );
+        const availableSide = nx < 0
+          ? Math.max(24, Math.min(start.x, end.x, mid.x) - 38)
+          : Math.max(24, viewportWidth - 38 - Math.max(start.x, end.x, mid.x));
+        const availableLift = Math.abs(ny) < 0.2 ? availableSide : availableTop;
+        const lift = Math.min(
+          liftMax,
+          Math.max(Math.min(liftMin, availableLift), dist * liftScale),
+          availableLift,
+        );
+        const lead = isReturn ? 0.24 : 0.30;
+        const trail = isReturn ? 0.68 : 0.72;
+        const clamp = (point) => ({
+          x: Math.min(viewportWidth - 38, Math.max(38, point.x)),
+          y: Math.min(viewportHeight - 38, Math.max(38, point.y)),
+        });
+        const ctrl1 = clamp({
+          x: start.x + dx * lead + nx * lift,
+          y: start.y + dy * lead + ny * lift,
+        });
+        const ctrl2 = clamp({
+          x: start.x + dx * trail + nx * lift * (isReturn ? 0.84 : 0.92),
+          y: start.y + dy * trail + ny * lift * (isReturn ? 0.84 : 0.92),
+        });
         return {
           start,
-          ctrl,
+          ctrl1,
+          ctrl2,
           end,
-          d: `M ${flowSvgPoint(start.x, start.y)} Q ${flowSvgPoint(ctrl.x, ctrl.y)} ${flowSvgPoint(end.x, end.y)}`,
+          distance: dist,
+          d: `M ${flowSvgPoint(start.x, start.y)} C ${flowSvgPoint(ctrl1.x, ctrl1.y)} ${flowSvgPoint(ctrl2.x, ctrl2.y)} ${flowSvgPoint(end.x, end.y)}`,
         };
       }
 
@@ -4587,8 +4764,9 @@
 
       const flowEaseInOutCubic = (t) =>
         (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const flowEaseOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
-      async function flyFlowPlane(fromEl, toEl, tokenId) {
+      async function flyFlowPlane(fromEl, toEl, tokenId, isReturn = false) {
         const overlay = $("flow-overlay");
         if (!overlay || !fromEl || !toEl) return false;
         const from = flowCenterOf(fromEl);
@@ -4596,18 +4774,21 @@
         const curve = makeFlowCurve(
           { x: from.x, y: from.y },
           { x: to.x, y: to.y },
-          0.2,
-          54,
-          120,
+          {
+            liftScale: isReturn ? 0.24 : 0.28,
+            liftMin: 72,
+            liftMax: 240,
+            isReturn,
+          },
         );
         const trail = document.createElementNS("http://www.w3.org/2000/svg", "path");
         trail.setAttribute("d", curve.d);
         trail.setAttribute("fill", "none");
         trail.setAttribute("stroke", "var(--primary)");
-        trail.setAttribute("stroke-width", "2");
+        trail.setAttribute("stroke-width", "1.6");
         trail.setAttribute("stroke-linecap", "round");
-        trail.setAttribute("stroke-dasharray", "5 7");
-        trail.setAttribute("opacity", "0.65");
+        trail.setAttribute("stroke-dasharray", "4 8");
+        trail.setAttribute("opacity", "0.42");
         trail.dataset.planeTrail = "1";
         overlay.append(trail);
         const trailLength = typeof trail.getTotalLength === "function"
@@ -4619,6 +4800,7 @@
         plane.className = "plane-token";
         plane.setAttribute("aria-hidden", "true");
         plane.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-7 18-3.2-7.2L3 11.5Z" fill="currentColor"></path></svg>';
+        plane.style.opacity = "0";
         document.body.append(plane);
 
         const cleanup = () => {
@@ -4629,7 +4811,7 @@
           cleanup();
           return false;
         }
-        const duration = 880;
+        const duration = Math.max(1850, Math.min(2800, 1850 + curve.distance * 0.9));
         const startTime = performance.now();
         await new Promise((resolve) => {
           const frame = (now) => {
@@ -4640,21 +4822,35 @@
             }
             const progress = Math.min(1, (now - startTime) / duration);
             const t = flowEaseInOutCubic(progress);
-            const inv = 1 - t;
-            const x = inv * inv * curve.start.x
-              + 2 * inv * t * curve.ctrl.x
-              + t * t * curve.end.x;
-            const y = inv * inv * curve.start.y
-              + 2 * inv * t * curve.ctrl.y
-              + t * t * curve.end.y;
-            const tx = 2 * inv * (curve.ctrl.x - curve.start.x)
-              + 2 * t * (curve.end.x - curve.ctrl.x);
-            const ty = 2 * inv * (curve.ctrl.y - curve.start.y)
-              + 2 * t * (curve.end.y - curve.ctrl.y);
-            const angle = Math.atan2(ty, tx) * 180 / Math.PI + 45;
-            const scale = 0.72 + 0.3 * Math.sin(Math.PI * progress);
+            const x = flowCubicPoint(
+              curve.start.x, curve.ctrl1.x, curve.ctrl2.x, curve.end.x, t,
+            );
+            const y = flowCubicPoint(
+              curve.start.y, curve.ctrl1.y, curve.ctrl2.y, curve.end.y, t,
+            );
+            const tx = flowCubicTangent(
+              curve.start.x, curve.ctrl1.x, curve.ctrl2.x, curve.end.x, t,
+            );
+            const ty = flowCubicTangent(
+              curve.start.y, curve.ctrl1.y, curve.ctrl2.y, curve.end.y, t,
+            );
+            const glide = Math.sin(progress * Math.PI * 2.8)
+              * (isReturn ? 3.4 : 3.0)
+              * Math.sin(Math.PI * progress);
+            const bank = (
+              Math.sin(progress * Math.PI * 2.1) * 8
+              + Math.sin(progress * Math.PI * 4.2) * 2.4
+            ) * Math.sin(Math.PI * progress);
+            const angle = Math.atan2(ty, tx) * 180 / Math.PI + 45 + bank;
+            const takeoffScale = 0.62
+              + 0.38 * flowEaseOutCubic(Math.min(1, progress / 0.18));
+            const landingScale = 0.58
+              + 0.42 * flowEaseOutCubic(Math.min(1, (1 - progress) / 0.2));
+            const scale = Math.min(takeoffScale, landingScale)
+              * (0.97 + 0.05 * Math.sin(Math.PI * progress));
             plane.style.transform =
-              `translate(${(x - 15).toFixed(1)}px, ${(y - 15).toFixed(1)}px) rotate(${angle.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
+              `translate(${(x - 15).toFixed(1)}px, ${(y - 15 + glide).toFixed(1)}px) rotate(${angle.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
+            plane.style.opacity = String(Math.min(1, progress / 0.08));
             if (trailLength) {
               trail.style.strokeDasharray = `${trailLength}`;
               trail.style.strokeDashoffset = String(trailLength * (1 - progress));
@@ -5099,6 +5295,20 @@
         button.title = state.flowAnimation
           ? "点击关闭任务流转动画"
           : "点击开启任务流转动画";
+        const preview = $("flow-preview-btn");
+        if (preview) {
+          const reduced = typeof window.matchMedia === "function"
+            && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          const hasPair = Boolean(previewFlowPair());
+          preview.disabled = !state.flowAnimation || reduced || !hasPair;
+          preview.title = !hasPair
+            ? "至少需要两个 Bot 才能预览"
+            : !state.flowAnimation
+              ? "任务流转动画已关闭"
+              : reduced
+                ? "系统已开启减少动态效果"
+                : "播放一次纸飞机流转预览";
+        }
       }
 
       function syncBotOrder() {
@@ -8571,6 +8781,10 @@
         updateFlowAnimationToggle();
         if (!state.flowAnimation) cancelFlowAnimation();
         persistFlowAnimation();
+      });
+      $("flow-preview-btn")?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        previewFlowAnimation();
       });
       $("disabled-toggle").addEventListener("click", () => {
         state.disabledGroupOpen = !state.disabledGroupOpen;
