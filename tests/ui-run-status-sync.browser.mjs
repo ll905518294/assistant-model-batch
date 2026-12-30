@@ -324,6 +324,72 @@ export async function runRunStatusSyncBrowserTest(page) {
     ["codex:wait-1", "codex:err-1"],
   );
 
+  // 真实鼠标单击「话题」「会话」时，按住期间可能刚好发生运行状态刷新；
+  // 原位更新不能销毁按钮节点，否则 mousedown/mouseup 落在不同节点上，click 会丢失。
+  const holdButtonAcrossLiveRefresh = async (kind, activity) => {
+    const point = await page.evaluate((buttonKind) => {
+      const row = [...document.querySelectorAll(
+        '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
+      )].find((item) => item.textContent.includes("运行中的旧模型任务"));
+      const selector = buttonKind === "chat"
+        ? ".run-open-btn.chat-action"
+        : ".run-open-btn:not(.chat-action)";
+      const button = row?.querySelector(selector);
+      if (!button) return null;
+      button.scrollIntoView({ block: "center" });
+      const rect = button.getBoundingClientRect();
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      };
+    }, kind);
+    assert.ok(point, `missing ${kind} button on running row`);
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down();
+    const activityText = { files: "读文件", command: "执行命令", thinking: "思考中" }[activity];
+    await page.evaluate((nextActivity) => {
+      const session = window.testState.live.find((item) => item.key === "codex:run-old");
+      if (session) session.activity = nextActivity;
+      window.testState.watchSessions?.();
+    }, activity);
+    await page.waitForFunction(
+      (text) => [...document.querySelectorAll(
+        '[data-bot-id="developer-uvjoiv"] .run-sessions-row',
+      )].some((row) => row.textContent.includes("运行中的旧模型任务")
+        && row.textContent.includes(text)),
+      activityText,
+      { timeout: 5000 },
+    );
+    await page.mouse.up();
+  };
+  await holdButtonAcrossLiveRefresh("chat", "command");
+  await holdButtonAcrossLiveRefresh("session", "files");
+  await page.waitForFunction(
+    () => window.testState.openSessions.length === 3
+      && window.testCalls.filter((item) => item.tool === "open_chat").length === 2,
+    undefined,
+    { timeout: 5000 },
+  );
+  const clickAcrossLiveRefresh = await page.evaluate(() => ({
+    chatCalls: window.testCalls.filter((item) => item.tool === "open_chat"),
+    sessions: window.testState.openSessions.slice(),
+    expanded: document.querySelector('[data-bot-id="developer-uvjoiv"]')
+      ?.classList.contains("expanded"),
+    editing: Boolean(document.querySelector('[data-bot-id="developer-uvjoiv"] .card-quick')),
+  }));
+  assert.deepEqual(clickAcrossLiveRefresh.chatCalls.at(-1), {
+    service: "mirasim",
+    tool: "open_chat",
+    args: { room: "room-test", seq: 10 },
+  });
+  assert.deepEqual(clickAcrossLiveRefresh.sessions, [
+    "codex:wait-1",
+    "codex:err-1",
+    "codex:run-old",
+  ]);
+  assert.equal(clickAcrossLiveRefresh.expanded, true);
+  assert.equal(clickAcrossLiveRefresh.editing, false);
+
   const buttons = await page.evaluate(() => {
     const row = (key) => [...document.querySelectorAll(
       '[data-bot-id="developer-uvjoiv"] .run-sessions-row',

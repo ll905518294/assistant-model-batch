@@ -4034,6 +4034,20 @@
       const RUN_ERROR_FRESH_MS = 24 * 60 * 60 * 1000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.18",
+          summary: "Bot工作台正式上线：新封面与能力页、运行状态与流转体验升级",
+          items: [
+            "插件更名为「Bot工作台 / Bot Workbench」，启用全新社区封面与 4 张能力分页图（批量换模型、运行状态、任务流转、静默刷新）；",
+            "运行状态按颜色区分：绿=运行中、橙=等待你处理、红=报错，异常状态点击直达会话；",
+            "运行会话单击「话题」打开对应任务话题、单击「会话」打开会话页面；运行状态实时刷新不再打断点击；",
+            "运行会话可一键「同步此模型」；会话模型与目标一致时隐藏模型名，不一致时才显示当前模型；",
+            "纸飞机任务流转改为约 2–3 秒的弧线慢飞，提示框移到面板底部并自动让位，设置中可预览流转动画；",
+            "任务会话关联 T-xx 事项可直达；保留最近快照先显、后台静默刷新与双击直达 Bot 对话；",
+            "卡片默认单列，可在设置中开启多列布局；统一小圆角与轻边框界面；",
+            "标题栏显示版本号，升级到新版本时提示一次更新说明。",
+          ],
+        },
+        {
           version: "0.9.17",
           summary: "纸飞机弧线慢飞、底部提示 · Bot工作台改名与默认单列",
           items: [
@@ -6765,138 +6779,238 @@
         return pill;
       }
 
+      function runRowButton(className, text, action) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = className;
+        button.textContent = text;
+        button.dataset.runAction = action;
+        return button;
+      }
+
+      function dropRunRowChild(parent, selector) {
+        const node = parent.querySelector(selector);
+        if (node) node.remove();
+      }
+
+      function handleRunAction(event) {
+        const button = event.target.closest?.("[data-run-action]");
+        if (!button) return;
+        const panel = button.closest?.(".run-sessions");
+        if (!panel) return;
+        event.stopPropagation();
+        const action = button.dataset.runAction;
+        if (action === "open-chat") {
+          openTaskChat(button.dataset.room, Number(button.dataset.seq));
+          return;
+        }
+        if (action === "open-session") {
+          void openSessionByKey(button.dataset.sessionKey);
+          return;
+        }
+        if (action === "sync-model") {
+          const assistant = state.assistants.find((item) => item.id === panel.dataset.runBot);
+          const session = state.liveSessions.find(
+            (item) => item.sessionKey === button.dataset.sessionKey,
+          );
+          const target = assistant && session ? runSyncTarget(assistant, session) : null;
+          if (target) void syncRunningSessionModel(session, target);
+        }
+      }
+
       function makeRunPanel(assistant, runningForBot) {
         const panel = document.createElement("div");
         panel.className = "run-sessions";
+        panel.addEventListener("click", handleRunAction);
+        syncRunPanel(panel, assistant, runningForBot);
+        return panel;
+      }
+
+      function syncRunPanel(panel, assistant, runningForBot) {
+        const existing = new Map();
+        for (const row of [...panel.children]) {
+          if (!row.classList.contains("run-sessions-row")) continue;
+          const key = row.dataset.sessionKey || "";
+          if (key && !existing.has(key)) existing.set(key, row);
+          else row.remove();
+        }
+        runningForBot.forEach((session, index) => {
+          const key = session.sessionKey;
+          let row = existing.get(key);
+          if (row) {
+            existing.delete(key);
+          } else {
+            row = document.createElement("div");
+            row.dataset.sessionKey = key;
+            const info = document.createElement("div");
+            info.className = "run-sessions-info";
+            const title = document.createElement("div");
+            title.className = "run-sessions-title";
+            const titleText = document.createElement("span");
+            titleText.className = "run-sessions-title-text";
+            title.append(titleText);
+            const meta = document.createElement("div");
+            meta.className = "run-sessions-meta";
+            info.append(title, meta);
+            const actions = document.createElement("div");
+            actions.className = "run-actions";
+            row.append(info, actions);
+          }
+          updateRunRow(row, assistant, session);
+          const current = panel.children[index] || null;
+          if (current !== row) panel.insertBefore(row, current);
+        });
+        for (const row of existing.values()) row.remove();
         panel.dataset.runBot = assistant.id;
         panel.dataset.signature = runPanelSignature(assistant, runningForBot);
-        for (const session of runningForBot) {
-          const tone = session.status === "waiting"
-            ? "waiting"
-            : session.status === "error"
-              ? "error"
-              : "running";
-          const row = document.createElement("div");
-          row.className = `run-sessions-row status-${tone}`;
-          const info = document.createElement("div");
-          info.className = "run-sessions-info";
-          const title = document.createElement("div");
-          title.className = "run-sessions-title";
-          const titleText = session.title || session.sessionKey;
-          title.textContent = "";
-          const item = state.sessionItems?.[session.sessionKey];
-          if (item) {
-            const chip = document.createElement("button");
-            chip.type = "button";
-            chip.className = "run-item-chip";
-            chip.textContent = item.key;
-            chip.title = item.title
-              ? `${item.key} · ${item.title}（打开事项）`
-              : `${item.key}（打开事项）`;
-            chip.setAttribute("aria-label", chip.title);
-            chip.addEventListener("click", (event) => {
-              event.stopPropagation();
-              openTaskChat(item.room, item.seq);
-            });
-            title.append(chip);
+      }
+
+      function updateRunRow(row, assistant, session) {
+        const tone = session.status === "waiting"
+          ? "waiting"
+          : session.status === "error"
+            ? "error"
+            : "running";
+        row.className = `run-sessions-row status-${tone}`;
+        row.dataset.sessionKey = session.sessionKey;
+
+        const title = row.querySelector(".run-sessions-title");
+        const meta = row.querySelector(".run-sessions-meta");
+        const actions = row.querySelector(".run-actions");
+
+        const item = state.sessionItems?.[session.sessionKey];
+        if (item) {
+          let chip = title.querySelector(".run-item-chip");
+          if (!chip) {
+            chip = runRowButton("run-item-chip", "", "open-chat");
+            title.prepend(chip);
           }
-          title.append(document.createTextNode(`${item ? " " : ""}${titleText}`));
-          const meta = document.createElement("div");
-          meta.className = "run-sessions-meta";
-          const activity = RUN_ACTIVITY_TEXT[session.activity] || session.activity || "运行中";
-          const statusLabel = tone === "waiting"
-            ? "等待你处理"
-            : tone === "error"
-              ? "报错"
-              : activity;
-          if (tone === "running") {
-            const status = document.createElement("span");
-            status.className = "run-status running";
-            status.textContent = statusLabel;
-            meta.append(status);
-          } else {
-            const status = document.createElement("button");
-            status.type = "button";
-            status.className = `run-status ${tone}`;
-            status.textContent = statusLabel;
-            status.title = tone === "waiting"
-              ? "会话正在等待你确认或输入；点击打开会话"
-              : "会话报错或失败（Mira 未提供具体错误原因）；点击打开会话";
-            status.setAttribute("aria-label", status.title);
-            status.addEventListener("click", (event) => {
-              event.stopPropagation();
-              openSessionByKey(session.sessionKey);
-            });
-            meta.append(status);
+          chip.textContent = item.key;
+          chip.title = item.title
+            ? `${item.key} · ${item.title}（打开事项）`
+            : `${item.key}（打开事项）`;
+          chip.setAttribute("aria-label", chip.title);
+          chip.dataset.room = item.room || "";
+          chip.dataset.seq = String(item.seq || "");
+        } else {
+          dropRunRowChild(title, ".run-item-chip");
+        }
+        const titleText = title.querySelector(".run-sessions-title-text");
+        if (titleText) {
+          titleText.textContent = `${item ? " " : ""}${session.title || session.sessionKey}`;
+        }
+
+        const activity = RUN_ACTIVITY_TEXT[session.activity] || session.activity || "运行中";
+        const statusLabel = tone === "waiting"
+          ? "等待你处理"
+          : tone === "error"
+            ? "报错"
+            : activity;
+        let status = meta.querySelector(".run-status");
+        if (tone === "running") {
+          if (!status || status.tagName.toLowerCase() !== "span") {
+            if (status) status.remove();
+            status = document.createElement("span");
+            meta.prepend(status);
           }
-          const syncTarget = runSyncTarget(assistant, session);
-          const syncState = runSyncStateFor(session.sessionKey, syncTarget);
-          if (syncState && syncState.status !== "syncing") {
-            const message = document.createElement("span");
-            message.className = `run-sync-msg ${syncState.status === "ok" ? "ok" : "error"}`;
-            message.textContent = syncState.text;
-            message.title = syncState.text;
+          status.className = "run-status running";
+          status.textContent = statusLabel;
+        } else {
+          if (!status || status.tagName.toLowerCase() !== "button") {
+            if (status) status.remove();
+            status = runRowButton(`run-status ${tone}`, "", "open-session");
+            meta.prepend(status);
+          }
+          status.className = `run-status ${tone}`;
+          status.textContent = statusLabel;
+          status.title = tone === "waiting"
+            ? "会话正在等待你确认或输入；点击打开会话"
+            : "会话报错或失败（Mira 未提供具体错误原因）；点击打开会话";
+          status.setAttribute("aria-label", status.title);
+          status.dataset.runAction = "open-session";
+          status.dataset.sessionKey = session.sessionKey;
+        }
+
+        const syncTarget = runSyncTarget(assistant, session);
+        const syncState = runSyncStateFor(session.sessionKey, syncTarget);
+        const syncMessage = syncState && syncState.status !== "syncing" ? syncState : null;
+        if (syncMessage) {
+          let message = meta.querySelector(".run-sync-msg");
+          if (!message) {
+            message = document.createElement("span");
             meta.append(message);
           }
-          info.append(title, meta);
-          row.append(info);
-          const actions = document.createElement("div");
-          actions.className = "run-actions";
-          if (syncTarget && !syncTarget.same) {
-            const modelNode = document.createElement("span");
-            modelNode.className = "run-model";
-            modelNode.textContent = `当前 ${syncTarget.currentModel}`;
-            modelNode.title = `会话当前模型：${syncTarget.currentModel}（目标：${syncTarget.model}）`;
-            modelNode.setAttribute("aria-label", modelNode.title);
-            actions.append(modelNode);
-            const syncing = state.syncingRunSessions.has(session.sessionKey);
-            const sync = document.createElement("button");
-            sync.type = "button";
-            sync.className = "run-sync-btn";
-            sync.disabled = syncing;
-            sync.textContent = syncing
-              ? "同步中…"
-              : syncState?.status === "error"
-                ? "重试同步"
-                : "同步此模型";
-            sync.title = `把会话模型同步为 ${syncTarget.model}；按现有规则清除会话强度覆盖`;
-            sync.addEventListener("click", (event) => {
-              event.stopPropagation();
-              syncRunningSessionModel(session, syncTarget);
-            });
-            actions.append(sync);
-          }
-          const chatTarget = sessionChatTarget(session.sessionKey);
-          if (chatTarget && window.space?.service?.call) {
-            const chat = document.createElement("button");
-            chat.type = "button";
-            chat.className = "run-open-btn chat-action";
-            chat.textContent = "话题";
-            chat.title = "打开任务话题";
-            chat.addEventListener("click", (event) => {
-              event.stopPropagation();
-              const target = sessionChatTarget(session.sessionKey);
-              if (!target) return;
-              openTaskChat(target.room, target.seq);
-            });
-            actions.append(chat);
-          }
-          if (session.sessionKey && typeof space.ui?.openSession === "function") {
-            const open = document.createElement("button");
-            open.type = "button";
-            open.className = "run-open-btn";
-            open.textContent = "会话";
-            open.title = "打开会话页面";
-            open.addEventListener("click", async (event) => {
-              event.stopPropagation();
-              await openSessionByKey(session.sessionKey);
-            });
-            actions.append(open);
-          }
-          if (actions.childNodes.length) row.append(actions);
-          panel.append(row);
+          message.className = `run-sync-msg ${syncMessage.status === "ok" ? "ok" : "error"}`;
+          message.textContent = syncMessage.text;
+          message.title = syncMessage.text;
+        } else {
+          dropRunRowChild(meta, ".run-sync-msg");
         }
-        return panel;
+
+        let modelNode = actions.querySelector(".run-model");
+        let syncButton = actions.querySelector(".run-sync-btn");
+        if (syncTarget && !syncTarget.same) {
+          if (!modelNode) {
+            modelNode = document.createElement("span");
+            modelNode.className = "run-model";
+            actions.append(modelNode);
+          }
+          modelNode.textContent = `当前 ${syncTarget.currentModel}`;
+          modelNode.title = `会话当前模型：${syncTarget.currentModel}（目标：${syncTarget.model}）`;
+          modelNode.setAttribute("aria-label", modelNode.title);
+          if (!syncButton) {
+            syncButton = runRowButton("run-sync-btn", "", "sync-model");
+            actions.append(syncButton);
+          }
+          const syncing = state.syncingRunSessions.has(session.sessionKey);
+          syncButton.disabled = syncing;
+          syncButton.textContent = syncing
+            ? "同步中…"
+            : syncState?.status === "error"
+              ? "重试同步"
+              : "同步此模型";
+          syncButton.title = `把会话模型同步为 ${syncTarget.model}；按现有规则清除会话强度覆盖`;
+          syncButton.dataset.runAction = "sync-model";
+          syncButton.dataset.sessionKey = session.sessionKey;
+        } else {
+          if (modelNode) modelNode.remove();
+          if (syncButton) syncButton.remove();
+        }
+
+        const chatTarget = sessionChatTarget(session.sessionKey);
+        let chatButton = actions.querySelector(".chat-action");
+        if (chatTarget && window.space?.service?.call) {
+          if (!chatButton) {
+            chatButton = runRowButton("run-open-btn chat-action", "话题", "open-chat");
+            chatButton.title = "打开任务话题";
+            actions.append(chatButton);
+          }
+          chatButton.dataset.room = chatTarget.room;
+          chatButton.dataset.seq = String(chatTarget.seq);
+        } else if (chatButton) {
+          chatButton.remove();
+        }
+
+        let openButton = actions.querySelector(".run-open-btn:not(.chat-action)");
+        if (session.sessionKey && typeof space.ui?.openSession === "function") {
+          if (!openButton) {
+            openButton = runRowButton("run-open-btn", "会话", "open-session");
+            openButton.title = "打开会话页面";
+            actions.append(openButton);
+          }
+          openButton.dataset.sessionKey = session.sessionKey;
+        } else if (openButton) {
+          openButton.remove();
+        }
+
+        const order = [modelNode, syncButton, chatButton, openButton].filter(
+          (node) => node && node.isConnected,
+        );
+        order.forEach((node, index) => {
+          if (actions.children[index] !== node) {
+            actions.insertBefore(node, actions.children[index] || null);
+          }
+        });
       }
 
       function runPanelSignature(assistant, runningForBot) {
@@ -7253,15 +7367,12 @@
           const shouldShowPanel = expanded && state.liveEnabled && running.length > 0;
           if (!shouldShowPanel) {
             if (oldPanel) oldPanel.remove();
-          } else {
-            const signature = runPanelSignature(assistant, running);
-            if (!oldPanel || oldPanel.dataset.signature !== signature) {
-              const oldScrollTop = oldPanel?.scrollTop || 0;
-              if (oldPanel) oldPanel.remove();
-              const panel = makeRunPanel(assistant, running);
-              panel.scrollTop = oldScrollTop;
-              content.append(panel);
-            }
+          } else if (!oldPanel) {
+            content.append(makeRunPanel(assistant, running));
+          } else if (oldPanel.dataset.signature !== runPanelSignature(assistant, running)) {
+            const oldScrollTop = oldPanel.scrollTop;
+            syncRunPanel(oldPanel, assistant, running);
+            oldPanel.scrollTop = oldScrollTop;
           }
         }
       }
