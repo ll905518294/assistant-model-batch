@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Bot工作台</title>
   <style>
+    :where(:root) {
+      --background: light-dark(#ffffff, #1c1b19);
+      --foreground: light-dark(#1a1c1f, #f5f4f0);
+      --card: color-mix(in oklab, var(--foreground) 5%, var(--background));
+      --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+      --muted-foreground: color-mix(in srgb, var(--foreground) 55%, transparent);
+      --border: color-mix(in srgb, var(--foreground) 12%, transparent);
+      --primary: light-dark(#186c8e, #74d1fd);
+      --primary-foreground: light-dark(#ffffff, #0d0d0d);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
     :root {
       color-scheme: light dark;
       --ok: light-dark(#147a4b, #78dfa9);
@@ -1751,16 +1763,17 @@
     }
 
     @media (pointer: coarse) {
-      button,
       select,
       .field-block input,
-      .filter-grid input {
-        min-height: 42px;
+      .filter-grid input,
+      .action-pane button,
+      .preset-manager button,
+      .selection-actions button {
+        min-height: 36px;
       }
 
-      #refresh,
       #apply {
-        min-height: 44px;
+        min-height: 40px;
       }
 
       .selection-actions button {
@@ -3582,7 +3595,7 @@
       }
 
       .flow-toast .flow-btn {
-        min-height: 44px;
+        min-height: 24px;
       }
     }
 
@@ -5117,6 +5130,170 @@
     .inbox-snooze-menu button:hover {
       background: color-mix(in srgb, var(--primary) 10%, var(--card));
     }
+
+    .pane-actions .icon-btn,
+    .pane-actions .guide-btn,
+    .icon-btn.refresh-icon-btn {
+      width: 30px;
+      height: 30px;
+      min-height: 30px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--card);
+      box-shadow: none;
+    }
+
+    .pane-actions button:focus:not(:focus-visible) {
+      outline: none;
+      box-shadow: none;
+    }
+
+    .list-toolbar .segmented-group,
+    .list-toolbar .bot-scope-row {
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      box-shadow: none;
+    }
+
+    .list-toolbar .segmented-group button.active,
+    .list-toolbar .bot-scope-row button.active {
+      background: var(--card);
+      border-color: transparent;
+      box-shadow: none;
+      color: var(--primary);
+    }
+
+    @media (max-width: 520px) {
+      main.shell {
+        padding: 6px 8px 10px;
+        gap: 8px;
+      }
+
+      .bot-pane {
+        padding: 8px;
+        border-radius: 8px;
+        gap: 6px;
+      }
+
+      .pane-head {
+        gap: 6px;
+      }
+
+      .list-toolbar {
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+
+      .list-toolbar .segmented-group button,
+      .list-toolbar .bot-scope-row button {
+        height: 24px;
+        min-height: 24px;
+        padding: 0 7px;
+        font-size: 10.5px;
+      }
+
+      .bot-card {
+        padding: 7px 8px;
+        border-radius: 6px;
+      }
+
+      .run-sessions-row {
+        padding: 4px 0 5px;
+        row-gap: 3px;
+      }
+
+      .run-open-btn,
+      .run-sync-btn {
+        height: 22px;
+        min-height: 22px;
+        padding: 0 6px;
+      }
+
+      .attention-row {
+        padding: 5px 0 6px;
+      }
+
+      .attention-reply-input {
+        height: 26px;
+        min-height: 26px;
+      }
+
+      .attention-reply-line .attention-btn {
+        height: 26px;
+        min-height: 26px;
+        padding: 0 8px;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .pane-actions .icon-btn,
+      .pane-actions .guide-btn,
+      .icon-btn.refresh-icon-btn {
+        width: 32px;
+        height: 32px;
+        min-height: 32px;
+      }
+
+      .run-id-slot,
+      .run-id-slot.run-item-chip,
+      .run-id-slot.run-task-chip {
+        height: 19px;
+        min-height: 19px;
+        width: 48px;
+        min-width: 48px;
+        max-width: 48px;
+        line-height: 1;
+        padding: 0 2px;
+        align-self: center;
+      }
+
+      .run-status,
+      button.run-status {
+        height: 18px;
+        min-height: 18px;
+      }
+
+      .run-open-btn,
+      .run-sync-btn {
+        height: 22px;
+        min-height: 22px;
+      }
+
+      .run-queue-chip {
+        height: 16px;
+        min-height: 16px;
+      }
+
+      .attention-btn,
+      .attention-chip {
+        height: 22px;
+        min-height: 22px;
+      }
+
+      .attention-reply-line .attention-btn {
+        height: 26px;
+        min-height: 26px;
+      }
+
+      .attention-icon-btn {
+        width: 20px;
+        height: 20px;
+        min-height: 20px;
+      }
+
+      .inbox-view-chip {
+        height: 24px;
+        min-height: 24px;
+      }
+
+      #inbox-ack-all-btn,
+      .inbox-undo-btn,
+      .inbox-sub-panel .run-open-btn {
+        height: 22px;
+        min-height: 22px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -5853,6 +6030,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.26",
+          summary: "手机端触屏排版优化：图标对齐、编号不拉高、标题不挤压",
+          items: [
+            "修复触屏（pointer: coarse）全局 button min-height:42px 把编号徽标和行内按钮撑成大块的问题：编号徽标恢复统一 48×19，行内跳转/处理按钮保持 22–26px 紧凑高度，刷新图标不再比其他图标高；",
+            "顶栏搜索/指南/刷新/设置四个图标按钮统一 30×30（触屏 32×32）小圆角轻边框、等高对齐；「查看/编辑模式」和「全部/相关 BOT」分段选中态改为轻底无重描边；",
+            "运行行第一行只放等宽编号 + 标题 +「n/m 步」计划进度和「话题/会话」，「排队 N」移到第二行状态区，标题不再被挤成一两字；会话标题开头的「↪」前缀不再显示（悬停仍看原标题）；",
+            "窄屏收紧外层面板留白、卡片圆角统一 6px、分段工具栏窄屏保持同一行不溢出；为插件样式补充零优先级 :where(:root) 主题变量兜底，宿主运行时主题照常覆盖。",
+          ],
+        },
         {
           version: "0.9.25",
           summary: "整合收件箱实时进度与筛选、置顶延后与撤销捞回",
@@ -10091,15 +10278,15 @@
         if (title.firstElementChild !== slot) title.prepend(slot);
         const titleText = title.querySelector(".run-sessions-title-text");
         if (titleText) {
-          titleText.textContent = session.title || session.sessionKey;
+          titleText.textContent = String(session.title || session.sessionKey).replace(/^\s*↪\s*/, "");
+          titleText.title = session.title || session.sessionKey;
         }
         const queueInfo = state.sessionQueues?.[session.sessionKey];
         const queueCount = Number(queueInfo?.count) || 0;
-        let queueChip = title.querySelector(".run-queue-chip");
+        let queueChip = meta.querySelector(".run-queue-chip") || row.querySelector(".run-queue-chip");
         if (queueCount > 0) {
           if (!queueChip) {
             queueChip = runRowButton("run-queue-chip", "", "open-session");
-            title.append(queueChip);
           }
           queueChip.textContent = `排队 ${queueCount}`;
           const previews = Array.isArray(queueInfo?.previews)
@@ -10109,7 +10296,6 @@
           queueChip.title = `有 ${queueCount} 条消息正在排队${previews.length ? `：\n${previewLines}` : "，点击打开会话"}`;
           queueChip.setAttribute("aria-label", `排队 ${queueCount} 条消息，点击打开会话`);
           queueChip.dataset.sessionKey = session.sessionKey;
-          if (queueChip !== title.lastElementChild) title.append(queueChip);
         } else if (queueChip) {
           queueChip.remove();
         }
@@ -10187,8 +10373,13 @@
         doingTextNode.title = progress?.planFull
           ? `${progress.planFull}\n${doingText}`
           : doingText;
-        const msgNode = meta.querySelector(".run-sync-msg");
-        if (msgNode && doingTextNode.nextSibling !== msgNode) meta.insertBefore(doingTextNode, msgNode);
+        if (meta.firstElementChild !== status) meta.prepend(status);
+        if (queueCount > 0 && queueChip) {
+          if (queueChip.parentNode !== meta) meta.append(queueChip);
+          if (queueChip.previousSibling !== status) status.after(queueChip);
+        }
+        const doAnchor = queueCount > 0 && queueChip && queueChip.parentNode === meta ? queueChip : status;
+        if (doingTextNode.previousSibling !== doAnchor) doAnchor.after(doingTextNode);
 
         const showModelSync = workbenchVisibility(state.editMode).modelSync;
         const syncTarget = showModelSync ? runSyncTarget(assistant, session) : null;

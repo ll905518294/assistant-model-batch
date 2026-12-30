@@ -9,7 +9,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     ok: true,
     canEdit: true,
     snapshotId: "ib-snap-1",
-    pluginVersion: "0.9.24",
+    pluginVersion: "0.9.26",
     pluginMode: "local",
     supersededSessionKeys: [],
     assistants: [
@@ -31,8 +31,8 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     ],
   };
   const live = [
-    { key: "s-run", title: "整合收件箱能力优化工作台", status: "running", activity: "command", updatedAt: now - 20000, model: "m1", taskRecord: 1926, assistant: { id: "ai-dev", name: "产品研发" } },
-    { key: "s-lookup", title: "查询 Sigma Agent 密钥用量", status: "running", activity: "thinking", updatedAt: now - 60000, model: "m1", taskRecord: 1930, assistant: { id: "ai-dev", name: "产品研发" } },
+    { key: "s-run", title: "整合收件箱能力优化工作台", status: "running", activity: "command", updatedAt: now - 20000, model: "m1", taskRecord: 1926, chatRoom: "room-dev", chatSeq: 1925, assistant: { id: "ai-dev", name: "产品研发" } },
+    { key: "s-lookup", title: "↪ 查询 Sigma Agent 密钥用量", status: "running", activity: "thinking", updatedAt: now - 60000, model: "m1", taskRecord: 1930, chatRoom: "room-dev", chatSeq: 1930, assistant: { id: "ai-dev", name: "产品研发" } },
   ];
   const replyItem = {
     id: "tr_reply",
@@ -80,6 +80,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     p0: { id: "tr_p0_demo", title: "额度即将耗尽示例横幅", lineSummary: "示例紧急事项", room: "room-dev", seq: 601 },
     boardLead: "有 1 件等你拍板",
     supersededSessionKeys: [],
+    sessionQueues: { "s-run": { count: 2, previews: ["排队甲", "排队乙"] } },
     counts: { total: 2, action: 1, fyi: 1, snoozed: 1, recentToday: 1 },
     progressBySession: {
       "s-run": { state: "running", stage: "running", doing: "执行命令 · npm test", planShort: "2/5 步", planFull: "第 2/5 步：跑测试" },
@@ -380,6 +381,70 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
   await page.click("#guide-tab-model");
   assert.equal(await page.evaluate(() => document.querySelector("#guide-pane-model").hidden), false);
   assert.equal(await page.evaluate(() => document.querySelector("#guide-pane-concepts").hidden), true);
+
+  await page.cdp("Emulation.setDeviceMetricsOverride", { width: 360, height: 844, deviceScaleFactor: 2, mobile: true });
+  await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: "coarse" }, { name: "hover", value: "none" }] });
+  await page.goto("about:blank");
+  await page.cdp("Page.setDocumentContent", {
+    frameId: (await page.cdp("Page.getFrameTree")).frameTree.frame.id,
+    html: pageHtml,
+  });
+  await page.waitForFunction(
+    () => document.querySelectorAll(".run-sessions-row").length === 2
+      && document.querySelectorAll(".run-open-btn.chat-action").length >= 2,
+    undefined,
+    { timeout: 8000 },
+  );
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const touch = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll(".run-sessions-row")];
+    const heights = (els) => els.map((el) => Math.round(el.getBoundingClientRect().height));
+    const replyLine = document.querySelector(".attention-reply-line");
+    const inputRect = replyLine.querySelector(".attention-reply-input").getBoundingClientRect();
+    const btnRect = replyLine.querySelector(".attention-btn.primary").getBoundingClientRect();
+    return {
+      coarse: matchMedia("(pointer: coarse)").matches,
+      docSW: document.documentElement.scrollWidth,
+      innerW: window.innerWidth,
+      iconHeights: heights([...document.querySelectorAll(".pane-actions button")]),
+      badgeSizes: rows.map((r) => {
+        const b = r.querySelector(".run-id-slot").getBoundingClientRect();
+        return { w: Math.round(b.width), h: Math.round(b.height) };
+      }),
+      runBtnHeights: [...new Set(heights(rows.flatMap((r) => [...r.querySelectorAll(".run-actions button")])))],
+      titleInfo: rows.map((r) => ({
+        text: r.querySelector(".run-sessions-title-text").textContent,
+        w: r.querySelector(".run-sessions-title-text").getBoundingClientRect().width,
+      })),
+      queueInMeta: Boolean(document.querySelector(".run-sessions-meta .run-queue-chip")),
+      toolbarSameRow: Math.abs(
+        document.querySelector("#mode-switch").getBoundingClientRect().top
+        - document.querySelector("#bot-scope-row").getBoundingClientRect().top,
+      ) <= 2,
+      toolbarNoOverflow: document.querySelector(".list-toolbar").scrollWidth <= document.querySelector(".list-toolbar").clientWidth + 1,
+      replySameRow: Math.abs(inputRect.top - btnRect.top) <= 2,
+      replyBtnHeight: Math.round(btnRect.height),
+      iconBorderWidths: [...new Set([...document.querySelectorAll(".pane-actions button")].map((el) => getComputedStyle(el).borderTopWidth))],
+    };
+  });
+  assert.equal(touch.coarse, true);
+  assert.ok(touch.docSW <= touch.innerW, JSON.stringify(touch));
+  assert.ok(touch.iconHeights.length === 4 && touch.iconHeights.every((h) => Math.abs(h - touch.iconHeights[0]) <= 1 && h <= 32), `icon heights not uniform: ${JSON.stringify(touch.iconHeights)}`);
+  assert.ok(touch.badgeSizes.every((b) => b.w === 48 && b.h <= 20), `badges stretched: ${JSON.stringify(touch.badgeSizes)}`);
+  assert.ok(touch.runBtnHeights.every((h) => h <= 23), `run buttons too tall on touch: ${touch.runBtnHeights}`);
+  assert.ok(touch.titleInfo.every((t) => !t.text.startsWith("↪") && t.w >= 70), `titles crushed: ${JSON.stringify(touch.titleInfo)}`);
+  assert.equal(touch.queueInMeta, true);
+  assert.equal(touch.toolbarSameRow, true);
+  assert.equal(touch.toolbarNoOverflow, true);
+  assert.equal(touch.replySameRow, true);
+  assert.ok(touch.replyBtnHeight <= 27, `reply button tall: ${touch.replyBtnHeight}`);
+  assert.deepEqual(touch.iconBorderWidths, ["1px"]);
+  if (screenshotDir) await page.screenshot({ path: path.join(screenshotDir, "mobile-touch-360.png") });
+
+  await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await page.cdp("Emulation.setEmulatedMedia", { features: [] });
+  await page.cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 
   console.log("inbox workbench browser test passed");
 }
