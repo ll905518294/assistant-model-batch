@@ -13,6 +13,7 @@ const CASES = [
   ["ui-inbox-workbench.browser.mjs", "runInboxWorkbenchBrowserTest"],
   ["ui-session-tools.browser.mjs", "runSessionToolsBrowserTest"],
   ["ui-merge-status.browser.mjs", "runMergeStatusBrowserTest"],
+  ["ui-poll-resilience.browser.mjs", "runPollResilienceBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {

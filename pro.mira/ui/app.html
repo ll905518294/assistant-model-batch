@@ -4557,37 +4557,6 @@
       100% { opacity: 0; transform: translate(calc(var(--x) + var(--dx)), calc(var(--y) + var(--dy))) scale(1.08) rotate(40deg); }
     }
 
-    .plane-route-tag {
-      position: fixed;
-      left: 0;
-      top: 0;
-      z-index: 59;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      max-width: calc(100vw - 16px);
-      padding: 2px 7px;
-      border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
-      border-radius: 5px;
-      background: color-mix(in srgb, var(--card) 96%, transparent);
-      color: var(--foreground);
-      font-size: 10.5px;
-      font-weight: 600;
-      line-height: 1.35;
-      white-space: nowrap;
-      box-shadow: 0 4px 12px rgb(15 23 42 / 12%);
-      pointer-events: none;
-    }
-
-    .plane-route-tag .route-kind {
-      padding: 0 4px;
-      border-radius: 3px;
-      background: color-mix(in srgb, var(--primary) 11%, transparent);
-      color: var(--primary);
-      font-size: 9.5px;
-      font-weight: 700;
-    }
-
     .plane-landing-ring {
       position: fixed;
       left: 0;
@@ -5449,13 +5418,6 @@
       padding-left: 0;
     }
 
-    .collapse-all-btn.active,
-    .collapse-all-btn[aria-pressed="true"] {
-      background: color-mix(in srgb, var(--primary) 11%, var(--card));
-      color: var(--primary);
-      border-color: color-mix(in srgb, var(--primary) 30%, var(--border)) !important;
-    }
-
     .run-id-slot {
       position: relative;
     }
@@ -5671,6 +5633,84 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 4px;
     }
+
+    .id-chip-placeholder.id-chip-fixed,
+    .run-id-slot.id-chip-placeholder {
+      width: 0;
+      min-width: 0;
+      max-width: 0;
+      flex: 0 0 0;
+      height: 20px;
+      margin-left: 0;
+      margin-right: 0;
+      visibility: hidden;
+    }
+
+    .run-icon-btn,
+    .attention-icon-btn {
+      position: relative;
+    }
+
+    .run-icon-btn::after,
+    .attention-icon-btn::after {
+      content: "";
+      position: absolute;
+      inset: -4px -2px;
+    }
+
+    .run-open-btn {
+      position: relative;
+    }
+
+    .run-open-btn::after {
+      content: "";
+      position: absolute;
+      inset: -4px -1px;
+    }
+
+    .detail-footer-actions {
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .detail-action-btn {
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 10px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .detail-action-btn.active {
+      background: color-mix(in srgb, var(--primary) 10%, var(--card));
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 26%, var(--border));
+    }
+
+    body.edit-mode .bot-head {
+      flex-wrap: wrap;
+    }
+
+    body.edit-mode .bot-head .bot-title {
+      flex: 1 1 130px;
+      min-width: 120px;
+    }
+
+    .run-actions:empty {
+      display: none;
+    }
+
+    body.edit-mode .run-sessions-row .run-model {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -5720,9 +5760,6 @@
           <button id="guide-toggle" class="guide-btn" type="button" aria-label="打开图文使用指南" title="图文使用指南" aria-expanded="false" aria-controls="guide-overlay">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5c2.4-.5 4.4 0 6.5 1.4v10c-2.1-1.4-4.1-1.9-6.5-1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16.5 4.5c-2.4-.5-4.4 0-6.5 1.4v10c2.1-1.4 4.1-1.9 6.5-1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
             <span>指南</span>
-          </button>
-          <button id="collapse-all-btn" class="icon-btn collapse-all-btn" type="button" aria-label="全部收起" aria-pressed="false" title="全部收起：把所有卡片展开的会话和待办面板一次收起；再点一次恢复展开">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6.2L10 2.8l4 3.4M6 13.8l4 3.4 4-3.4M4 10h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <button id="refresh" class="icon-btn refresh-icon-btn" type="button" aria-label="刷新" title="刷新 Bot 配置、运行状态与待办事项">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.8 6.3A6.2 6.2 0 1 0 16.2 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M15.8 3.4v3.4h-3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -6378,6 +6415,8 @@
         attentionDrafts: {},
         inboxView: "all",
         inboxBoardSupported: true,
+        inboxBoardFailCount: 0,
+        inboxBoardRetryAfter: 0,
         inboxBoard: { kept: [], recent: [], p0: null, boardLead: "", counts: {} },
         sessionProgress: {},
         sessionMeta: {},
@@ -6435,6 +6474,17 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.34",
+          summary: "全面复审修复：摘要计数、轮询保留现场、行内图标减负",
+          items: [
+            "修复顶部摘要计数错误：以前只要有一条需要回复，就把所有「待你看」也算进「等你处理 N」（如 1 条待回复+3 条待你看写成「等你处理 4」）；现在拆开显示「等你处理 X · 待你看 Y」，混合待办的卡片 pill 也改为「待你处理 N」不再误导；",
+            "轮询更稳不闪屏：会话列表偶发读取超时不再立刻把所有运行行清空、卡片大面积消失，而是保留上次结果并在上方给出「重试」提示，下轮恢复自动刷新；收件箱看板接口偶发失败不再永久停用看板数据（不再丢进度/徽标/未读圆点/费用更新），改为短暂退避后自动重试恢复；",
+            "顶栏恢复 4 个图标、标题不再挤成「Bot工…」：撤掉顶栏「全部收起」图标（折叠直接用每张卡片的运行/待办小标签，设置里也有自动展开开关）；手机窄屏下 Bot工作台 名称与版本号完整显示；",
+            "会话行尾减负、操作不再靠猜图标：行尾移走像单选框的「标未读圆圈」和像垃圾桶的「归档盒子」，避免手机误触，只留一个「详情」小箭头；「标为未读 / 取消未读」「归档会话 / 取消归档」改放详情卡底部变成中文文字按钮，释放行宽给「正在做的内容」；行内小按钮触控热区在视觉 20px 等高不变的前提下悄悄扩大；",
+            "界面细节清理：无编号会话/待办不再保留 48px 隐形占位空白带，标题直接左对齐；编辑模式下卡片头给 Bot 名保留 120px 保底宽（pill 组自动换行）、行首给会话标题保留 100px 保底宽（「同步此模型/话题/会话」按钮组自动换行），Bot 名不再被挤成「Mir…」、任务标题不再在编辑模式完全消失；会话有 T 号徽标但本地事项列表未加载完成时也直接显示正确「T-xx」（不再退回显示成 #任务记录号）；修正「思考中中」叠字与啰嗦提示；纸飞机取消跟飞浮标（不再飘在卡片标题上挡字、也不与底部提示重复），只保留干净的纸飞机与底部统一提示。",
+          ],
+        },
         {
           version: "0.9.33",
           summary: "纸飞机重做为手绘简笔画卡通造型与轻盈动效",
@@ -7049,7 +7099,6 @@
           const data = got?.data && typeof got.data === "object" ? got.data : got;
           if (got?.ok === false) {
             state.liveError = got?.error?.message || "无法读取运行状态";
-            state.liveSessions = [];
           } else {
             state.liveError = "";
             const allLive = sanitizeLiveSessions(data?.sessions || []);
@@ -7104,7 +7153,6 @@
           renderLiveState();
         } catch (error) {
           state.liveError = serviceErrorText(error);
-          state.liveSessions = [];
           state.liveReady = true;
           renderLiveState();
         } finally {
@@ -7327,40 +7375,6 @@
         renderLiveState();
       }
 
-      function collapseAllPanels() {
-        state.manualCollapsedAll = true;
-        state.expandedRunBotIds.clear();
-        state.expandedAttentionBotIds.clear();
-        state.expandedDetailSessions.clear();
-        renderLiveState();
-      }
-
-      function expandAllPanels() {
-        state.manualCollapsedAll = false;
-        for (const assistant of state.assistants) {
-          if (sessionRowsForBot(assistant).length) state.expandedRunBotIds.add(assistant.id);
-          if (attentionFor(assistant).length) state.expandedAttentionBotIds.add(assistant.id);
-        }
-        renderLiveState();
-      }
-
-      function toggleCollapseAllPanels() {
-        if (state.manualCollapsedAll) expandAllPanels();
-        else collapseAllPanels();
-      }
-
-      function updateCollapseAllButton() {
-        const btn = $("collapse-all-btn");
-        if (!btn) return;
-        const collapsed = state.manualCollapsedAll === true;
-        btn.classList.toggle("active", collapsed);
-        btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
-        btn.setAttribute("aria-label", collapsed ? "全部展开" : "全部收起");
-        btn.title = collapsed
-          ? "全部展开：恢复展开有运行或待办事项的卡片面板"
-          : "全部收起：把所有卡片展开的会话和待办面板一次收起";
-      }
-
       function botLabelForRef(ref) {
         const key = botMatchKey(ref);
         if (!key) return "";
@@ -7436,6 +7450,8 @@
           status: session.status || "",
           progressStarted: state.sessionProgress?.[key]?.startedAt || 0,
           archived: isSessionArchived(key),
+          unread: isSessionUnread(key),
+          toolBusy: state.sessionToolBusy[key] || "",
         });
         let card = existing;
         if (!card) {
@@ -7529,9 +7545,9 @@
         tailLine.textContent = failure ? `停止原因：${failure}` : `最近回复：${meta.preview || "—"}`;
         tailLine.title = failure || meta.preview || "";
         card.append(tailLine);
+        const foot = document.createElement("div");
+        foot.className = "detail-footer-actions";
         if (mergedItem) {
-          const foot = document.createElement("div");
-          foot.className = "detail-footer-actions";
           const rb = document.createElement("button");
           rb.type = "button";
           rb.className = "attention-btn detail-inline-reply-btn";
@@ -7543,8 +7559,32 @@
             renderLiveState();
           });
           foot.append(rb);
-          card.append(foot);
         }
+        const toolBusy = state.sessionToolBusy[key] || "";
+        const unreadNow = isSessionUnread(key);
+        const archivedNow = isSessionArchived(key);
+        const unreadBtn = document.createElement("button");
+        unreadBtn.type = "button";
+        unreadBtn.className = `detail-action-btn detail-unread-btn${unreadNow ? " active" : ""}`;
+        unreadBtn.textContent = toolBusy === "unread" ? "处理中…" : unreadNow ? "取消未读" : "标为未读";
+        unreadBtn.title = unreadNow ? "去掉未读小圆点记号" : "给编号角加未读小圆点（不改任务状态）";
+        unreadBtn.disabled = Boolean(toolBusy);
+        unreadBtn.addEventListener("click", (event) => {
+          event.stopPropagation();
+          void performSessionQuickAction(key, "unread");
+        });
+        const archiveBtn = document.createElement("button");
+        archiveBtn.type = "button";
+        archiveBtn.className = `detail-action-btn detail-archive-btn${archivedNow ? " active" : ""}`;
+        archiveBtn.textContent = toolBusy === "archive" ? "处理中…" : archivedNow ? "取消归档" : "归档会话";
+        archiveBtn.title = archivedNow ? "恢复到侧栏会话列表" : "只移出工作台会话列表，不会停止或删除会话；可在设置里开启「显示已归档会话」找回";
+        archiveBtn.disabled = Boolean(toolBusy);
+        archiveBtn.addEventListener("click", (event) => {
+          event.stopPropagation();
+          void performSessionQuickAction(key, "archive");
+        });
+        foot.append(unreadBtn, archiveBtn);
+        card.append(foot);
       }
 
       function setInboxView(view) {
@@ -7613,7 +7653,6 @@
 
       function renderInboxBoardWidgets() {
         const view = state.inboxView || "all";
-        updateCollapseAllButton();
         const bar = $("inbox-view-bar");
         if (!bar) return;
         for (const btn of bar.querySelectorAll("[data-inbox-view]")) {
@@ -7749,7 +7788,7 @@
             .slice(0, 100);
           let data = null;
           let got = null;
-          if (state.inboxBoardSupported) {
+          if (state.inboxBoardSupported && now >= (state.inboxBoardRetryAfter || 0)) {
             try {
               const boardGot = await space.service.call("mirasim", "get_inbox_board", {
                 sessionKeys: liveKeys,
@@ -7757,12 +7796,20 @@
               const boardData = unwrapServiceResult(boardGot);
               if (!boardGot?.isError && boardData?.ok !== false && Array.isArray(boardData?.items)) {
                 data = boardData;
+                state.inboxBoardFailCount = 0;
+                state.inboxBoardRetryAfter = 0;
                 applyInboxBoardData(boardData);
               } else {
-                state.inboxBoardSupported = false;
+                state.inboxBoardFailCount = (state.inboxBoardFailCount || 0) + 1;
+                const msg = String(boardData?.message || "");
+                if (/unknown tool|not found|不存在|不支持/i.test(msg)) state.inboxBoardSupported = false;
+                else state.inboxBoardRetryAfter = Date.now() + Math.min(30000, 5000 * state.inboxBoardFailCount);
               }
-            } catch {
-              state.inboxBoardSupported = false;
+            } catch (boardError) {
+              state.inboxBoardFailCount = (state.inboxBoardFailCount || 0) + 1;
+              const msg = String(boardError?.message || "");
+              if (/unknown tool|not found|不存在|不支持/i.test(msg)) state.inboxBoardSupported = false;
+              else state.inboxBoardRetryAfter = Date.now() + Math.min(30000, 5000 * state.inboxBoardFailCount);
             }
           }
           if (!data) {
@@ -8009,7 +8056,7 @@
 
             function clearPlaneElements() {
         for (const node of document.querySelectorAll(
-          ".plane-token, .plane-route-tag, .plane-landing-ring, .plane-doodle-puff, #flow-overlay path[data-plane-trail], #flow-overlay path.plane-guide-path",
+          ".plane-token, .plane-landing-ring, .plane-doodle-puff, #flow-overlay path[data-plane-trail], #flow-overlay path.plane-guide-path",
         )) {
           node.remove();
         }
@@ -8397,21 +8444,6 @@
         plane.style.opacity = "0";
         document.body.append(plane);
 
-        const routeTag = document.createElement("div");
-        routeTag.className = "plane-route-tag";
-        routeTag.setAttribute("aria-hidden", "true");
-        const kindBadge = document.createElement("span");
-        kindBadge.className = "route-kind";
-        kindBadge.textContent = isReturn ? "完成回程" : "任务交接";
-        const routeText = document.createElement("span");
-        const fromName = flowBotName(isReturn ? meta?.executor : meta?.dispatcher);
-        const toName = flowBotName(isReturn ? meta?.dispatcher : meta?.executor);
-        routeText.textContent = fromName && toName
-          ? `${fromName} → ${toName}`
-          : isReturn ? "执行 → 发起" : "发起 → 执行";
-        routeTag.append(kindBadge, routeText);
-        routeTag.style.opacity = "0";
-        document.body.append(routeTag);
 
         const puffs = new Set();
         const timers = new Set();
@@ -8429,7 +8461,6 @@
           for (const el of puffs) el.remove();
           puffs.clear();
           plane.remove();
-          routeTag.remove();
           trail.remove();
         };
         if (tokenId !== state.flowAnim.token) {
@@ -8444,8 +8475,6 @@
         let prevX = curve.start.x;
         let prevY = curve.start.y;
         let pitch = 0;
-        let tagX = curve.start.x;
-        let tagY = curve.start.y + 34;
         let lastPuffAt = 0;
         let frameCount = 0;
         const history = [];
@@ -8524,21 +8553,12 @@
             }
             frameCount += 1;
 
-            const tagW = routeTag.offsetWidth || 140;
-            const targetTagX = Math.min(viewportWidth - tagW - 8, Math.max(8, x - tagW / 2));
-            const targetTagY = Math.min(viewportHeight - 32, Math.max(8, y + 34));
-            tagX += (targetTagX - tagX) * 0.2;
-            tagY += (targetTagY - tagY) * 0.2;
-            routeTag.style.transform = `translate(${tagX.toFixed(1)}px, ${tagY.toFixed(1)}px)`;
-            routeTag.style.opacity = String(Math.min(1, progress / 0.1) * 0.95);
 
             if (progress < 1) window.requestAnimationFrame(frame);
             else {
               plane.style.transition = "opacity 0.2s ease-out";
-              routeTag.style.transition = "opacity 0.18s ease-out";
               trail.style.transition = "opacity 0.22s ease-out";
               plane.style.opacity = "0";
-              routeTag.style.opacity = "0";
               trail.style.opacity = "0";
               later(() => {
                 cleanupNow();
@@ -10498,9 +10518,10 @@
         const list = Array.isArray(items) ? items : [];
         const needsReply = list.filter((item) => attentionNeedsReply(item)).length;
         if (!list.length) return "";
-        return needsReply > 0
-          ? `等你处理 ${list.length}`
-          : `待你看 ${list.length}`;
+        const fyiOnly = list.length - needsReply;
+        if (needsReply > 0 && fyiOnly === 0) return `等你处理 ${list.length}`;
+        if (needsReply === 0) return `待你看 ${list.length}`;
+        return `待你处理 ${list.length}`;
       }
 
       function appendAttentionPill(right, assistant, expanded, items) {
@@ -11293,7 +11314,17 @@
         const meta = row.querySelector(".run-sessions-meta");
         const actions = row.querySelector(".run-actions");
 
-        const item = state.sessionItems?.[session.sessionKey];
+        const item = state.sessionItems?.[session.sessionKey] || (() => {
+          const bb = state.sessionBadges?.[session.sessionKey];
+          const no = bb?.kind === "item" ? Number(bb.no) || 0 : 0;
+          if (!(no > 0)) return null;
+          return {
+            key: bb.text || `T-${no}`,
+            title: bb.title || session.title || "",
+            room: bb.room || session.chatRoom || state.sessionMeta?.[session.sessionKey]?.room || "",
+            seq: Number(bb.seq || session.chatSeq || 0),
+          };
+        })();
         const taskRecord = taskRecordForSession(session);
         let slot = title.querySelector(".run-id-slot");
         if (!slot) {
@@ -11310,9 +11341,9 @@
             ? `${item.key} · ${item.title}（打开事项）`
             : `${item.key}（打开事项）`;
           slot.setAttribute("aria-label", slot.title);
-          slot.dataset.runAction = "open-chat";
           slot.dataset.room = item.room || "";
           slot.dataset.seq = String(item.seq || "");
+          slot.dataset.runAction = slot.dataset.room ? "open-chat" : "open-session";
           slot.dataset.sessionKey = session.sessionKey;
           slot.disabled = false;
           slot.style.visibility = "visible";
@@ -11424,14 +11455,15 @@
             doingText = doingText.slice("读取文件 · ".length);
           }
         } else if (tone === "waiting") {
-          doingText = "正在等你确认或输入，点右侧「会话」直达";
+          doingText = "等待你确认或输入，点「会话」处理";
         } else if (tone === "error") {
-  doingText = "会话报错或已中断，点右侧「会话」查看详情";
-} else if (tone === "done") {
-  const preview = state.sessionMeta?.[session.sessionKey]?.preview || "";
-  doingText = preview ? `最近结果：${preview}` : "已完成 · 点右侧小箭头看本次结果与用量";
-} else {
-          doingText = `${activity}中，点右侧「会话」查看实时进展`;
+          doingText = "会话报错或中断，点「会话」查看详情";
+        } else if (tone === "done") {
+          const preview = state.sessionMeta?.[session.sessionKey]?.preview || "";
+          doingText = preview ? `最近结果：${preview}` : "已完成，点右侧箭头看结果";
+        } else {
+          const actLabel = String(activity || "").replace(/中$/, "");
+          doingText = actLabel ? `正在${actLabel}` : "正在处理中";
         }
         if (doingTextNode.textContent !== doingText) doingTextNode.textContent = doingText;
         doingTextNode.title = (mergedAttention ? `事项摘要：${attentionDoingText(mergedAttention)}\n` : "") + (progress?.planFull ? `${progress.planFull}\n${doingText}` : doingText);
@@ -11572,25 +11604,9 @@
             cls: "detail-toggle",
             action: "toggle-detail",
             active: detailOpen,
-            title: detailOpen ? "收起详情" : "展开详情（轮数、工作区分支、用量与来源）",
+            title: detailOpen ? "收起详情" : "展开详情（轮数、工作区分支、用量，以及标未读/归档操作）",
             svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
             disabled: false,
-          },
-          {
-            cls: "unread-toggle",
-            action: "toggle-unread",
-            active: unreadNow,
-            title: unreadNow ? "标为已读（去掉未读记号）" : "标为未读（留个未读小圆点记号，不改任务状态）",
-            svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="' + (unreadNow ? "currentColor" : "none") + '"/></svg>',
-            disabled: Boolean(busyKind),
-          },
-          {
-            cls: "archive-toggle",
-            action: "toggle-archive",
-            active: archivedNow,
-            title: archivedNow ? "取消归档（恢复到侧栏会话列表）" : "归档会话（只移出侧栏列表，不会停止或删除会话）",
-            svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="11" height="3.2" rx="0.8"/><path d="M4 6.2v6.3h8V6.2M6.5 8.5h3"/></svg>',
-            disabled: Boolean(busyKind),
           },
         ];
         if (mergedAttention) {
@@ -11775,7 +11791,9 @@
           if (!state.liveReady) {
             text = "正在读取运行状态";
           } else if (state.liveError) {
-            text = "运行状态未知";
+            text = state.liveSessions.length
+              ? `运行中会话 ${counts.running}（重试中）`
+              : "运行状态未知";
           } else {
             const parts = [`运行中会话 ${counts.running}`];
             if (counts.waiting) parts.push(`等待 ${counts.waiting}`);
@@ -11786,15 +11804,15 @@
           text = "运行状态已关闭";
         }
         if (state.attentionReady && state.attentionItems.length) {
-          const needsReply = state.attentionItems.filter((item) => attentionNeedsReply(item)).length;
-          text += needsReply
-            ? ` · 等你处理 ${state.attentionItems.length}`
-            : ` · 待你看 ${state.attentionItems.length}`;
+          const replyCount = state.attentionItems.filter((item) => attentionNeedsReply(item)).length;
+          const fyiOnlyCount = state.attentionItems.length - replyCount;
+          if (replyCount > 0) text += ` · 等你处理 ${replyCount}`;
+          if (fyiOnlyCount > 0) text += ` · 待你看 ${fyiOnlyCount}`;
         }
         if (state.refreshing) text += " · 更新中…";
         const summary = $("bot-summary");
         if (summary.textContent !== text) summary.textContent = text;
-        summary.title = "只汇总运行中会话、等待、报错与待你处理事项；已被接替的旧会话与超时旧报错不计入。";
+        summary.title = `${text}（只汇总运行中会话、等待、报错与待办；已被接替的旧会话与超时旧报错不计入）`;
       }
 
       function pluginModeText() {
@@ -14085,7 +14103,6 @@
         setGuideOpen(true);
       });
       $("include-archived-toggle")?.addEventListener("click", toggleIncludeArchivedSessions);
-      $("collapse-all-btn")?.addEventListener("click", toggleCollapseAllPanels);
 
       $("inbox-view-bar")?.addEventListener("click", (event) => {
         const chip = event.target.closest?.("[data-inbox-view]");
@@ -14325,7 +14342,6 @@
         updateBotScopeUi();
         updateAttentionAutoExpandToggle();
         updateIncludeArchivedToggle();
-        updateCollapseAllButton();
         updateEditModeUi();
         const hadCachedSnapshot = await hydrateSnapshotCache();
         if (hadCachedSnapshot) render();

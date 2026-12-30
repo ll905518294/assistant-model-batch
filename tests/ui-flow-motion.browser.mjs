@@ -214,7 +214,8 @@ export async function runFlowMotionBrowserTest(page) {
     const el = document.querySelector(".plane-token");
     const svg = el?.querySelector("svg.plane-svg");
     const grp = svg?.querySelector("g");
-    const tag = document.querySelector(".plane-route-tag");
+    const tagCount = document.querySelectorAll(".plane-route-tag").length;
+      const toastText = document.querySelector("#flow-toast")?.textContent || "";
     const fills = [...(svg?.querySelectorAll("path") || [])].map((n) => n.getAttribute("fill"));
     return {
       bg: el ? getComputedStyle(el).backgroundColor : "",
@@ -223,8 +224,8 @@ export async function runFlowMotionBrowserTest(page) {
       strokeLinejoin: grp?.getAttribute("stroke-linejoin"),
       maxStrokeWidth: Math.max(...[...(svg?.querySelectorAll("path[stroke]") || [])].map((n) => Number(n.getAttribute("stroke-width")) || 0)),
       fills,
-      tagText: tag?.textContent || "",
-      tagVisible: Boolean(tag && parseFloat(getComputedStyle(tag).opacity) > 0.3),
+      tagCount,
+      toastText,
     };
   });
   assert.equal(planeLook.bg, "rgba(0, 0, 0, 0)", JSON.stringify(planeLook));
@@ -233,7 +234,8 @@ export async function runFlowMotionBrowserTest(page) {
   assert.equal(planeLook.strokeLinejoin, "round");
   assert.ok(planeLook.maxStrokeWidth >= 1.6, JSON.stringify(planeLook));
   assert.ok(planeLook.fills.includes("#fffdf8") && planeLook.fills.includes("#d8ebff"), JSON.stringify(planeLook));
-  assert.ok(planeLook.tagText.includes("→") && planeLook.tagVisible, JSON.stringify(planeLook));
+  assert.equal(planeLook.tagCount, 0, `floating route tag must not cover card titles: ${JSON.stringify(planeLook)}`);
+  assert.ok(planeLook.toastText.includes("→"), `bottom flow toast keeps route info: ${planeLook.toastText}`);
   const toastState = await page.evaluate(() => {
     const toast = document.querySelector("#flow-toast");
     const rect = toast.getBoundingClientRect();

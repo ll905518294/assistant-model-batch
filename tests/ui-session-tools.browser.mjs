@@ -133,8 +133,10 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
     dotPresent: Boolean(document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-unread-dot')),
     barRemoved: !document.querySelector("#session-tools-bar"),
     oldBtnsGone: !document.querySelector("#range-today, #range-active, #include-archived-btn"),
-    collapseBtnInHeader: Boolean(document.querySelector(".pane-actions > #collapse-all-btn")),
-    headerHeights: [".pane-actions #search-toggle", ".pane-actions #guide-toggle", ".pane-actions #collapse-all-btn", ".pane-actions #refresh", ".pane-actions #sync-settings-toggle"].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().height)),
+    collapseBtnGone: !document.querySelector("#collapse-all-btn"),
+    headerBtnCount: document.querySelectorAll(".pane-actions button").length,
+    headerHeights: [".pane-actions #search-toggle", ".pane-actions #guide-toggle", ".pane-actions #refresh", ".pane-actions #sync-settings-toggle"].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().height)),
+    rowTailClutterGone: !document.querySelector(".run-sessions-row .unread-toggle, .run-sessions-row .archive-toggle"),
     headerOverlap: (() => {
       const head = document.querySelector(".pane-heading").getBoundingClientRect();
       const actions = document.querySelector(".pane-actions").getBoundingClientRect();
@@ -148,8 +150,10 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
   assert.equal(initial.dotPresent, true, "initial unread dot visible");
   assert.equal(initial.barRemoved, true, "second toolbar row #session-tools-bar removed from main UI");
   assert.equal(initial.oldBtnsGone, true, "active/today/include-archived-btn old controls removed");
-  assert.equal(initial.collapseBtnInHeader, true, "collapse-all icon moved into header actions");
-  assert.deepEqual(initial.headerHeights, [30, 30, 30, 30, 30], "all 5 header icon buttons uniform 30px");
+  assert.equal(initial.collapseBtnGone, true, "header collapse-all button removed to free title width");
+  assert.equal(initial.headerBtnCount, 4, "header back to 4 icons");
+  assert.deepEqual(initial.headerHeights, [30, 30, 30, 30], "all 4 header icon buttons uniform 30px");
+  assert.equal(initial.rowTailClutterGone, true, "unread/archive cryptic icons removed from session row tail");
   assert.equal(initial.headerOverlap, false, "5 header icons do not overlap title on 360px");
   assert.ok(initial.docSW <= 360, `doc overflow: ${initial.docSW}`);
 
@@ -169,7 +173,8 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
     return {
       count: row.querySelectorAll(".run-detail-card").length,
       text: txt,
-      buttonsInside: card ? card.querySelectorAll("button").length : -1,
+      factBtns: card ? card.querySelectorAll(".detail-facts button, .detail-tags button").length : -1,
+      footerBtnHeights: card ? [...card.querySelectorAll(".detail-footer-actions button")].map((b) => Math.round(b.getBoundingClientRect().height)) : [],
       expandedAttr: row.querySelector(".detail-toggle")?.getAttribute("aria-expanded"),
       hasOwnTitle: Boolean(card?.querySelector(".detail-tag.own")),
       factsHeightSpread: (() => {
@@ -180,7 +185,8 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
   }, runRowSel("s-run"));
   assert.equal(detail.count, 1, "poll must not duplicate detail card");
   assert.equal(detail.expandedAttr, "true", "poll must keep detail open");
-  assert.ok(detail.buttonsInside === 0, "detail card is pure info without nested outer buttons");
+  assert.equal(detail.factBtns, 0, "detail facts stay pure info without buttons");
+  assert.ok(detail.footerBtnHeights.length >= 2 && detail.footerBtnHeights.every((h) => h === 20), `detail footer text buttons 20px: ${JSON.stringify(detail.footerBtnHeights)}`);
   for (const expectText of ["助手事项", "6 轮", "mira", "feat/a", "自有账号", "1.23 额度", "125K", "18 次", "Mira Bot", "已完成初稿"]) {
     assert.ok(detail.text.includes(expectText), `detail missing "${expectText}" in: ${detail.text}`);
   }
@@ -191,18 +197,20 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
     await page.screenshot({ path: path.join(screenshotDir, "session-detail-360.png") });
   }
 
-  // 1) 标为未读 / 已读 + 圆点同步
-  await page.click(`${runRowSel("s-run")} .unread-toggle`);
+  // 1) 标为未读 / 已读 + 圆点同步（详情卡内中文文字按钮）
+  await page.waitForSelector(`${runRowSel("s-run")} .detail-unread-btn`);
+  await page.click(`${runRowSel("s-run")} .detail-unread-btn`);
   await page.waitForFunction((sel) => !document.querySelector(`${sel} .run-unread-dot`), runRowSel("s-run"));
   await new Promise((r) => setTimeout(r, 4300));
   assert.equal(await page.evaluate((sel) => Boolean(document.querySelector(`${sel} .run-unread-dot`)), runRowSel("s-run")), false, "marked read stays read after poll");
-  await page.click(`${runRowSel("s-run")} .unread-toggle`);
+  await page.waitForSelector(`${runRowSel("s-run")} .detail-unread-btn`);
+  await page.click(`${runRowSel("s-run")} .detail-unread-btn`);
   await page.waitForFunction((sel) => Boolean(document.querySelector(`${sel} .run-unread-dot`)), runRowSel("s-run"));
   const markCalls = await page.evaluate(() => window.testCalls.filter((c) => c.tool === "mark_session").map((c) => c.args));
   assert.deepEqual(markCalls, [{ sessionKey: "s-run", unread: false }, { sessionKey: "s-run", unread: true }]);
 
-  // 2) 归档 + 设置里的「显示已归档会话」开关（含持久化）
-  await page.click(`${runRowSel("s-run")} .archive-toggle`);
+  // 2) 归档（详情卡文字按钮）+ 设置里的「显示已归档会话」开关（含持久化）
+  await page.click(`${runRowSel("s-run")} .detail-archive-btn`);
   await page.waitForFunction((sel) => !document.querySelector(sel), runRowSel("s-run"));
   await page.click("#sync-settings-toggle");
   await page.waitForSelector("#include-archived-toggle");
@@ -210,10 +218,20 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
   assert.equal(await page.evaluate(() => document.querySelector("#include-archived-toggle").getAttribute("aria-checked")), "true");
   await page.click("#sync-settings-close");
   await page.waitForSelector(`${runRowSel("s-run")}`);
-  assert.equal(await page.evaluate((sel) => document.querySelector(`${sel} .archive-toggle`).classList.contains("active"), runRowSel("s-run")), true);
+  await page.evaluate((sel) => {
+    if (!document.querySelector(`${sel} .detail-archive-btn`)) document.querySelector(`${sel} .detail-toggle`)?.click();
+  }, runRowSel("s-run"));
+  await page.waitForSelector(`${runRowSel("s-run")} .detail-archive-btn`);
+  assert.equal(await page.evaluate((sel) => {
+    const b = document.querySelector(`${sel} .detail-archive-btn`);
+    return b.classList.contains("active") && b.textContent === "取消归档";
+  }, runRowSel("s-run")), true);
   await page.waitForFunction(() => window.testState.storage["assistant-model-batch.include-archived.v1"]?.enabled === true);
-  await page.click(`${runRowSel("s-run")} .archive-toggle`);
-  await page.waitForFunction(() => !document.querySelector('.run-sessions-row[data-session-key="s-run"] .archive-toggle.active'));
+  await page.click(`${runRowSel("s-run")} .detail-archive-btn`);
+  await page.waitForFunction((sel) => {
+    const b = document.querySelector(`${sel} .detail-archive-btn`);
+    return b && !b.classList.contains("active");
+  }, runRowSel("s-run"));
   await page.click("#sync-settings-toggle");
   await page.click("#include-archived-toggle");
   assert.equal(await page.evaluate(() => document.querySelector("#include-archived-toggle").getAttribute("aria-checked")), "false");
@@ -225,22 +243,6 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
 
   // 4a) 「今天」入口移除后：今天已完成的会话即使随 board 下发也不混入活跃卡片
   assert.equal(await page.evaluate(() => Boolean(document.querySelector('.run-sessions-row[data-session-key="s-today-done"]'))), false);
-
-  // 4b) 顶栏「全部收起 / 全部展开」双向切换 + 轮询不自动重开 + 手动点 pill 恢复并同步按钮状态
-  await page.click("#collapse-all-btn");
-  assert.equal(await page.evaluate(() => document.querySelectorAll(".run-sessions, .attention-panel").length), 0, "collapse-all closes panels immediately");
-  assert.equal(await page.evaluate(() => document.querySelector("#collapse-all-btn").getAttribute("aria-label")), "全部展开");
-  assert.equal(await page.evaluate(() => document.querySelector("#collapse-all-btn").getAttribute("aria-pressed")), "true");
-  await new Promise((r) => setTimeout(r, 4500));
-  assert.equal(await page.evaluate(() => document.querySelectorAll(".run-sessions, .attention-panel").length), 0, "poll must NOT re-expand after 全部收起");
-  await page.click("#collapse-all-btn");
-  await page.waitForFunction(() => Boolean(document.querySelector('.run-sessions-row[data-session-key="s-run"]')), undefined, { timeout: 5000 });
-  assert.equal(await page.evaluate(() => document.querySelector("#collapse-all-btn").getAttribute("aria-pressed")), "false");
-  await page.click("#collapse-all-btn");
-  assert.equal(await page.evaluate(() => document.querySelectorAll(".run-sessions, .attention-panel").length), 0);
-  await page.click('.bot-card[data-bot-id="dev"] .run-pill');
-  await page.waitForFunction(() => Boolean(document.querySelector('.run-sessions-row[data-session-key="s-run"]')));
-  await page.waitForFunction(() => document.querySelector("#collapse-all-btn").getAttribute("aria-pressed") === "false");
 
   // 统一外框高度最终复检（非 coarse 模式）
   const finalHeights = await page.evaluate((sel) => {

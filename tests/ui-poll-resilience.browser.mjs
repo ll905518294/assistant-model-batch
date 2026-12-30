@@ -1,0 +1,186 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+export async function runPollResilienceBrowserTest(page) {
+  const html = await readFile(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
+  const now = Date.now();
+  const snapshot = {
+    ok: true, canEdit: true, snapshotId: "poll-res", pluginVersion: "0.9.34", pluginMode: "local", supersededSessionKeys: [],
+    assistants: [
+      { id: "matrix", name: "Mira Bot", agent: "codex", model: "m1", effort: "high", runnable: true, credit: "account", uid: "ai-matrix", face: "mira" },
+      { id: "dev", name: "产品研发与维护团队", agent: "codex", model: "m1", effort: "high", runnable: true, credit: "account", uid: "ai-dev", face: "star" },
+    ],
+    agents: [{ id: "codex", label: "Codex" }],
+    optionsByAgent: { codex: { models: [{ id: "m1" }], routeByModel: { m1: "direct" }, effort: [{ id: "high", label: "high" }], effortByModel: { m1: [{ id: "high" }] } } },
+    sessions: [],
+  };
+  const baseLive = [
+    { key: "s-run", title: "带编号会话整合任务", status: "running", activity: "command", updatedAt: now - 5000, model: "kimi/k3", taskRecord: 1926, botId: "dev", assistant: { id: "ai-dev", name: "产品研发与维护团队" } },
+    { key: "s-nonum", title: "普通对话无编号任务标题很长的一行测试文字", status: "running", activity: "thinking", updatedAt: now - 8000, model: "kimi/k3", botId: "dev", assistant: { id: "ai-dev", name: "产品研发与维护团队" } },
+  ];
+  const baseItems = [
+    { id: "a-reply", title: "需要你拍板的方案", oneLineSummary: "请回复", whoUid: "ai-dev", sessionKey: "other-1", room: "r", thread: 501, seq: 501, bucket: "must_decide", waitState: "asking", priority: 1, isAction: true, canReplyInline: true, actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }], updatedAt: now - 1000 },
+    { id: "a-fyi-1", title: "待你看通知一", oneLineSummary: "知会1", whoUid: "ai-dev", sessionKey: "other-2", room: "r", thread: 502, seq: 502, bucket: "fyi", waitState: "fyi", priority: 2, isAction: false, actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }], updatedAt: now - 2000 },
+    { id: "a-fyi-2", title: "待你看通知二", oneLineSummary: "知会2", whoUid: "ai-dev", sessionKey: "other-3", room: "r", thread: 503, seq: 503, bucket: "fyi", waitState: "fyi", priority: 3, isAction: false, actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }], updatedAt: now - 3000 },
+  ];
+  const board = {
+    ok: true, items: baseItems, kept: [], recent: [], p0: null, counts: { action: 1, fyi: 2 },
+    sessionMeta: { "s-run": { room: "r", model: "kimi/k3" }, "s-nonum": { room: "r2", model: "kimi/k3" } },
+    progressBySession: { "s-run": { doing: "第一版进展", state: "running" } },
+    badgesBySession: {}, tasksBySession: {}, costsBySession: {}, unreadKeys: [], todaySessions: [],
+  };
+  const mock = `
+    window.testState = {
+      storage: { "assistant-model-batch.bot-scope.v1": { mode: "all" }, "assistant-model-batch.last-seen-version.v1": { version: "0.9.34" } },
+      liveFail: false, boardFail: false, boardCalls: 0,
+      live: ${JSON.stringify(baseLive)},
+      board: ${JSON.stringify(board)},
+      items: ${JSON.stringify(baseItems)},
+    };
+    window.space = {
+      me: async () => ({ id: "usr_test", role: "owner", canWrite: true }),
+      storage: { get: async (k) => window.testState.storage[k] ?? null, set: async (k, v) => { window.testState.storage[k] = v; return true; }, watch: () => {} },
+      ui: { title: () => {}, toast: () => {}, openSession: async () => {} },
+      sessions: {
+        watch: (cb) => { window.testState.watchCb = cb; }, avatar: async () => null,
+        list: async () => {
+          if (window.testState.liveFail) return { ok: false, error: { message: "模拟运行超时" } };
+          return { ok: true, data: { sessions: structuredClone(window.testState.live) } };
+        },
+      },
+      service: {
+        call: async (svc, tool, args) => {
+          const st = window.testState;
+          if (tool === "get_snapshot") return structuredClone(${JSON.stringify(snapshot)});
+          if (tool === "get_inbox_board") {
+            st.boardCalls += 1;
+            if (st.boardFail) return { ok: false, isError: true, message: "模拟看板网络抖动" };
+            const b = structuredClone(st.board);
+            b.items = structuredClone(st.items);
+            return b;
+          }
+          if (tool === "get_attention") return { ok: true, items: structuredClone(st.items), sessionQueues: {} };
+          if (tool === "get_session_targets") return { ok: true, targets: {}, flows: {} };
+          if (tool === "get_session_items") return { ok: true, items: {} };
+          return { ok: true };
+        },
+      },
+    };
+  `;
+  await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: "fine" }] });
+  await page.cdp("Emulation.setDeviceMetricsOverride", { width: 360, height: 900, deviceScaleFactor: 1, mobile: false });
+  await page.goto("about:blank");
+  await page.cdp("Page.setDocumentContent", {
+    frameId: (await page.cdp("Page.getFrameTree")).frameTree.frame.id,
+    html: html.replace("<script>", `<script>${mock}</script><script>`),
+  });
+
+  await page.waitForFunction(() => document.querySelectorAll(".run-sessions-row").length >= 2, undefined, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector("#bot-summary")?.textContent.includes("待你看"), undefined, { timeout: 8000 });
+
+  // 1) 摘要与 pill 计数准确：不将待你看计入等你处理
+  const counts = await page.evaluate(() => ({
+    summary: document.querySelector("#bot-summary").textContent,
+    pill: document.querySelector('[data-bot-id="dev"] .attention-pill')?.textContent || "",
+  }));
+  assert.ok(counts.summary.includes("等你处理 1") && counts.summary.includes("待你看 2"), `summary split: ${JSON.stringify(counts)}`);
+  assert.ok(!counts.summary.includes("等你处理 3"), `summary must not merge counts: ${counts.summary}`);
+  assert.equal(counts.pill, "待你处理 3", `mixed pill label: ${counts.pill}`);
+
+  // 2) 无编号行标题不被 48px 隐形占位推右
+  const offsets = await page.evaluate(() => {
+    const info = (k) => {
+      const r = document.querySelector(`.run-sessions-row[data-session-key="${k}"]`);
+      const rowLeft = r.getBoundingClientRect().left;
+      const titleLeft = r.querySelector(".run-sessions-title-text").getBoundingClientRect().left;
+      return titleLeft - rowLeft;
+    };
+    return { num: info("s-run"), noNum: info("s-nonum") };
+  });
+  assert.ok(offsets.num >= 40 && offsets.noNum <= 14, `unnumbered title flush-left: ${JSON.stringify(offsets)}`);
+
+  // 3) 会话列表偶发失败保留运行现场 + 顶部提示可重试恢复
+  await page.evaluate(() => { window.testState.liveFail = true; window.testState.watchCb?.(); });
+  await page.waitForSelector("#status-inline-alert:not([hidden])", { timeout: 6000 });
+  const duringLiveFail = await page.evaluate(() => ({
+    sRunVisible: Boolean(document.querySelector('.run-sessions-row[data-session-key="s-run"]')),
+    sNonumVisible: Boolean(document.querySelector('.run-sessions-row[data-session-key="s-nonum"]')),
+    summary: document.querySelector("#bot-summary").textContent,
+    alertText: document.querySelector("#status-inline-alert-text").textContent,
+  }));
+  assert.ok(duringLiveFail.sRunVisible && duringLiveFail.sNonumVisible, `live rows retained on transient failure: ${JSON.stringify(duringLiveFail)}`);
+  assert.ok(duringLiveFail.summary.includes("运行中会话 2"), `summary keeps last known run count: ${duringLiveFail.summary}`);
+  assert.ok(duringLiveFail.alertText.includes("模拟运行超时"), duringLiveFail.alertText);
+  await page.evaluate(() => { window.testState.liveFail = false; });
+  await page.evaluate(() => document.querySelector("#status-inline-retry").click());
+  await page.waitForFunction(() => document.querySelector("#status-inline-alert").hidden, undefined, { timeout: 5000 });
+  assert.equal(await page.evaluate(() => document.querySelectorAll(".run-sessions-row").length >= 2), true);
+
+  // 4) 看板接口瞬时失败：短暂退避不连打坏接口、保留旧进度，恢复后自动更新
+  await page.waitForFunction(() => document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-doing-text')?.textContent === "第一版进展", undefined, { timeout: 6000 });
+  await page.evaluate(() => {
+    window.testState.boardFail = true;
+    window.testState.board.progressBySession["s-run"].doing = "恢复后的进展";
+  });
+  const triggerBoardPoll = async () => {
+    await page.click('[data-inbox-view="action"]');
+    await page.click('[data-inbox-view="all"]');
+  };
+  const beforeCalls = await page.evaluate(() => window.testState.boardCalls);
+  await triggerBoardPoll();
+  await page.waitForFunction((n) => window.testState.boardCalls > n, beforeCalls, { timeout: 5000 });
+  const afterFirstFailCalls = await page.evaluate(() => window.testState.boardCalls);
+
+  await new Promise((r) => setTimeout(r, 300));
+  await triggerBoardPoll();
+  await new Promise((r) => setTimeout(r, 500));
+  const backoffCalls = await page.evaluate(() => ({
+    calls: window.testState.boardCalls,
+    doingStillOld: document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-doing-text')?.textContent,
+  }));
+  assert.equal(backoffCalls.calls, afterFirstFailCalls, `backoff prevents hammering failed board: ${backoffCalls.calls} vs ${afterFirstFailCalls}`);
+  assert.equal(backoffCalls.doingStillOld, "第一版进展", `progress retained while board retrying: ${backoffCalls.doingStillOld}`);
+
+  await page.evaluate(() => { window.testState.boardFail = false; });
+  await page.waitForFunction(
+    () => document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-doing-text')?.textContent === "恢复后的进展",
+    undefined,
+    { timeout: 15000 },
+  );
+
+  // 5) 编辑模式 360px：隐藏冗余 run-pill，长 Bot 名称完整不省略，顶栏 4 图标不压标题
+  await page.click("#edit-mode-toggle");
+  await new Promise((r) => setTimeout(r, 300));
+  const editInfo = await page.evaluate(() => {
+    const nameEl = document.querySelector('[data-bot-id="dev"] .bot-name');
+    const titleEl = document.querySelector(".pane-heading strong");
+    const runPill = document.querySelector('[data-bot-id="dev"] .bot-head .run-pill');
+    const actions = document.querySelector(".pane-actions").getBoundingClientRect();
+    const heading = document.querySelector(".pane-heading").getBoundingClientRect();
+    return {
+      runPillVisible: Boolean(runPill) && runPill.getBoundingClientRect().width > 0,
+      nameOverflow: nameEl.scrollWidth - nameEl.clientWidth,
+      nameText: nameEl.textContent,
+      titleOverflow: titleEl.scrollWidth - titleEl.clientWidth,
+      titleText: titleEl.textContent,
+      headIcons: document.querySelectorAll(".pane-actions button").length,
+      editRowTitleWidth: (() => { const t = document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-sessions-title-text'); return t ? t.getBoundingClientRect().width : 0; })(),
+      editRowHeight: Math.round(document.querySelector('.run-sessions-row[data-session-key="s-run"]').getBoundingClientRect().height),
+      overlap: heading.right > actions.left + 0.5,
+      docSW: document.documentElement.scrollWidth,
+    };
+  });
+  assert.ok(editInfo.runPillVisible, `run pill stays available in edit mode: ${JSON.stringify(editInfo)}`);
+  assert.ok(editInfo.nameOverflow <= 1, `bot name not crushed in edit mode: ${JSON.stringify(editInfo)}`);
+  assert.equal(editInfo.titleText, "Bot工作台");
+  assert.ok(editInfo.titleOverflow <= 1, `header title full visible: ${JSON.stringify(editInfo)}`);
+  assert.equal(editInfo.headIcons, 4);
+  assert.equal(editInfo.overlap, false);
+  assert.ok(editInfo.docSW <= 360);
+
+  await page.click("#view-mode-toggle");
+  await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: "fine" }] });
+  console.log("poll resilience browser test passed");
+}
