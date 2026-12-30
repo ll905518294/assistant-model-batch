@@ -763,6 +763,7 @@
     .bot-list {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      align-items: start;
       gap: 10px;
     }
 
@@ -2820,8 +2821,565 @@
       }
     }
 
+    .pane-view-row {
+      display: flex;
+      justify-content: flex-end;
+      padding: 0 2px;
+    }
+
+    .view-tabs {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--muted) 42%, var(--background));
+    }
+
+    .view-tabs button {
+      min-height: 26px;
+      padding: 0 12px;
+      border-color: transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 11px;
+    }
+
+    .view-tabs button[aria-selected="true"] {
+      border-color: var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      box-shadow: 0 1px 2px color-mix(in srgb, #1e293b 8%, transparent);
+    }
+
+    .flow-ribbon {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 38px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--muted) 26%, var(--background));
+    }
+
+    .cards-view {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .flow-ribbon-label {
+      padding-right: 4px;
+      color: var(--muted-foreground);
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .flow-ribbon-empty {
+      color: var(--muted-foreground);
+      font-size: 11px;
+    }
+
+    .ribbon-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--warn) 14%, transparent);
+      color: var(--warn);
+      font-size: 10px;
+      font-weight: 650;
+    }
+
+    .flow-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      padding: 3px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      font-size: 11px;
+      text-align: left;
+      white-space: normal;
+    }
+
+    .flow-chip .route {
+      font-weight: 650;
+    }
+
+    .flow-chip .arrow {
+      color: var(--muted-foreground);
+    }
+
+    .flow-chip[aria-pressed="true"],
+    .flow-chip.is-hover {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 9%, var(--card));
+    }
+
+    .card-flow {
+      grid-column: 1 / -1;
+      min-width: 0;
+      display: grid;
+      gap: 6px;
+      margin-top: 2px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      cursor: default;
+    }
+
+    .card-flow .flow-row {
+      flex-wrap: wrap;
+    }
+
+    .card-flow .flow-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+
+    .flow-group {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .flow-group-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted-foreground);
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: .02em;
+    }
+
+    .flow-group-label::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .flow-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      min-width: 0;
+      padding: 5px 7px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--background);
+      cursor: default;
+    }
+
+    .flow-row.self-row {
+      border-left: 3px solid color-mix(in srgb, var(--muted-foreground) 35%, var(--border));
+    }
+
+    .flow-row.source-row {
+      border-left: 3px solid var(--primary);
+    }
+
+    .flow-row.incoming-row {
+      border-left: 3px solid var(--ok);
+      background: color-mix(in srgb, var(--ok) 6%, var(--background));
+    }
+
+    .flow-row.returned-row {
+      border-left-color: var(--ok);
+    }
+
+    .flow-row.is-focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 16%, transparent);
+    }
+
+    .bot-card.is-flow-focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+    }
+
+    .flow-row-main {
+      display: grid;
+      flex: 1;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .flow-row-title {
+      overflow: hidden;
+      color: var(--foreground);
+      font-size: 11px;
+      font-weight: 650;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .flow-row-meta {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      color: var(--muted-foreground);
+      font-size: 10px;
+      line-height: 1.4;
+    }
+
+    .flow-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 5px;
+      border-radius: 4px;
+      font-size: 9.5px;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+
+    .flow-tag.out {
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
+      color: var(--primary);
+    }
+
+    .flow-tag.in {
+      background: color-mix(in srgb, var(--ok) 12%, transparent);
+      color: var(--ok);
+    }
+
+    .flow-tag.muted {
+      background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+      color: var(--muted-foreground);
+    }
+
+    .flow-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .flow-status::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .flow-status.is-active {
+      color: var(--primary);
+    }
+
+    .flow-status.is-active::before {
+      animation: flow-pulse 1.3s ease-in-out infinite;
+    }
+
+    .flow-status.is-handoff {
+      color: var(--warn);
+    }
+
+    .flow-status.is-done {
+      color: var(--ok);
+    }
+
+    .flow-status.is-muted {
+      color: var(--muted-foreground);
+    }
+
+    .flow-status.is-error {
+      color: var(--bad);
+    }
+
+    @keyframes flow-pulse {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% {
+        opacity: .35;
+        transform: scale(.72);
+      }
+    }
+
+    .flow-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      flex: none;
+      flex-wrap: wrap;
+    }
+
+    .flow-btn {
+      min-height: 20px;
+      padding: 0 6px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--background);
+      color: var(--muted-foreground);
+      font-size: 9.5px;
+      line-height: 1;
+    }
+
+    .flow-btn.accent {
+      border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+      background: color-mix(in srgb, var(--primary) 6%, var(--background));
+      color: var(--primary);
+    }
+
+    .flow-btn:hover:not(:disabled) {
+      border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+      color: var(--primary);
+    }
+
+    .flow-view {
+      display: grid;
+      flex: 1;
+      align-content: start;
+      gap: 8px;
+      width: 100%;
+      max-width: 760px;
+      min-height: 0;
+      overflow: auto;
+      padding: 4px 2px 6px;
+      scrollbar-width: thin;
+    }
+
+    .flow-view-note {
+      margin: 0;
+      color: var(--muted-foreground);
+      font-size: 10.5px;
+      line-height: 1.55;
+    }
+
+    .flow-view-note code {
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--muted) 50%, transparent);
+      color: var(--foreground);
+      font: 10px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .flow-record-card {
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+    }
+
+    .flow-record-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .flow-record-head h3 {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .flow-record-note {
+      color: var(--muted-foreground);
+      font-size: 10px;
+    }
+
+    .flow-steps {
+      display: grid;
+      gap: 0;
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .flow-step {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding-bottom: 10px;
+    }
+
+    .flow-step:last-child {
+      padding-bottom: 0;
+    }
+
+    .flow-step::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 10px;
+      bottom: 0;
+      width: 1px;
+      background: var(--border);
+    }
+
+    .flow-step:last-child::before {
+      display: none;
+    }
+
+    .flow-step-dot {
+      position: relative;
+      z-index: 1;
+      width: 9px;
+      height: 9px;
+      flex: none;
+      margin-top: 3px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      background: var(--card);
+    }
+
+    .flow-step.is-active .flow-step-dot {
+      border-color: var(--primary);
+      background: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
+    }
+
+    .flow-step.is-done .flow-step-dot {
+      border-color: var(--ok);
+      background: var(--ok);
+    }
+
+    .flow-step-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .flow-step-k {
+      color: var(--muted-foreground);
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: .03em;
+    }
+
+    .flow-step p {
+      margin: 1px 0 0;
+      font-size: 11px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .flow-step p b {
+      font-weight: 650;
+    }
+
+    #flow-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      width: 100vw;
+      height: 100vh;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .plane-token {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 60;
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 35%, transparent);
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .plane-token svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .flow-live {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      border: 0;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 760px) {
+      .pane-view-row {
+        justify-content: stretch;
+      }
+
+      .view-tabs {
+        width: 100%;
+      }
+
+      .view-tabs button {
+        flex: 1;
+        min-height: 44px;
+      }
+
+      .flow-ribbon {
+        padding: 6px;
+      }
+
+      .flow-chip {
+        min-height: 44px;
+        flex: 1 1 auto;
+        justify-content: flex-start;
+      }
+
+      .flow-row {
+        flex-wrap: wrap;
+      }
+
+      .flow-actions {
+        margin-left: auto;
+      }
+
+      .flow-btn {
+        min-height: 44px;
+        padding: 0 12px;
+        font-size: 11px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .flow-actions {
+        width: 100%;
+      }
+
+      .flow-row-title {
+        white-space: normal;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .bot-card {
+        transition: none;
+      }
+
+      .flow-status.is-active::before {
+        animation: none;
+      }
+
+      .flow-row,
+      .flow-chip,
+      .flow-record-card,
+      .plane-token {
         transition: none;
       }
     }
@@ -2855,11 +3413,21 @@
         </div>
       </div>
 
+      <div class="pane-view-row">
+        <div class="view-tabs" role="tablist" aria-label="面板视图">
+          <button id="tab-cards" type="button" role="tab" aria-selected="true" aria-controls="cards-view" data-flow-view="cards">卡片</button>
+          <button id="tab-flow" type="button" role="tab" aria-selected="false" aria-controls="flow-view" data-flow-view="flow">流转记录</button>
+        </div>
+      </div>
+
       <div id="search-row" class="search-row" hidden>
         <input id="bot-search" type="search" autocomplete="off" placeholder="搜索 Bot 名称或 id" aria-label="搜索 Bot" />
       </div>
 
-      <div class="scroll-area">
+      <div id="cards-view" class="cards-view" role="tabpanel" aria-labelledby="tab-cards">
+        <div id="flow-ribbon" class="flow-ribbon" aria-label="当前任务流转"></div>
+
+        <div class="scroll-area">
         <section id="error-box" class="notice error" hidden>
           <div id="error-title" class="notice-title">读取失败</div>
           <div id="error-body" class="notice-body"></div>
@@ -2883,7 +3451,10 @@
             <div id="disabled-bot-list" class="bot-list disabled-bot-list" role="list" hidden></div>
           </div>
         </section>
+        </div>
       </div>
+
+      <div id="flow-view" class="flow-view" role="tabpanel" aria-labelledby="tab-flow" hidden></div>
     </section>
 
     <section class="card action-pane" aria-label="设置与保存">
@@ -2954,6 +3525,15 @@
     </section>
   </main>
 
+  <svg id="flow-overlay" aria-hidden="true">
+    <defs>
+      <marker id="flow-arrow-head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--primary)"></path>
+      </marker>
+    </defs>
+  </svg>
+  <p id="flow-live" class="flow-live" aria-live="polite"></p>
+
   <div id="sync-settings-overlay" class="guide-overlay sync-settings-overlay" hidden>
     <section class="guide-sheet sync-settings-sheet" role="dialog" aria-modal="true" aria-labelledby="sync-settings-title">
       <header class="guide-head">
@@ -3016,6 +3596,13 @@
               <span>Bot 开始运行任务时自动展开会话列表，运行结束后自动收起；仍可点按“运行会话”手动切换。</span>
             </div>
             <button id="run-auto-expand-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭运行会话自动展开" title="点击关闭运行会话自动展开"></button>
+          </div>
+          <div class="run-animation-setting">
+            <div class="run-animation-copy">
+              <strong>任务流转动画</strong>
+              <span>新观察到 Bot 交接任务时播放纸飞机飞行；关闭后不播动画，只更新状态与文字提示。</span>
+            </div>
+            <button id="flow-animation-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭任务流转动画" title="点击关闭任务流转动画"></button>
           </div>
         </section>
       </div>
@@ -3120,6 +3707,10 @@
             <summary>卡片里的改动什么时候生效？</summary>
             <p>改动先进入草稿。只有点击右下角“应用”并在 Mira 确认框中确认后，才会写入 Bot 默认配置。</p>
           </details>
+          <details>
+            <summary>卡片上的「已交给 / 来自」和「流转记录」怎么看？</summary>
+            <p>它们读取真实任务会话：卡片显示谁派给谁、当前状态和任务话题入口，流转记录按“派发 → 执行 → 返回”列出最近 300 个任务会话。Mira 没有提供明确回传确认时只显示「已完成」，不会推断「已返回」；首次打开也不会回放历史交接动画。</p>
+          </details>
         </div>
       </div>
     </section>
@@ -3192,6 +3783,7 @@
         sessionRange: "30m",
         sessions: [],
         liveSessions: [],
+        liveAllSessions: [],
         chatTargets: {},
         chatTargetsLoading: false,
         lastTargetFetch: 0,
@@ -3213,6 +3805,21 @@
         suppressCardClickUntil: 0,
         runAnimation: true,
         runAutoExpand: true,
+        flowView: "cards",
+        flowDetails: {},
+        knownFlowKeys: new Set(),
+        flowBaselineReady: false,
+        flowPinnedId: "",
+        flowHoverId: "",
+        flowRefreshAt: {},
+        flowAnimation: true,
+        flowAnim: {
+          token: 0,
+          queue: [],
+          active: false,
+          pending: new Set(),
+          justAdded: new Set(),
+        },
       };
 
       let resultDismissTimer = null;
@@ -3222,6 +3829,9 @@
       const BOT_ORDER_STORAGE_KEY = "assistant-model-batch.bot-order.v1";
       const RUN_ANIMATION_STORAGE_KEY = "assistant-model-batch.run-animation.v1";
       const RUN_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.run-auto-expand.v1";
+      const FLOW_ANIMATION_STORAGE_KEY = "assistant-model-batch.flow-animation.v1";
+      const CARD_FLOW_LIMIT = 6;
+      const FLOW_FRESH_MS = 15 * 60 * 1000;
 
       function clearResultDismiss() {
         if (resultDismissTimer) {
@@ -3429,14 +4039,16 @@
         for (const raw of rows) {
           const key = typeof raw?.key === "string" ? raw.key.trim() : "";
           if (!key) continue;
-          const status = raw.status === "running"
-            || raw.status === "waiting"
-            || raw.status === "error"
-            ? raw.status
-            : raw.status === "idle"
-              ? "idle"
-              : "";
-          if (!status) continue;
+          const status = normalizeFlowStatus(raw.status);
+          if (
+            status !== "running"
+            && status !== "waiting"
+            && status !== "error"
+            && status !== "idle"
+            && status !== "completed"
+          ) {
+            continue;
+          }
           const existing = byKey.get(key);
           const assistant = raw.assistant && typeof raw.assistant === "object"
             ? raw.assistant
@@ -3463,6 +4075,7 @@
           state.liveReady = true;
           state.liveError = "当前 Mira 不支持读取运行状态";
           state.liveSessions = [];
+          state.liveAllSessions = [];
           renderLiveState();
           return;
         }
@@ -3477,18 +4090,22 @@
           if (got?.ok === false) {
             state.liveError = got?.error?.message || "无法读取运行状态";
             state.liveSessions = [];
+            state.liveAllSessions = [];
           } else {
             state.liveError = "";
-            state.liveSessions = sanitizeLiveSessions(data?.sessions || [])
-              .filter((session) => session.status === "running");
+            const allLive = sanitizeLiveSessions(data?.sessions || []);
+            state.liveAllSessions = allLive;
+            state.liveSessions = allLive.filter((session) => session.status === "running");
             syncAutoExpandedRuns();
             void ensureChatTargets(state.liveSessions.map((session) => session.sessionKey));
+            void refreshStaleFlowStatuses();
           }
           state.liveReady = true;
           renderLiveState();
         } catch (error) {
           state.liveError = serviceErrorText(error);
           state.liveSessions = [];
+          state.liveAllSessions = [];
           state.liveReady = true;
           renderLiveState();
         } finally {
@@ -3509,6 +4126,1115 @@
           map.get(key).push(session);
         }
         return map;
+      }
+
+      function normalizeFlowStatus(value) {
+        const text = String(value ?? "").trim().toLowerCase();
+        if (
+          text === "running"
+          || text === "streaming"
+          || text === "working"
+          || text === "starting"
+        ) {
+          return "running";
+        }
+        if (text === "waiting" || text === "queued" || text === "pending") {
+          return "waiting";
+        }
+        if (
+          text === "error"
+          || text === "failed"
+          || text === "failure"
+          || text === "cancelled"
+        ) {
+          return "error";
+        }
+        if (
+          text === "completed"
+          || text === "complete"
+          || text === "done"
+          || text === "finished"
+        ) {
+          return "completed";
+        }
+        if (text === "idle") return "idle";
+        return "";
+      }
+
+      function positiveFlowNumber(value) {
+        return Number.isFinite(value) && value > 0 ? value : 0;
+      }
+
+      function normalizeFlowMeta(raw) {
+        if (!raw || typeof raw !== "object") return null;
+        const sessionKey = typeof raw.sessionKey === "string" ? raw.sessionKey.trim() : "";
+        if (!sessionKey) return null;
+        const dispatcher = typeof raw.dispatcher === "string" ? raw.dispatcher.trim() : "";
+        if (!dispatcher) return null;
+        const executor = typeof raw.executor === "string" && raw.executor.trim()
+          ? raw.executor.trim()
+          : dispatcher;
+        const returnedAt = positiveFlowNumber(raw.returnedAt);
+        return {
+          sessionKey,
+          title: typeof raw.title === "string" ? raw.title : "",
+          dispatcher,
+          executor,
+          selfExecuted: raw.selfExecuted === true
+            || botMatchKey(dispatcher) === botMatchKey(executor),
+          chatRoom: typeof raw.chatRoom === "string" ? raw.chatRoom.trim() : "",
+          chatSeq: positiveFlowNumber(raw.chatSeq),
+          doerRoom: typeof raw.doerRoom === "string" ? raw.doerRoom.trim() : "",
+          doerSeq: positiveFlowNumber(raw.doerSeq),
+          status: typeof raw.status === "string" ? raw.status : "",
+          phase: typeof raw.phase === "string" ? raw.phase : "",
+          updatedAt: positiveFlowNumber(raw.updatedAt),
+          createdAt: positiveFlowNumber(raw.createdAt),
+          taskAt: positiveFlowNumber(raw.taskAt),
+          completedAt: positiveFlowNumber(raw.completedAt),
+          returnedAt,
+          returned: raw.returned === true || returnedAt > 0,
+        };
+      }
+
+      function flowMetaFromSession(session) {
+        return normalizeFlowMeta({
+          sessionKey: session?.sessionKey,
+          title: session?.title || "",
+          dispatcher: session?.dispatcher,
+          executor: session?.executor || session?.dispatcher,
+          selfExecuted: botMatchKey(session?.executor || session?.dispatcher)
+            === botMatchKey(session?.dispatcher),
+          chatRoom: session?.chatRoom,
+          chatSeq: session?.chatSeq,
+          doerRoom: session?.doerRoom,
+          doerSeq: session?.doerSeq,
+          status: session?.status,
+          phase: session?.phase,
+          updatedAt: session?.updatedAt,
+          createdAt: session?.createdAt,
+          taskAt: session?.taskAt,
+          completedAt: session?.completedAt,
+          returnedAt: session?.returnedAt,
+          returned: session?.returned,
+        });
+      }
+
+      function allFlowMetas() {
+        const list = [];
+        const seen = new Set();
+        for (const raw of Object.values(state.flowDetails || {})) {
+          const meta = normalizeFlowMeta(raw);
+          if (!meta || seen.has(meta.sessionKey)) continue;
+          seen.add(meta.sessionKey);
+          list.push(meta);
+        }
+        return list;
+      }
+
+      function effectiveFlowMeta(meta) {
+        const live = state.liveAllSessions.find(
+          (session) => session.sessionKey === meta.sessionKey,
+        );
+        const pending = state.flowAnim.pending.has(meta.sessionKey);
+        const liveStatus = live ? normalizeFlowStatus(live.status) : "";
+        const metaStatus = normalizeFlowStatus(meta.status);
+        let status = liveStatus || metaStatus;
+        if (liveStatus === "idle" && (metaStatus === "completed" || metaStatus === "error")) {
+          status = metaStatus;
+        }
+        return {
+          ...meta,
+          effectiveStatus: pending ? "handoff" : status,
+          activity: live?.activity || "",
+          updatedAt: live?.updatedAt || meta.updatedAt,
+          pending,
+        };
+      }
+
+      function currentFlows() {
+        return allFlowMetas().map(effectiveFlowMeta);
+      }
+
+      function flowLooksNew(meta) {
+        const status = normalizeFlowStatus(meta?.status);
+        if (status === "running" || status === "waiting" || status === "error") return true;
+        const last = meta?.updatedAt || meta?.taskAt || meta?.createdAt || 0;
+        return last > 0 && Date.now() - last <= FLOW_FRESH_MS;
+      }
+
+      function flowIsActive(flow) {
+        return flow.effectiveStatus === "running"
+          || flow.effectiveStatus === "waiting"
+          || flow.effectiveStatus === "error";
+      }
+
+      function parallelFlowCount() {
+        return currentFlows().filter((flow) => !flow.pending && flowIsActive(flow)).length;
+      }
+
+      function cardFlowList() {
+        const all = currentFlows();
+        const active = all.filter((flow) => flow.pending || flowIsActive(flow));
+        const rest = all
+          .filter((flow) => !flow.pending && !flowIsActive(flow))
+          .sort((left, right) => (right.updatedAt || 0) - (left.updatedAt || 0));
+        const chosen = [...active];
+        const seen = new Set(chosen.map((flow) => flow.sessionKey));
+        for (const flow of rest) {
+          if (chosen.length >= CARD_FLOW_LIMIT) break;
+          if (seen.has(flow.sessionKey)) continue;
+          chosen.push(flow);
+          seen.add(flow.sessionKey);
+        }
+        return chosen.sort(
+          (left, right) => (right.updatedAt || 0) - (left.updatedAt || 0),
+        );
+      }
+
+      function flowMatchesAssistant(botRef, assistant) {
+        const key = botMatchKey(botRef);
+        if (!key || !assistant) return false;
+        return key === botMatchKey(assistant.id) || key === botMatchKey(assistant.uid);
+      }
+
+      function flowBotName(botRef) {
+        const key = botMatchKey(botRef);
+        const found = state.assistants.find((assistant) =>
+          key
+          && (botMatchKey(assistant.id) === key || botMatchKey(assistant.uid) === key));
+        return found?.name || botRef || "未知 Bot";
+      }
+
+      function flowStatusInfo(flow, role = "source") {
+        if (flow.pending) return { cls: "is-handoff", text: "交接中" };
+        if (flow.returned) {
+          return { cls: "is-done", text: role === "source" ? "已返回" : "已回传" };
+        }
+        const status = flow.effectiveStatus;
+        if (status === "running") {
+          if (role === "source") return { cls: "is-active", text: "处理中" };
+          return {
+            cls: "is-active",
+            text: RUN_ACTIVITY_TEXT[flow.activity] || "运行中",
+          };
+        }
+        if (status === "waiting") return { cls: "is-handoff", text: "等待中" };
+        if (status === "error") return { cls: "is-error", text: "出错" };
+        if (status === "completed") return { cls: "is-done", text: "已完成" };
+        if (status === "idle") return { cls: "is-muted", text: "空闲" };
+        return { cls: "is-muted", text: "状态未知" };
+      }
+
+      function flowTopicText(flow) {
+        const seq = positiveFlowNumber(flow?.chatSeq);
+        if (!flow?.chatRoom || !seq) return "";
+        return `任务话题 #${seq}`;
+      }
+
+      function flowTimeText(flow) {
+        const at = positiveFlowNumber(flow?.taskAt)
+          || positiveFlowNumber(flow?.createdAt)
+          || positiveFlowNumber(flow?.updatedAt);
+        if (!at) return "";
+        const date = new Date(at);
+        if (Number.isNaN(date.getTime())) return "";
+        const sameDay = date.toDateString() === new Date().toDateString();
+        return sameDay
+          ? date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false })
+          : date.toLocaleString("zh-CN", {
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          });
+      }
+
+      function flowFocusKey() {
+        return state.flowPinnedId || state.flowHoverId || "";
+      }
+
+      function flowIsFocused(sessionKey) {
+        return Boolean(sessionKey) && flowFocusKey() === sessionKey;
+      }
+
+      function flowButton(label, title, accent, onClick) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `flow-btn${accent ? " accent" : ""}`;
+        button.textContent = label;
+        button.title = title || label;
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          onClick();
+        });
+        return button;
+      }
+
+      function flowTopicButton(flow) {
+        const target = normalizeChatTarget(flow.chatRoom, flow.chatSeq);
+        if (!target) return null;
+        return flowButton(
+          "任务话题",
+          `打开${flowTopicText(flow)}`,
+          true,
+          () => openTaskChat(target.room, target.seq),
+        );
+      }
+
+      function flowSessionButton(flow) {
+        return flowButton(
+          "会话",
+          "打开执行会话",
+          false,
+          async () => {
+            if (!flow.sessionKey || typeof space.ui?.openSession !== "function") return;
+            try {
+              await space.ui.openSession(flow.sessionKey);
+            } catch (error) {
+              space.ui?.toast?.(`无法打开会话：${serviceErrorText(error)}`);
+            }
+          },
+        );
+      }
+
+      function buildFlowRow(flow, role) {
+        const row = document.createElement("div");
+        row.className = `flow-row ${role}-row${flow.returned ? " returned-row" : ""}${flowIsFocused(flow.sessionKey) ? " is-focus" : ""}`;
+        row.dataset.flowId = flow.sessionKey;
+        row.dataset.flowRole = role;
+
+        const main = document.createElement("div");
+        main.className = "flow-row-main";
+        const title = document.createElement("div");
+        title.className = "flow-row-title";
+        title.textContent = flow.title || flow.sessionKey;
+        title.title = title.textContent;
+        const meta = document.createElement("div");
+        meta.className = "flow-row-meta";
+
+        if (role === "self") {
+          const tag = document.createElement("span");
+          tag.className = "flow-tag muted";
+          tag.textContent = "未转交";
+          meta.append(tag);
+        } else if (role === "source") {
+          const tag = document.createElement("span");
+          tag.className = "flow-tag out";
+          tag.textContent = `→ ${flowBotName(flow.executor)}`;
+          meta.append(tag);
+        } else {
+          const tag = document.createElement("span");
+          tag.className = "flow-tag in";
+          tag.textContent = `来自 ${flowBotName(flow.dispatcher)}`;
+          meta.append(tag);
+        }
+
+        const status = document.createElement("span");
+        const info = flowStatusInfo(flow, role === "source" ? "source" : "target");
+        status.className = `flow-status ${info.cls}`;
+        status.textContent = info.text;
+        meta.append(status);
+
+        if (role === "source") {
+          const topicText = flowTopicText(flow);
+          if (topicText) {
+            const topic = document.createElement("span");
+            topic.className = "flow-tag muted";
+            topic.textContent = topicText;
+            meta.append(topic);
+          }
+        }
+        if (role === "incoming" && flow.returned) {
+          const returned = document.createElement("span");
+          returned.className = "flow-tag out";
+          returned.textContent = "已回传";
+          meta.append(returned);
+        }
+
+        main.append(title, meta);
+        row.append(main);
+
+        const actions = document.createElement("div");
+        actions.className = "flow-actions";
+        if (role === "source") {
+          const topicButton = flowTopicButton(flow);
+          if (topicButton) actions.append(topicButton);
+        } else {
+          const topicButton = flowTopicButton(flow);
+          if (topicButton) actions.append(topicButton);
+          actions.append(flowSessionButton(flow));
+        }
+        if (actions.childNodes.length) row.append(actions);
+        return row;
+      }
+
+      function flowListSignature(list) {
+        return JSON.stringify(list.map((flow) => ({
+          id: flow.sessionKey,
+          title: flow.title,
+          status: flow.effectiveStatus,
+          activity: flow.activity,
+          pending: flow.pending,
+          returned: flow.returned,
+          updatedAt: flow.updatedAt,
+          dispatcher: flow.dispatcher,
+          executor: flow.executor,
+          chatSeq: flow.chatSeq,
+        })));
+      }
+
+      function renderCardFlows() {
+        const cards = document.querySelectorAll(
+          "#bot-list .bot-card[data-bot-id], #disabled-bot-list .bot-card[data-bot-id]",
+        );
+        if (!cards.length) return;
+        const list = cardFlowList();
+        const assistantsById = new Map(
+          state.assistants.map((assistant) => [assistant.id, assistant]),
+        );
+        for (const card of cards) {
+          const assistant = assistantsById.get(card.dataset.botId);
+          if (!assistant) continue;
+          const selfFlows = list.filter((flow) =>
+            flow.selfExecuted && flowMatchesAssistant(flow.executor, assistant));
+          const sourceFlows = list.filter((flow) =>
+            !flow.selfExecuted && flowMatchesAssistant(flow.dispatcher, assistant));
+          const incomingFlows = list.filter((flow) =>
+            !flow.selfExecuted
+            && flowMatchesAssistant(flow.executor, assistant)
+            && !flow.pending);
+          const signature = JSON.stringify({
+            self: flowListSignature(selfFlows),
+            source: flowListSignature(sourceFlows),
+            incoming: flowListSignature(incomingFlows),
+          });
+          let host = card.querySelector(".card-flow");
+          if (!selfFlows.length && !sourceFlows.length && !incomingFlows.length) {
+            if (host) host.remove();
+            continue;
+          }
+          if (!host) {
+            host = document.createElement("div");
+            host.className = "card-flow";
+            card.append(host);
+          } else if (host.dataset.signature === signature) {
+            continue;
+          }
+          host.dataset.signature = signature;
+          host.replaceChildren();
+
+          if (selfFlows.length) {
+            const group = document.createElement("div");
+            group.className = "flow-group";
+            const label = document.createElement("div");
+            label.className = "flow-group-label";
+            label.textContent = "自己处理";
+            group.append(label);
+            for (const flow of selfFlows) group.append(buildFlowRow(flow, "self"));
+            host.append(group);
+          }
+          if (sourceFlows.length) {
+            const group = document.createElement("div");
+            group.className = "flow-group";
+            const label = document.createElement("div");
+            label.className = "flow-group-label";
+            label.textContent = "已交给其他 Bot";
+            group.append(label);
+            for (const flow of sourceFlows) group.append(buildFlowRow(flow, "source"));
+            host.append(group);
+          }
+          for (const flow of incomingFlows) host.append(buildFlowRow(flow, "incoming"));
+        }
+      }
+
+      function renderRibbon() {
+        const box = $("flow-ribbon");
+        if (!box) return;
+        const recent = cardFlowList();
+        const list = recent.filter((flow) => !flow.selfExecuted);
+        const truncated = currentFlows().length > recent.length;
+        const parallel = parallelFlowCount();
+        const signature = `${flowListSignature(list)}|${state.flowPinnedId}|${state.flowHoverId}|${parallel}|${truncated}`;
+        if (box.dataset.signature === signature) return;
+        box.dataset.signature = signature;
+        box.replaceChildren();
+        const label = document.createElement("span");
+        label.className = "flow-ribbon-label";
+        label.textContent = "流转";
+        box.append(label);
+        if (!list.length) {
+          const empty = document.createElement("span");
+          empty.className = "flow-ribbon-empty";
+          empty.textContent = "还没有派出任务：Mira Bot 正在自己处理。";
+          box.append(empty);
+          return;
+        }
+        for (const flow of list) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = `flow-chip${flowIsFocused(flow.sessionKey) ? " is-hover" : ""}`;
+          chip.dataset.flowId = flow.sessionKey;
+          chip.setAttribute(
+            "aria-pressed",
+            state.flowPinnedId === flow.sessionKey ? "true" : "false",
+          );
+          chip.title = "高亮这条流转的起点和终点";
+          const route = document.createElement("span");
+          route.className = "route";
+          route.textContent = `${flowBotName(flow.dispatcher)} → ${flowBotName(flow.executor)}`;
+          const status = document.createElement("span");
+          const info = flowStatusInfo(flow, "source");
+          status.className = `flow-status ${info.cls}`;
+          status.textContent = info.text;
+          chip.append(route, status);
+          box.append(chip);
+        }
+        if (truncated) {
+          const more = document.createElement("span");
+          more.className = "flow-ribbon-empty";
+          more.textContent = "更多见流转记录";
+          box.append(more);
+        }
+        if (parallel >= 2) {
+          const badge = document.createElement("span");
+          badge.className = "ribbon-badge";
+          badge.textContent = `并行 ${parallel} 项`;
+          box.append(badge);
+        }
+      }
+
+      function updateRibbonChipFocus() {
+        const box = $("flow-ribbon");
+        if (!box) return;
+        for (const chip of box.querySelectorAll(".flow-chip")) {
+          const key = chip.dataset.flowId || "";
+          chip.classList.toggle("is-hover", flowIsFocused(key));
+          chip.setAttribute(
+            "aria-pressed",
+            state.flowPinnedId === key ? "true" : "false",
+          );
+        }
+      }
+
+      function appendFlowText(parent, parts) {
+        for (const part of Array.isArray(parts) ? parts : [parts]) {
+          if (part && typeof part === "object" && "b" in part) {
+            const strong = document.createElement("b");
+            strong.textContent = String(part.b);
+            parent.append(strong);
+          } else {
+            parent.append(document.createTextNode(String(part ?? "")));
+          }
+        }
+      }
+
+      function buildFlowStep(kind, stepClass, textParts, actions = []) {
+        const step = document.createElement("li");
+        step.className = `flow-step${stepClass ? ` ${stepClass}` : ""}`;
+        const dot = document.createElement("span");
+        dot.className = "flow-step-dot";
+        dot.setAttribute("aria-hidden", "true");
+        const body = document.createElement("div");
+        body.className = "flow-step-body";
+        const label = document.createElement("span");
+        label.className = "flow-step-k";
+        label.textContent = kind;
+        const text = document.createElement("p");
+        appendFlowText(text, textParts);
+        body.append(label, text);
+        step.append(dot, body, ...actions);
+        return step;
+      }
+
+      function renderFlowView() {
+        if (state.flowView !== "flow") return;
+        const box = $("flow-view");
+        if (!box) return;
+        const flows = currentFlows().sort(
+          (left, right) => (right.updatedAt || 0) - (left.updatedAt || 0),
+        );
+        const signature = JSON.stringify({
+          loading: state.loading,
+          error: state.sessionsError,
+          sessions: state.sessions.length,
+          withoutTime: state.sessionsWithoutTime,
+          flows: flows.map((flow) => ({
+            id: flow.sessionKey,
+            title: flow.title,
+            status: flow.effectiveStatus,
+            activity: flow.activity,
+            pending: flow.pending,
+            returned: flow.returned,
+            updatedAt: flow.updatedAt,
+            dispatcher: flow.dispatcher,
+            executor: flow.executor,
+            chatSeq: flow.chatSeq,
+            taskAt: flow.taskAt,
+            selfExecuted: flow.selfExecuted,
+          })),
+        });
+        if (box.dataset.signature === signature) return;
+        const scrollTop = box.scrollTop;
+        box.dataset.signature = signature;
+        box.replaceChildren();
+
+        const note = document.createElement("p");
+        note.className = "flow-view-note";
+        if (state.sessionsError) {
+          note.textContent = `读取任务会话失败：${state.sessionsError}`;
+        } else {
+          const extra = state.sessionsWithoutTime
+            ? `；另有 ${state.sessionsWithoutTime} 条因时间不可确认未纳入`
+            : "";
+          note.textContent =
+            `数据范围：最近 300 个任务会话，当前读取 ${state.sessions.length} 条${extra}。`
+            + "按会话最后活动时间倒序；多跳任务不合并，未提供回传确认时只显示可确认状态与任务话题入口。";
+        }
+        box.append(note);
+
+        if (!flows.length) {
+          const empty = document.createElement("p");
+          empty.className = "flow-view-note";
+          empty.textContent = state.loading
+            ? "正在读取任务会话..."
+            : "还没有可确认的任务流转。";
+          box.append(empty);
+          box.scrollTop = scrollTop;
+          return;
+        }
+
+        const otherIsActive = (flow) =>
+          flow.effectiveStatus === "running"
+          || flow.effectiveStatus === "waiting"
+          || flow.effectiveStatus === "error";
+        const activeOthers = (flow) => flows.filter((other) =>
+          other.sessionKey !== flow.sessionKey
+          && !other.pending
+          && otherIsActive(other));
+
+        for (const flow of flows) {
+          const card = document.createElement("section");
+          card.className = "flow-record-card";
+          card.dataset.flowCard = flow.sessionKey;
+          const head = document.createElement("div");
+          head.className = "flow-record-head";
+          const title = document.createElement("h3");
+          title.textContent = flow.title || flow.sessionKey;
+          const status = document.createElement("span");
+          const info = flowStatusInfo(flow, flow.selfExecuted ? "target" : "source");
+          status.className = `flow-status ${info.cls}`;
+          status.textContent = info.text;
+          head.append(title, status);
+          const parallel = activeOthers(flow);
+          if (!flow.selfExecuted && !flow.pending && flow.effectiveStatus === "running" && parallel.length) {
+            const parallelNote = document.createElement("span");
+            parallelNote.className = "flow-record-note";
+            parallelNote.textContent = `与「${parallel[0].title || parallel[0].sessionKey}」并行`;
+            head.append(parallelNote);
+          }
+          card.append(head);
+
+          const steps = document.createElement("ol");
+          steps.className = "flow-steps";
+          const dispatcherName = flowBotName(flow.dispatcher);
+          const executorName = flowBotName(flow.executor);
+          const topicText = flowTopicText(flow);
+          if (flow.selfExecuted) {
+            const stepClass = flow.effectiveStatus === "completed"
+              ? "is-done"
+              : flow.effectiveStatus === "running"
+                ? "is-active"
+                : "";
+            steps.append(buildFlowStep(
+              "执行",
+              stepClass,
+              [
+                { b: executorName },
+                " 自己处理 · 未转交，没有跨 Bot 交接，因此不产生航线。",
+              ],
+              [flowSessionButton(flow), flowTopicButton(flow)].filter(Boolean),
+            ));
+          } else {
+            const time = flowTimeText(flow);
+            steps.append(buildFlowStep(
+              "派发",
+              "is-done",
+              [
+                { b: dispatcherName },
+                " 把任务交给 ",
+                { b: executorName },
+                time ? ` · ${time}` : "",
+              ],
+            ));
+            const running = flow.effectiveStatus === "running";
+            const done = flow.effectiveStatus === "completed";
+            const executeClass = done
+              ? "is-done"
+              : running || flow.effectiveStatus === "waiting"
+                ? "is-active"
+                : flow.effectiveStatus === "error"
+                  ? ""
+                  : "";
+            const executeText = flow.pending
+              ? "等待接手"
+              : done
+                ? "已完成"
+                : running
+                  ? `正在处理 · ${RUN_ACTIVITY_TEXT[flow.activity] || "运行中"}`
+                  : flowStatusInfo(flow, "target").text;
+            steps.append(buildFlowStep(
+              "执行",
+              executeClass,
+              [{ b: executorName }, " · ", executeText],
+              [flowSessionButton(flow)],
+            ));
+            let returnClass = "";
+            let returnText;
+            if (flow.returned) {
+              returnClass = "is-done";
+              returnText = topicText
+                ? ["结果已回到 ", { b: dispatcherName }, ` · ${topicText}`]
+                : ["结果已回到 ", { b: dispatcherName }];
+            } else if (done) {
+              returnText = topicText
+                ? [`尚无回传确认 · ${topicText}`]
+                : ["尚无回传确认"];
+            } else {
+              returnText = topicText
+                ? [`尚未回传确认 · ${topicText}`]
+                : ["尚未回传确认"];
+            }
+            steps.append(buildFlowStep(
+              "返回",
+              returnClass,
+              returnText,
+              [flowTopicButton(flow)].filter(Boolean),
+            ));
+          }
+          card.append(steps);
+          box.append(card);
+        }
+        box.scrollTop = scrollTop;
+      }
+
+      function applyFlowViewVisibility() {
+        const flowMode = state.flowView === "flow";
+        const cardsTab = $("tab-cards");
+        const flowTab = $("tab-flow");
+        if (cardsTab) cardsTab.setAttribute("aria-selected", flowMode ? "false" : "true");
+        if (flowTab) flowTab.setAttribute("aria-selected", flowMode ? "true" : "false");
+        const cardsView = $("cards-view");
+        if (cardsView) cardsView.hidden = flowMode;
+        const ribbon = $("flow-ribbon");
+        if (ribbon) ribbon.hidden = flowMode;
+        const flowView = $("flow-view");
+        if (flowView) flowView.hidden = !flowMode;
+        const searchRow = $("search-row");
+        if (searchRow) searchRow.hidden = flowMode || !state.searchOpen;
+      }
+
+      function renderFlowUi() {
+        updateLiveSummary();
+        applyFlowViewVisibility();
+        renderCardFlows();
+        renderRibbon();
+        renderFlowView();
+        redrawFlowRoute();
+      }
+
+      function announceFlow(text) {
+        const live = $("flow-live");
+        if (!live) return;
+        live.textContent = "";
+        window.setTimeout(() => {
+          live.textContent = text;
+        }, 30);
+      }
+
+      function prefersReducedFlowMotion() {
+        return !state.flowAnimation
+          || (typeof window.matchMedia === "function"
+            && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      }
+
+      function flowWait(ms) {
+        return new Promise((resolve) => window.setTimeout(resolve, ms));
+      }
+
+      function animateIncomingFlowRow(row) {
+        if (!row || prefersReducedFlowMotion() || typeof row.animate !== "function") return;
+        const height = row.getBoundingClientRect().height;
+        if (!height) return;
+        row.style.overflow = "hidden";
+        const anim = row.animate(
+          [
+            { height: "0px", opacity: 0, transform: "translateY(-5px)" },
+            { height: `${height}px`, opacity: 1, transform: "translateY(0)" },
+          ],
+          { duration: 260, easing: "cubic-bezier(.2,.7,.3,1)" },
+        );
+        const done = () => {
+          row.style.overflow = "";
+        };
+        anim.onfinish = done;
+        anim.oncancel = done;
+      }
+
+      function clearPlaneElements() {
+        for (const node of document.querySelectorAll(".plane-token")) node.remove();
+        for (const node of document.querySelectorAll("#flow-overlay path[data-plane-trail]")) {
+          node.remove();
+        }
+      }
+
+      function cancelFlowAnimation(land = true) {
+        state.flowAnim.token += 1;
+        state.flowAnim.active = false;
+        state.flowAnim.queue = [];
+        if (land) {
+          state.flowAnim.pending.clear();
+          state.flowAnim.justAdded.clear();
+        }
+        clearPlaneElements();
+      }
+
+      function enqueueFlowAnimation(keys) {
+        const list = [];
+        for (const key of Array.isArray(keys) ? keys : []) {
+          if (!key || state.flowAnim.pending.has(key)) continue;
+          const meta = state.flowDetails?.[key];
+          if (!meta || meta.selfExecuted === true) continue;
+          list.push(meta);
+        }
+        if (!list.length) return;
+        if (prefersReducedFlowMotion()) {
+          for (const meta of list) {
+            announceFlow(
+              `已交给 ${flowBotName(meta.executor)}：「${meta.title || meta.sessionKey}」。`,
+            );
+          }
+          return;
+        }
+        for (const meta of list) {
+          if (state.flowAnim.pending.has(meta.sessionKey)) continue;
+          state.flowAnim.pending.add(meta.sessionKey);
+          state.flowAnim.queue.push(meta.sessionKey);
+        }
+        if (!state.flowAnim.active) void playFlowQueue();
+      }
+
+      async function playFlowQueue() {
+        if (state.flowAnim.active) return;
+        state.flowAnim.active = true;
+        const token = state.flowAnim.token;
+        while (state.flowAnim.queue.length) {
+          if (token !== state.flowAnim.token) break;
+          const key = state.flowAnim.queue.shift();
+          if (!state.flowAnim.pending.has(key)) continue;
+          await playHandoffAnimation(key, token);
+        }
+        if (token === state.flowAnim.token) state.flowAnim.active = false;
+      }
+
+      async function playHandoffAnimation(key, token) {
+        const meta = state.flowDetails?.[key];
+        if (!meta || meta.selfExecuted === true) return;
+        renderFlowUi();
+        const executorName = flowBotName(meta.executor);
+        const title = meta.title || meta.sessionKey;
+        announceFlow(`准备把「${title}」交给 ${executorName}。`);
+        await flowWait(prefersReducedFlowMotion() ? 0 : 160);
+        if (token !== state.flowAnim.token) return;
+        if (!prefersReducedFlowMotion()) {
+          const sourceEl = findFlowRowEl(key, "source") || findFlowCardEl(meta.dispatcher);
+          const targetEl = findFlowCardEl(meta.executor);
+          const sourceRect = sourceEl?.getBoundingClientRect();
+          const targetRect = targetEl?.getBoundingClientRect();
+          if (
+            sourceRect && targetRect
+            && sourceRect.width > 0 && sourceRect.height > 0
+            && targetRect.width > 0 && targetRect.height > 0
+          ) {
+            await flyFlowPlane(sourceEl, targetEl, token);
+          }
+          if (token !== state.flowAnim.token) return;
+        }
+        state.flowAnim.pending.delete(key);
+        state.flowAnim.justAdded.add(key);
+        renderFlowUi();
+        const row = findFlowRowEl(key, "incoming");
+        if (row) animateIncomingFlowRow(row);
+        window.setTimeout(() => {
+          state.flowAnim.justAdded.delete(key);
+          for (const node of document.querySelectorAll(".flow-row.just-added")) {
+            if (node.dataset.flowId === key) node.classList.remove("just-added");
+          }
+        }, 420);
+        announceFlow(`已交给 ${executorName}：「${title}」。`);
+      }
+
+      function findFlowRowEl(sessionKey, role) {
+        for (const row of document.querySelectorAll(`.flow-row[data-flow-role="${role}"]`)) {
+          if (row.dataset.flowId === sessionKey) return row;
+        }
+        return null;
+      }
+
+      function findFlowCardEl(botRef) {
+        for (const card of document.querySelectorAll(".bot-card[data-bot-id]")) {
+          const assistant = state.assistants.find(
+            (item) => item.id === card.dataset.botId,
+          );
+          if (flowMatchesAssistant(botRef, assistant)) return card;
+        }
+        return null;
+      }
+
+      function flowSvgPoint(x, y) {
+        return `${x.toFixed(1)} ${y.toFixed(1)}`;
+      }
+
+      function makeFlowCurve(start, end, liftScale = 0.18, liftMin = 42, liftMax = 110) {
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        let nx = -dy / dist;
+        let ny = dx / dist;
+        if (ny > 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        if (Math.abs(ny) < 1e-6) {
+          ny = -1;
+          nx = 0;
+        }
+        const lift = Math.min(liftMax, Math.max(liftMin, dist * liftScale));
+        const ctrl = {
+          x: (start.x + end.x) / 2 + nx * lift,
+          y: (start.y + end.y) / 2 + ny * lift,
+        };
+        return {
+          start,
+          ctrl,
+          end,
+          d: `M ${flowSvgPoint(start.x, start.y)} Q ${flowSvgPoint(ctrl.x, ctrl.y)} ${flowSvgPoint(end.x, end.y)}`,
+        };
+      }
+
+      function flowCenterOf(el) {
+        const rect = el.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, rect };
+      }
+
+      const flowEaseInOutCubic = (t) =>
+        (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+      async function flyFlowPlane(fromEl, toEl, tokenId) {
+        const overlay = $("flow-overlay");
+        if (!overlay || !fromEl || !toEl) return false;
+        const from = flowCenterOf(fromEl);
+        const to = flowCenterOf(toEl);
+        const curve = makeFlowCurve(
+          { x: from.x, y: from.y },
+          { x: to.x, y: to.y },
+          0.2,
+          54,
+          120,
+        );
+        const trail = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        trail.setAttribute("d", curve.d);
+        trail.setAttribute("fill", "none");
+        trail.setAttribute("stroke", "var(--primary)");
+        trail.setAttribute("stroke-width", "2");
+        trail.setAttribute("stroke-linecap", "round");
+        trail.setAttribute("stroke-dasharray", "5 7");
+        trail.setAttribute("opacity", "0.65");
+        trail.dataset.planeTrail = "1";
+        overlay.append(trail);
+        const trailLength = typeof trail.getTotalLength === "function"
+          ? trail.getTotalLength()
+          : 0;
+        if (trailLength) trail.style.strokeDasharray = `${trailLength}`;
+
+        const plane = document.createElement("div");
+        plane.className = "plane-token";
+        plane.setAttribute("aria-hidden", "true");
+        plane.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-7 18-3.2-7.2L3 11.5Z" fill="currentColor"></path></svg>';
+        document.body.append(plane);
+
+        const cleanup = () => {
+          plane.remove();
+          trail.remove();
+        };
+        if (tokenId !== state.flowAnim.token) {
+          cleanup();
+          return false;
+        }
+        const duration = 880;
+        const startTime = performance.now();
+        await new Promise((resolve) => {
+          const frame = (now) => {
+            if (tokenId !== state.flowAnim.token) {
+              cleanup();
+              resolve();
+              return;
+            }
+            const progress = Math.min(1, (now - startTime) / duration);
+            const t = flowEaseInOutCubic(progress);
+            const inv = 1 - t;
+            const x = inv * inv * curve.start.x
+              + 2 * inv * t * curve.ctrl.x
+              + t * t * curve.end.x;
+            const y = inv * inv * curve.start.y
+              + 2 * inv * t * curve.ctrl.y
+              + t * t * curve.end.y;
+            const tx = 2 * inv * (curve.ctrl.x - curve.start.x)
+              + 2 * t * (curve.end.x - curve.ctrl.x);
+            const ty = 2 * inv * (curve.ctrl.y - curve.start.y)
+              + 2 * t * (curve.end.y - curve.ctrl.y);
+            const angle = Math.atan2(ty, tx) * 180 / Math.PI + 45;
+            const scale = 0.72 + 0.3 * Math.sin(Math.PI * progress);
+            plane.style.transform =
+              `translate(${(x - 15).toFixed(1)}px, ${(y - 15).toFixed(1)}px) rotate(${angle.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
+            if (trailLength) {
+              trail.style.strokeDasharray = `${trailLength}`;
+              trail.style.strokeDashoffset = String(trailLength * (1 - progress));
+            }
+            if (progress < 1) window.requestAnimationFrame(frame);
+            else resolve();
+          };
+          window.requestAnimationFrame(frame);
+        });
+        if (tokenId !== state.flowAnim.token) {
+          cleanup();
+          return false;
+        }
+        plane.style.transition = "opacity .16s ease, transform .16s ease";
+        plane.style.opacity = "0";
+        window.setTimeout(() => plane.remove(), 180);
+        window.setTimeout(() => {
+          trail.style.transition = "opacity .5s ease";
+          trail.style.opacity = "0";
+          window.setTimeout(() => trail.remove(), 520);
+        }, 80);
+        return true;
+      }
+
+      let flowRoutePath = null;
+
+      function clearFlowRoute() {
+        if (flowRoutePath) {
+          flowRoutePath.remove();
+          flowRoutePath = null;
+        }
+        for (const node of document.querySelectorAll(".is-flow-focus")) {
+          node.classList.remove("is-flow-focus");
+        }
+        for (const node of document.querySelectorAll(".flow-row.is-focus")) {
+          node.classList.remove("is-focus");
+        }
+      }
+
+      function showFlowRoute(sessionKey) {
+        clearFlowRoute();
+        if (!sessionKey || state.flowView !== "cards") return;
+        const meta = state.flowDetails?.[sessionKey];
+        if (!meta || meta.selfExecuted) return;
+        const overlay = $("flow-overlay");
+        if (!overlay) return;
+        const sourceRow = findFlowRowEl(sessionKey, "source");
+        const targetRow = findFlowRowEl(sessionKey, "incoming");
+        const sourceCard = findFlowCardEl(meta.dispatcher);
+        const targetCard = findFlowCardEl(meta.executor);
+        if (sourceCard) sourceCard.classList.add("is-flow-focus");
+        if (targetCard) targetCard.classList.add("is-flow-focus");
+        if (sourceRow) sourceRow.classList.add("is-focus");
+        if (targetRow) targetRow.classList.add("is-focus");
+        const fromEl = sourceRow || sourceCard;
+        const toEl = targetRow || targetCard;
+        if (!fromEl || !toEl) return;
+        const curve = makeFlowCurve(
+          flowCenterOf(fromEl),
+          flowCenterOf(toEl),
+          0.22,
+          46,
+          96,
+        );
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", curve.d);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "var(--primary)");
+        path.setAttribute("stroke-width", "2");
+        path.setAttribute("stroke-dasharray", "6 6");
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("opacity", "0.85");
+        path.setAttribute("marker-end", "url(#flow-arrow-head)");
+        overlay.append(path);
+        flowRoutePath = path;
+      }
+
+      function redrawFlowRoute() {
+        const key = flowFocusKey();
+        if (!key) {
+          clearFlowRoute();
+          return;
+        }
+        showFlowRoute(key);
+      }
+
+      async function refreshStaleFlowStatuses() {
+        if (state.loading || state.applying || !window.space?.service?.call) return;
+        const liveKeys = new Set(
+          state.liveAllSessions.map((session) => session.sessionKey),
+        );
+        const now = Date.now();
+        const keys = [];
+        for (const meta of allFlowMetas()) {
+          if (liveKeys.has(meta.sessionKey)) continue;
+          const status = normalizeFlowStatus(meta.status);
+          if (status !== "running" && status !== "waiting") continue;
+          if (now - (state.flowRefreshAt[meta.sessionKey] || 0) < 10000) continue;
+          state.flowRefreshAt[meta.sessionKey] = now;
+          keys.push(meta.sessionKey);
+          if (keys.length >= 100) break;
+        }
+        if (!keys.length) return;
+        try {
+          const got = await space.service.call("mirasim", "get_session_targets", {
+            sessionKeys: keys,
+          });
+          const data = unwrapServiceResult(got);
+          if (got?.isError || data?.ok === false) return;
+          let changed = false;
+          if (data?.flows && typeof data.flows === "object") {
+            for (const key of keys) {
+              if (!Object.prototype.hasOwnProperty.call(data.flows, key)) continue;
+              const incoming = normalizeFlowMeta(data.flows[key]);
+              if (!incoming) continue;
+              state.flowDetails[key] = {
+                ...(state.flowDetails[key] || {}),
+                ...incoming,
+              };
+              changed = true;
+            }
+          }
+          if (changed && !state.loading) renderLiveState();
+        } catch {}
+      }
+
+      function setFlowView(view) {
+        const next = view === "flow" ? "flow" : "cards";
+        if (state.flowView === next) return;
+        state.flowView = next;
+        state.flowPinnedId = "";
+        state.flowHoverId = "";
+        cancelFlowAnimation(true);
+        clearFlowRoute();
+        const flowView = $("flow-view");
+        if (flowView) flowView.dataset.signature = "";
+        renderFlowUi();
       }
 
       function syncAutoExpandedRuns() {
@@ -3893,6 +5619,44 @@
         button.title = state.runAutoExpand
           ? "点击关闭运行会话自动展开"
           : "点击开启运行会话自动展开";
+      }
+
+      async function loadFlowAnimation() {
+        try {
+          const raw = await space.storage?.get?.(FLOW_ANIMATION_STORAGE_KEY);
+          const enabled = typeof raw === "boolean"
+            ? raw
+            : raw && typeof raw === "object" && "enabled" in raw
+              ? raw.enabled !== false
+              : true;
+          state.flowAnimation = enabled;
+        } catch {
+          state.flowAnimation = true;
+        }
+      }
+
+      async function persistFlowAnimation() {
+        try {
+          await space.storage?.set?.(FLOW_ANIMATION_STORAGE_KEY, {
+            version: 1,
+            enabled: state.flowAnimation,
+          });
+        } catch {
+          // The page still keeps this session's preference when storage is unavailable.
+        }
+      }
+
+      function updateFlowAnimationToggle() {
+        const button = $("flow-animation-toggle");
+        if (!button) return;
+        button.setAttribute("aria-checked", state.flowAnimation ? "true" : "false");
+        button.setAttribute(
+          "aria-label",
+          state.flowAnimation ? "关闭任务流转动画" : "开启任务流转动画",
+        );
+        button.title = state.flowAnimation
+          ? "点击关闭任务流转动画"
+          : "点击开启任务流转动画";
       }
 
       function syncBotOrder() {
@@ -5123,6 +6887,8 @@
               : ` · 运行中会话 ${runningTotal}`;
           }
         }
+        const parallel = parallelFlowCount();
+        if (parallel >= 2) text += ` · 并行 ${parallel} 项`;
         const summary = $("bot-summary");
         if (summary.textContent !== text) summary.textContent = text;
         summary.title = "运行中会话指正在执行任务的会话，不等同于 Bot 数量。";
@@ -5171,6 +6937,7 @@
             }
           }
         }
+        renderFlowUi();
       }
 
       function renderRows() {
@@ -5254,7 +7021,7 @@
             if (Date.now() < state.suppressCardClickUntil) return;
             if (event.target.closest?.(".card-quick")) return;
             if (event.target.matches?.('input[type="checkbox"]')) return;
-            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions")) return;
+            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions,.card-flow")) return;
             if (event.detail > 1) {
               cancelPendingCardClick();
               return;
@@ -5314,7 +7081,7 @@
           });
           card.addEventListener("dblclick", (event) => {
             if (Date.now() < state.suppressCardClickUntil) return;
-            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions")) return;
+            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions,.card-flow")) return;
             cancelPendingCardClick();
             event.preventDefault();
             openBotChat(assistant);
@@ -5331,7 +7098,7 @@
               state.loading
               || state.applying
               || state.openMenu
-              || event.target.closest?.("button,input,select,textarea,a,label,.card-quick")
+              || event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.card-flow")
             ) {
               event.preventDefault();
               return;
@@ -5635,12 +7402,32 @@
             return;
           }
           let changed = false;
+          const newFlowKeys = [];
           for (const key of unknown) {
             if (!Object.prototype.hasOwnProperty.call(data.targets, key)) continue;
             const value = data.targets[key];
             state.chatTargets[key] = normalizeChatTarget(value?.room, value?.seq);
             changed = true;
           }
+          if (data.flows && typeof data.flows === "object") {
+            for (const key of unknown) {
+              if (!Object.prototype.hasOwnProperty.call(data.flows, key)) continue;
+              const incoming = normalizeFlowMeta(data.flows[key]);
+              if (!incoming) continue;
+              state.flowDetails[key] = {
+                ...(state.flowDetails[key] || {}),
+                ...incoming,
+              };
+              if (state.flowBaselineReady && !state.knownFlowKeys.has(key)) {
+                state.knownFlowKeys.add(key);
+                if (!incoming.selfExecuted && flowLooksNew(incoming)) {
+                  newFlowKeys.push(key);
+                }
+              }
+              changed = true;
+            }
+          }
+          if (newFlowKeys.length) enqueueFlowAnimation(newFlowKeys);
           if (changed && !state.loading) renderLiveState();
         } catch {} finally {
           state.chatTargetsLoading = false;
@@ -6066,16 +7853,17 @@
         renderResult();
 
         $("bot-search").disabled = state.loading || state.applying;
-        $("search-row").hidden = !state.searchOpen;
+        $("search-row").hidden = state.flowView === "flow" || !state.searchOpen;
         const searchToggle = $("search-toggle");
         searchToggle.classList.toggle("active", state.searchOpen);
         searchToggle.setAttribute("aria-expanded", state.searchOpen ? "true" : "false");
-        searchToggle.disabled = state.loading || state.applying;
+        searchToggle.disabled = state.loading || state.applying || state.flowView === "flow";
 
         const selected = selectedAssistants();
         updateLiveSummary();
         updateRunAnimationToggle();
         updateRunAutoExpandToggle();
+        updateFlowAnimationToggle();
         const models = modelChoices();
         const preset = activePreset();
         const plan = buildPendingPlan();
@@ -6115,6 +7903,7 @@
         }
         $("helper").textContent = helperText;
         $("helper-row").hidden = !helperText;
+        renderFlowUi();
       }
 
       function renderError() {
@@ -6154,12 +7943,47 @@
             ? data.optionErrors
             : {};
           state.sessions = Array.isArray(data.sessions) ? data.sessions : [];
+          const snapshotFlowKeys = [];
           for (const session of state.sessions) {
             if (!session || typeof session.sessionKey !== "string" || !session.sessionKey) continue;
             state.chatTargets[session.sessionKey] = normalizeChatTarget(
               session.chatRoom,
               session.chatSeq,
             );
+            const meta = flowMetaFromSession(session);
+            if (!meta) continue;
+            state.flowDetails[meta.sessionKey] = {
+              ...(state.flowDetails[meta.sessionKey] || {}),
+              ...meta,
+            };
+            snapshotFlowKeys.push(meta.sessionKey);
+          }
+          const snapshotKeySet = new Set(snapshotFlowKeys);
+          const liveKeySet = new Set(
+            state.liveAllSessions.map((session) => session.sessionKey),
+          );
+          for (const key of Object.keys(state.flowDetails)) {
+            if (!snapshotKeySet.has(key) && !liveKeySet.has(key)) {
+              delete state.flowDetails[key];
+              delete state.flowRefreshAt[key];
+            }
+          }
+          if (!state.flowBaselineReady) {
+            for (const key of Object.keys(state.flowDetails)) {
+              state.knownFlowKeys.add(key);
+            }
+            state.flowBaselineReady = true;
+          } else {
+            cancelFlowAnimation(true);
+            const newKeys = snapshotFlowKeys.filter(
+              (key) => !state.knownFlowKeys.has(key),
+            );
+            for (const key of newKeys) state.knownFlowKeys.add(key);
+            const animateKeys = newKeys.filter((key) => {
+              const meta = state.flowDetails[key];
+              return meta && !meta.selfExecuted && flowLooksNew(meta);
+            });
+            if (animateKeys.length) enqueueFlowAnimation(animateKeys);
           }
           state.sessionsWithoutTime = Number.isFinite(data.sessionsWithoutTime)
             ? data.sessionsWithoutTime
@@ -6414,6 +8238,65 @@
         renderLiveState();
         persistRunAutoExpand();
       });
+      $("flow-animation-toggle").addEventListener("click", () => {
+        state.flowAnimation = !state.flowAnimation;
+        updateFlowAnimationToggle();
+        if (!state.flowAnimation) cancelFlowAnimation(true);
+        renderFlowUi();
+        persistFlowAnimation();
+      });
+      $("tab-cards").addEventListener("click", () => setFlowView("cards"));
+      $("tab-flow").addEventListener("click", () => setFlowView("flow"));
+      const ribbon = $("flow-ribbon");
+      ribbon.addEventListener("click", (event) => {
+        const chip = event.target.closest(".flow-chip");
+        if (!chip) return;
+        const key = chip.dataset.flowId || "";
+        state.flowPinnedId = state.flowPinnedId === key ? "" : key;
+        state.flowHoverId = "";
+        updateRibbonChipFocus();
+        if (state.flowPinnedId) showFlowRoute(state.flowPinnedId);
+        else clearFlowRoute();
+      });
+      ribbon.addEventListener("mouseover", (event) => {
+        const chip = event.target.closest(".flow-chip");
+        if (!chip) return;
+        if (event.relatedTarget && chip.contains(event.relatedTarget)) return;
+        state.flowHoverId = chip.dataset.flowId || "";
+        updateRibbonChipFocus();
+        showFlowRoute(state.flowHoverId);
+      });
+      ribbon.addEventListener("mouseout", (event) => {
+        const chip = event.target.closest(".flow-chip");
+        if (!chip) return;
+        if (event.relatedTarget && chip.contains(event.relatedTarget)) return;
+        state.flowHoverId = "";
+        updateRibbonChipFocus();
+        if (state.flowPinnedId) showFlowRoute(state.flowPinnedId);
+        else clearFlowRoute();
+      });
+      ribbon.addEventListener("focusin", (event) => {
+        const chip = event.target.closest(".flow-chip");
+        if (!chip) return;
+        state.flowHoverId = chip.dataset.flowId || "";
+        updateRibbonChipFocus();
+        showFlowRoute(state.flowHoverId);
+      });
+      ribbon.addEventListener("focusout", (event) => {
+        const chip = event.target.closest(".flow-chip");
+        if (!chip) return;
+        if (event.relatedTarget && chip.contains(event.relatedTarget)) return;
+        state.flowHoverId = "";
+        updateRibbonChipFocus();
+        if (state.flowPinnedId) showFlowRoute(state.flowPinnedId);
+        else clearFlowRoute();
+      });
+      document.addEventListener("scroll", () => {
+        if (state.flowPinnedId || state.flowHoverId) redrawFlowRoute();
+      }, true);
+      window.addEventListener("resize", () => {
+        if (state.flowPinnedId || state.flowHoverId) redrawFlowRoute();
+      });
       $("disabled-toggle").addEventListener("click", () => {
         state.disabledGroupOpen = !state.disabledGroupOpen;
         if (!state.disabledGroupOpen) {
@@ -6461,6 +8344,13 @@
           setGuideOpen(false);
           return;
         }
+        if (event.key === "Escape" && (state.flowPinnedId || state.flowHoverId)) {
+          state.flowPinnedId = "";
+          state.flowHoverId = "";
+          clearFlowRoute();
+          updateRibbonChipFocus();
+          return;
+        }
         if (event.key === "Escape" && state.editingBotId) {
           state.editingBotId = "";
           render();
@@ -6490,6 +8380,7 @@
         await loadBotOrder();
         await loadRunAnimation();
         await loadRunAutoExpand();
+        await loadFlowAnimation();
         await load({ preserveSelection: false });
         space.storage?.watch?.(() => {
           if (state.applying) return;
@@ -6498,6 +8389,7 @@
             loadBotOrder(),
             loadRunAnimation(),
             loadRunAutoExpand(),
+            loadFlowAnimation(),
           ])
             .then(() => render());
         });

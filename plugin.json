@@ -79,8 +79,8 @@
             },
             {
               "name": "get_session_targets",
-              "title": "Read task card targets of sessions",
-              "titleZh": "读取会话对应的任务话题位置",
+              "title": "Read task card targets and flow fields of sessions",
+              "titleZh": "读取会话对应的任务话题位置与任务流转字段",
               "writes": false,
               "timeoutSec": 30
             },

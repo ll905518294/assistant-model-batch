@@ -5,14 +5,17 @@ import {
   chatTargetForSession,
   chatTargetsForSessionKeys,
   clientSnapshot,
+  flowOfSession,
   modelAllowedForCredit,
   openBotChat,
   openChatCard,
   preflightUpdates,
   preflightSessionUpdates,
   readChatTargets,
+  readSessionTargets,
   readSnapshot,
   sanitizeAssistant,
+  sessionFlowsForSessionKeys,
   sessionRangeMs,
   setAssistantEnabled,
 } from "../pro.mira/bridge/bridge-core.mjs";
@@ -811,6 +814,113 @@ async function testSessionMappingUsesExecutorOrDispatcher() {
   assert.equal(chatTargetForSession(snapshot.sessions, "codex:missing"), null);
 }
 
+async function testFlowMappingForSessions() {
+  const rawTask = {
+    sessionKey: "codex:flow-task",
+    title: "接入真实任务流转",
+    agent: "codex",
+    runState: "running",
+    phase: "streaming",
+    updatedAt: 1798591717432,
+    createdAt: 1798591715632,
+    task: {
+      dispatcher: "ai-matrix",
+      assistant: "ai-developer-uvjoiv",
+      origin: { room: "dm-ai-matrix+usr_test", seq: 1346, thread: null },
+      record: 1348,
+      doerDm: { room: "dm-ai-developer-uvjoiv+usr_test", seq: 46 },
+      title: "接入真实任务流转",
+      at: 1798591715577,
+    },
+  };
+  assert.deepEqual(flowOfSession(rawTask), {
+    sessionKey: "codex:flow-task",
+    title: "接入真实任务流转",
+    dispatcher: "ai-matrix",
+    executor: "ai-developer-uvjoiv",
+    selfExecuted: false,
+    chatRoom: "dm-ai-matrix+usr_test",
+    chatSeq: 1348,
+    doerRoom: "dm-ai-developer-uvjoiv+usr_test",
+    doerSeq: 46,
+    status: "running",
+    phase: "streaming",
+    updatedAt: 1798591717432,
+    createdAt: 1798591715632,
+    taskAt: 1798591715577,
+    completedAt: 0,
+    returnedAt: 0,
+    returned: false,
+  });
+  assert.equal(
+    flowOfSession({
+      sessionKey: "codex:self-task",
+      runState: "completed",
+      task: { dispatcher: "ai-matrix", origin: { room: "dm-ai-matrix+usr_test", seq: 2 } },
+    }).selfExecuted,
+    true,
+  );
+  assert.equal(flowOfSession({ sessionKey: "codex:plain-chat", runState: "idle" }), null);
+  assert.equal(flowOfSession({ sessionKey: "codex:no-dispatcher", task: { assistant: "ai-x" } }), null);
+  const returned = flowOfSession({
+    sessionKey: "codex:returned",
+    runState: "completed",
+    task: {
+      dispatcher: "ai-matrix",
+      assistant: "ai-developer",
+      returnedAt: 1798591800000,
+      completedAt: 1798591799000,
+    },
+  });
+  assert.equal(returned.returned, true);
+  assert.equal(returned.returnedAt, 1798591800000);
+  assert.equal(returned.completedAt, 1798591799000);
+
+  const rawSessions = [
+    rawTask,
+    { sessionKey: "codex:plain-chat", runState: "idle" },
+  ];
+  assert.deepEqual(
+    sessionFlowsForSessionKeys(rawSessions, [
+      "codex:flow-task",
+      "codex:plain-chat",
+      "codex:missing",
+      "codex:flow-task",
+    ]).flows,
+    {
+      "codex:flow-task": flowOfSession(rawTask),
+      "codex:plain-chat": null,
+      "codex:missing": null,
+    },
+  );
+  const cli = { async runJson() { return rawSessions; } };
+  const read = await readSessionTargets(cli, 4970, ["codex:flow-task", "codex:plain-chat"]);
+  assert.deepEqual(read.targets, {
+    "codex:flow-task": { room: "dm-ai-matrix+usr_test", seq: 1348 },
+    "codex:plain-chat": null,
+  });
+  assert.deepEqual(read.flows, {
+    "codex:flow-task": flowOfSession(rawTask),
+    "codex:plain-chat": null,
+  });
+  assert.deepEqual(await readSessionTargets(cli, 4970, []), { targets: {}, flows: {} });
+
+  const assistants = [
+    makeAssistant(),
+    makeAssistant({ id: "developer", name: "Developer", uid: "ai-developer-uvjoiv" }),
+  ];
+  const snapshot = await readSnapshot(
+    makeFakeCli(assistants, [{ ...rawTask }]),
+    4970,
+  );
+  const session = snapshot.sessions[0];
+  assert.equal(session.doerRoom, "dm-ai-developer-uvjoiv+usr_test");
+  assert.equal(session.doerSeq, 46);
+  assert.equal(session.phase, "streaming");
+  assert.equal(session.taskAt, 1798591715577);
+  assert.equal(session.returned, false);
+}
+
 async function testOpenChatCard() {
   const calls = [];
   const cli = {
@@ -1457,6 +1567,7 @@ await testSessionMappingUsesExecutorOrDispatcher();
 await testOpenChatCard();
 await testOpenBotChat();
 await testChatTargetsForRunningSessions();
+await testFlowMappingForSessions();
 await testSessionPreflightPerBotModels();
 await testApplySyncsSessionsPerExecutingBot();
 await testSessionOnlySyncUsesCurrentBotModel();

@@ -334,6 +334,10 @@ function taskExecutor(task) {
   return typeof task?.dispatcher === "string" ? task.dispatcher.trim() : "";
 }
 
+function positiveNumber(value) {
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
 function sessionBot(assistants, task) {
   const executor = taskExecutor(task);
   if (!executor) return null;
@@ -360,7 +364,46 @@ export function chatTargetOfSession(item) {
   return room && seq > 0 ? { room, seq } : null;
 }
 
-export function chatTargetsForSessionKeys(rawSessions, sessionKeys) {
+export function flowOfSession(item) {
+  const task = item?.task && typeof item.task === "object" ? item.task : null;
+  if (!task) return null;
+  const sessionKey = typeof item?.sessionKey === "string" ? item.sessionKey.trim() : "";
+  if (!sessionKey) return null;
+  const dispatcher = typeof task?.dispatcher === "string" ? task.dispatcher.trim() : "";
+  if (!dispatcher) return null;
+  const executor = taskExecutor(task);
+  if (!executor) return null;
+  const doerDm = task.doerDm && typeof task.doerDm === "object" ? task.doerDm : null;
+  const chatTarget = chatTargetOfSession(item);
+  const doerRoom = typeof doerDm?.room === "string" ? doerDm.room.trim() : "";
+  const doerSeq = positiveNumber(doerDm?.seq);
+  const returnedAt = positiveNumber(task.returnedAt);
+  return {
+    sessionKey,
+    title: typeof item?.title === "string" && item.title
+      ? item.title
+      : typeof task?.title === "string"
+        ? task.title
+        : "",
+    dispatcher,
+    executor,
+    selfExecuted: normalizedBotKey(dispatcher) === normalizedBotKey(executor),
+    chatRoom: chatTarget?.room || "",
+    chatSeq: chatTarget?.seq || 0,
+    doerRoom,
+    doerSeq,
+    status: typeof item?.runState === "string" ? item.runState : "",
+    phase: typeof item?.phase === "string" ? item.phase : "",
+    updatedAt: positiveNumber(item?.updatedAt),
+    createdAt: positiveNumber(item?.createdAt),
+    taskAt: positiveNumber(task?.at),
+    completedAt: positiveNumber(task?.completedAt),
+    returnedAt,
+    returned: task?.returned === true || returnedAt > 0,
+  };
+}
+
+export function sessionFlowsForSessionKeys(rawSessions, sessionKeys) {
   const keys = [];
   const wanted = new Set();
   for (const raw of Array.isArray(sessionKeys) ? sessionKeys : []) {
@@ -378,18 +421,24 @@ export function chatTargetsForSessionKeys(rawSessions, sessionKeys) {
     }
   }
   const targets = {};
+  const flows = {};
   for (const key of keys) {
     const item = byKey.get(key);
     targets[key] = item ? chatTargetOfSession(item) : null;
+    flows[key] = item ? flowOfSession(item) : null;
   }
-  return targets;
+  return { targets, flows };
 }
 
-export async function readChatTargets(cli, port, sessionKeys) {
+export function chatTargetsForSessionKeys(rawSessions, sessionKeys) {
+  return sessionFlowsForSessionKeys(rawSessions, sessionKeys).targets;
+}
+
+export async function readSessionTargets(cli, port, sessionKeys) {
   const keys = (Array.isArray(sessionKeys) ? sessionKeys : [])
     .map((key) => (typeof key === "string" ? key.trim() : ""))
     .filter(Boolean);
-  if (!keys.length) return {};
+  if (!keys.length) return { targets: {}, flows: {} };
   const rows = await cli.runJson(
     ["--port", String(port), "sessions", "--limit", String(MAX_SESSIONS), "--full"],
     30000,
@@ -399,7 +448,11 @@ export async function readChatTargets(cli, port, sessionKeys) {
     : Array.isArray(rows?.sessions)
       ? rows.sessions
       : [];
-  return chatTargetsForSessionKeys(list, keys);
+  return sessionFlowsForSessionKeys(list, keys);
+}
+
+export async function readChatTargets(cli, port, sessionKeys) {
+  return (await readSessionTargets(cli, port, sessionKeys)).targets;
 }
 
 export function sanitizeSessions(rawSessions, assistants) {
@@ -418,6 +471,7 @@ export function sanitizeSessions(rawSessions, assistants) {
     const chatTarget = chatTargetOfSession(item);
     const chatRoom = chatTarget?.room || "";
     const chatSeq = chatTarget?.seq || 0;
+    const flow = flowOfSession(item);
     seen.add(sessionKey);
     out.push({
       sessionKey,
@@ -434,6 +488,14 @@ export function sanitizeSessions(rawSessions, assistants) {
       dispatcher: typeof task?.dispatcher === "string" ? task.dispatcher : "",
       chatRoom,
       chatSeq,
+      doerRoom: flow?.doerRoom || "",
+      doerSeq: flow?.doerSeq || 0,
+      phase: flow?.phase || "",
+      taskAt: flow?.taskAt || 0,
+      createdAt: flow?.createdAt || 0,
+      completedAt: flow?.completedAt || 0,
+      returnedAt: flow?.returnedAt || 0,
+      returned: flow?.returned === true,
     });
   }
   return out;

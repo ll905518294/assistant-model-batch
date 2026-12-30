@@ -6,6 +6,7 @@ import {
   openBotChat,
   openChatCard,
   readChatTargets,
+  readSessionTargets,
   readSnapshot,
   setAssistantEnabled,
 } from "./bridge-core.mjs";
@@ -76,7 +77,7 @@ const TOOLS = [
   {
     name: "get_session_targets",
     description:
-      "Read which task chat card each session opens, or null when it has no task card.",
+      "Read which task chat card each session opens and the task flow fields (dispatcher, executor, origin/record, doer DM, run state) when available.",
     inputSchema: {
       type: "object",
       properties: {
@@ -235,11 +236,13 @@ async function callTool(name, args) {
       .map((key) => (typeof key === "string" ? key.trim() : ""))
       .filter(Boolean)
       .slice(0, 100);
-    if (!keys.length) return toolResult({ ok: true, targets: {} });
+    if (!keys.length) return toolResult({ ok: true, targets: {}, flows: {} });
     const port = await cli.resolvePort();
+    const read = await readSessionTargets(cli, port, keys);
     return toolResult({
       ok: true,
-      targets: await readChatTargets(cli, port, keys),
+      targets: read.targets,
+      flows: read.flows,
     });
   }
   if (name === "open_chat") {
