@@ -66,6 +66,8 @@ function testPureHelpers() {
 
   assert.equal(summarizeTurnFacts(null), null);
   assert.equal(toolConcurrencyLane("act_inbox"), "triage");
+  assert.equal(formatToolDoing({ name: "mcp__mirasim__chat_reply", summary: "mcp__mirasim__chat_reply" }), "chat_reply");
+  assert.ok(cleanInlineText("修改 foo_bar.test.mjs").includes("foo_bar"));
   assert.equal(toolConcurrencyLane("get_inbox_board"), "parallel");
 }
 

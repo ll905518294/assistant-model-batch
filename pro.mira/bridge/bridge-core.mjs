@@ -1575,7 +1575,7 @@ export function cleanInlineText(text, maxLen = 110) {
   let value = typeof text === "string" ? text : "";
   value = value
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/[*`~_]+/g, "")
+    .replace(/[*`~]+/g, "")
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -1609,7 +1609,8 @@ export function formatPlanPosition(plan) {
 }
 
 export function formatToolDoing(tool) {
-  const raw = cleanInlineText(tool?.summary, 110) || cleanInlineText(tool?.name, 30);
+  const cleanMcp = (value) => String(value || "").replace(/\bmcp__[a-z0-9_-]+__/gi, "");
+  const raw = cleanMcp(cleanInlineText(tool?.summary, 110)) || cleanMcp(cleanInlineText(tool?.name, 30));
   let match = /^Running:\s*(.+)$/i.exec(raw);
   if (match) return `执行命令 · ${cleanInlineText(match[1], 80)}`;
   match = /^Reading\s+(.+)$/i.exec(raw);
