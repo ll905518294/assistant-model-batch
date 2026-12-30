@@ -1,59 +1,69 @@
-# Bot 模型批量设置：项目约定
+# Bot工作台：项目约定
 
 本文件面向在这个仓库里工作的 Agent。先读这里，再改代码；项目现状以本机 Mira 0.0.935+ 的实际接口为准。
 
+## 产品定位
+
+- 插件是「多 Bot 模型与运行状态的轻量工作台」，不是单纯的批量换模型工具。核心能力包括：批量或单独修改模型与推理强度、规则预设、运行状态与异常直达、跨 Bot 任务流转、近期会话模型同步、快速启停与打开 Bot 对话。
+- 对外显示名使用「Bot工作台 / Bot Workbench」；插件唯一 id `assistant-model-batch`、包目录、`space.storage` 键和 `plugin.json` 的应用/服务标识保持不变，避免丢失安装数据、预设与用户配置。
+- 社区封面、详情分页、README 和宣传文案要体现模型之外的运行状态、任务流转、预设等能力，不能只写“换模型”，且应与当前真实界面一致。
+
 ## 交付与验证
 
-- 用中文写提交信息、说明和用户可见文案；代码标识符保留英文。
-- 修改后至少运行：
+- 用简体中文写提交信息、说明和用户可见文案；代码标识符保留英文。页面文案沿用现有中文风格，`plugin.json` 保留中英文元数据。
+- 修改后运行与改动最相关的验证：
   - `node tests/bridge-core.test.mjs`
+  - UI 改动运行对应隔离浏览器回归：`tests/ui-run-actions.browser.mjs`、`tests/ui-run-status-sync.browser.mjs`、`tests/ui-flow-view.browser.mjs`、`tests/ui-refresh-cache.browser.mjs`、`tests/ui-version-info.browser.mjs`
   - `mirasim-publish plugin check .`
 - 需要更新可安装包时运行 `mirasim-publish plugin pack . dist-plugin`；不要手改 `dist-plugin`。
-- 新增或修改桥接逻辑必须补 `tests/bridge-core.test.mjs` 的隔离测试，用假 CLI/假会话，不对真实用户会话发一轮同步。
-- 运行列表的“任务话题”按钮使用独立的 `chat-action` 类，不复用全局 `primary` 按钮类，避免文字与背景同色。`tests/ui-run-actions.browser.mjs` 的 `runActionsBrowserTest(page)` 可用 ego-browser 在隔离页面运行，覆盖明暗主题、悬停、焦点和两个入口的模拟调用；不访问真实会话。
-- 运行列表的“任务话题”按钮和“会话”按钮要区分；前者打开助手的任务话题卡片，后者打开执行会话。每行按该会话实际可用的跳转目标显示入口：没有任务卡片位置（如普通助手会话）时只显示“会话”，不能渲染必然失败的“任务话题”。实时轮询只能原位更新运行状态，不能整页重绘，也不能重置下拉或列表的滚动位置。
-- 右上角设置按钮使用传统齿轮 SVG（不是指纹或滑杆）；图标顺序固定为搜索、指南、设置。
-- 发布前核对 `plugin.json` 版本、README、内置指南和 `docs/user-guide.md` 的“是否改已有会话”表述一致。
+- 新增或修改桥接逻辑必须补 `tests/bridge-core.test.mjs` 的隔离测试，使用假 CLI/假会话；不要对真实用户会话调用 `setSessionModel`、`apply_batch` 或 `sync_session_model`。
+- 浏览器测试放在后台隔离窗口/页面运行，不占用用户当前桌面，不触碰真实工作会话或真实模型配置。界面用模拟数据渲染；涉及界面验证时保存截图或输出作为证据，交付说明写清命令、结果、截图位置和未验证项。
+
+## 并行协作与 Git 纪律
+
+- 同仓库可能有并行任务，动画等任务会使用独立 worktree。动手前先看 `git status` 和 `git log -5`，只改本任务负责的文件，不把其他 worktree 的改动带进当前分支。
+- 不覆盖、不回退、不暂存他人的未提交改动；禁止 `git add -A`、force push 和随意 reset/rebase 他人工作。提交只 `git add` 明确文件。
+- 并行任务尚未定稿的细节（动画参数、布局开关等）写入稳定原则，不把临时值写死；最终以合入后的实现核对。
+- 提交信息用中文；未明确要求时不 push、不发布、不改生产或部署配置。
 
 ## 项目结构
 
-- `plugin.json`：Mira 插件清单；服务工具为 `get_snapshot`、`apply_batch`、`get_session_targets`、`open_chat`、`open_bot_chat`、`set_bot_enabled`。
-- `pro.mira/ui/app.html`：单文件插件页面（无 CDN、无 ES module import）。
-- `pro.mira/bridge/bridge-core.mjs`：读取 Bot/会话、预检、保存、同步。
-- `pro.mira/bridge/server.mjs`：本地 MCP 桥接；只接受 `mira-plugin-service` 客户端。
-- `tests/bridge-core.test.mjs`：桥接单元测试，所有写入都走假 CLI。
+- `plugin.json`：Mira 插件清单；服务工具为 `get_snapshot`、`apply_batch`、`get_session_targets`、`get_session_items`、`sync_session_model`、`open_chat`、`open_bot_chat`、`set_bot_enabled`。
+- `pro.mira/ui/app.html`：单文件插件页面，CSS/JS 内联，无 CDN、无 ES module import。
+- `pro.mira/bridge/bridge-core.mjs`：读取 Bot/会话、预检、保存与单会话模型同步。
+- `pro.mira/bridge/server.mjs`：本地 MCP 桥接，只接受 `mira-plugin-service` 客户端，并从插件根目录的 `plugin.json` 读取真实版本。
+- `tests/bridge-core.test.mjs`：桥接单元测试，所有写入都走假 CLI；`tests/ui-*.browser.mjs` 是隔离浏览器回归。
 
 ## Mira 模型层级（已核实）
 
-把模型分成三层，不要混用：
+模型分三层，不要混用：
 
 1. **Bot 默认模型**：`ChatAssistant.model` / `effort`，用宿主原子 `chatAssistants` 读、`chatAssistantsSave` 写；插件当前通过本地 `mirasim ui-cli` 调这两个原子。
-2. **会话覆盖模型**：宿主按 `sessionKey` 保存的 `modelOverrides`；用原子 `setSessionModel` 写，字段是 `sessionKey`、`model: string | null`。
+2. **会话覆盖模型**：宿主按 `sessionKey` 保存的 `modelOverrides`，用原子 `setSessionModel` 写，字段为 `sessionKey`、`model: string | null`。
 3. **Agent 默认模型**：设置里每个 Agent 的默认模型；Bot 没有填 `model` 时才轮到它。
 
 关键事实：
 
 - `setSessionModel` 传 `model: null` 或空串会删除会话覆盖，返回 `{ok:true, model:null}`；传具体模型会写覆盖并**清除该会话的 effort 覆盖**。
-- 宿主按目标模型校验 `effort`：换 Agent/模型但未显式选强度时，若 Bot 原强度不在新模型菜单，`chatAssistantsSave` 会返回 `effort:not-offered`。插件预检用 `kept-effort-not-on-model` 先行拦截，UI 的 `settingCompatibility` 保持同一判断；不要改回静默保留。
+- 宿主按目标模型校验 `effort`：换 Agent/模型但未显式选强度时，若 Bot 原强度不在新模型菜单，`chatAssistantsSave` 返回 `effort:not-offered`。插件预检用 `kept-effort-not-on-model` 先行拦截，UI 的 `settingCompatibility` 保持同一判断，不要改回静默保留。
 - 没有持久化的 `inherit` / `followDefault` 字段；`followDefault` 只在私聊派发代码里临时计算，不落盘、不向插件 SDK 暴露。
 - 没有批量“把所有会话设为继承”的接口；只能枚举会话后逐个写。
-- 写入会话模型会清除该会话的推理强度覆盖；没有可用的 `setSessionEffort` 原子来恢复。凡涉及同步，UI 必须明确提示，不要把“只改模型”说成完全无副作用。
+- 没有可用的 `setSessionEffort` 原子来恢复会话强度覆盖。凡涉及会话同步或单会话“同步此模型”，UI 必须明确提示强度覆盖会被清除，不能把“只改模型”说成完全无副作用。
 
 ## 发送时怎么取模型（已核实）
 
 - **Bot 私聊（chat 模式）**：每次派发重新读 Bot 当前 `model`；Bot 没填模型时走 `followDefault` 并调用 `forgetModel` 清掉会话覆盖，改用 Agent 默认。因此私聊下一条会跟最新 Bot 默认。
-- **新派发任务**：派发时读 Bot 当前模型；执行后 `rememberModel` 会把当时模型写进该会话覆盖。新任务继承一次。
+- **新派发任务**：派发时读 Bot 当前模型；执行后 `rememberModel` 把当时模型写进该会话覆盖。新任务继承一次。
 - **已派发任务**：优先用会话自己的覆盖，后续 Bot 改默认不会自动跟。
-- **错误停住的任务**：任务因错误停住、且 Bot 之后保存过，下一条/下一次重试会重新取 Bot 设置（T-5214）。
+- **错误停住的任务**：任务因错误停住且 Bot 之后保存过，下一条或下一次重试会重新取 Bot 设置。
 - **正在跑的轮次**：本轮不受影响，下一轮才按新设置。
 
 ## 任务会话与发起 Bot（已核实）
 
-`mirasim ui-cli sessions --limit N --full` 返回的会话行里，任务信息在 `task`：
+`mirasim ui-cli sessions --limit N --full` 的会话行里，任务信息在 `task`：
 
-- `task.dispatcher`：发起 Bot，格式 `ai-<botId>`；历史任务持久化这个字段。
-- `task.assistant`：执行 Bot；**当执行 Bot 与发起 Bot 相同时会省略**。
-- 因此判断执行 Bot 必须用：`task.assistant || task.dispatcher`。
+- `task.dispatcher`：发起 Bot，格式 `ai-<botId>`。
+- `task.assistant`：执行 Bot；**当执行 Bot 与发起 Bot 相同时会省略**。因此判断执行 Bot 必须用 `task.assistant || task.dispatcher`。
 - `task.requester`：发起人；`task.origin`：来源房间/消息；`task.doerDm`：执行 Bot 的私信位置。
 
 时间字段：
@@ -63,43 +73,62 @@
 - `seatAt`：侧栏入座时间，不是活动时间。
 - `updatedAt` 缺失或非正数：会话时间不可确认，直接排除，不进入预选。
 
-已核实样例：
-
-- `codex:cd05f06c-96ea-4008-85f2-32bc4f359b0e`：`task.dispatcher = ai-matrix`，`task.assistant = ai-developer-uvjoiv`，说明主 Bot 发起、产品研发执行。
-- `codex:c4122910-99a8-4e87-a468-b3d0320c6427`：`task.dispatcher = ai-matrix`，无 `task.assistant`，说明主 Bot 自己执行。
-
-同步逻辑只按**执行 Bot**匹配；发起 Bot 不参与同步。不要把 `task.dispatcher` 当成执行者。
+会话同步只按**执行 Bot**匹配，发起 Bot 不参与同步；不要把 `task.dispatcher` 当成执行者。
 
 ## 插件 SDK 边界（已核实）
 
-- 页面 SDK `space.*` 只有 `session:read` / `session:activity` / `session:prompt`：`space.session.info/send`、`space.sessions.list/watch/avatar`；没有模型读写，也没有 `chatAssistants*`。
+- 页面 SDK 的 `space.*` 只有 `session:read` / `session:activity` / `session:prompt`：`space.session.info/send`、`space.sessions.list/watch/avatar`；没有模型读写，也没有 `chatAssistants*`。
 - 桥接白名单只有 `session.info`、`session.send`、`sessions.list`、`sessions.avatar`。
-- 当前插件改 Bot/会话模型走的是本机 `mirasim ui-cli` / 本机 WebSocket 原子，不是插件页面 SDK。这属于本机宿主协议，版本变动风险由插件承担；不要把内部实现写成“官方插件接口”。
+- 当前插件改 Bot/会话模型走本机 `mirasim ui-cli` / 本机 WebSocket 原子，不是插件页面 SDK。这属于本机宿主协议，版本变动风险由插件承担；不要把内部实现写成“官方插件接口”。
 
 ## 会话同步的约定
 
-- 默认勾选“同步更新近期活跃会话”，并预选最近 30 分钟内模型不同的候选会话；用户可取消总开关或逐个取消会话。
-- 同步开关、当前配置提示、时间范围与候选会话列表放在右上角同步设置面板；主界面底部不显示同步勾选和配置提示。默认「最近 30 分钟」，可改为「最近 10 分钟」或「最近 1 小时」；不提供不限时间的全历史范围。
-- 只预选时间范围内、所选执行 Bot 名下、且目标模型不同的任务；时间不可确认的会话不纳入。
-- 切换范围、增减勾选、改 Bot/模型时，页面实时显示“预计更新 N 条”，只计实际会变化且已勾选的会话。
-- 每个会话写它**执行 Bot** 的目标模型；不同 Bot 写不同模型。
-- 未勾选的会话保留原模型；模型已经一致的会话跳过。
-- 写入前重新读取会话；如果会话模型在快照后变了，按“已变化”跳过，避免覆盖用户手动选择。
-- 写入前还要按 `updatedAt` 再核一次时间范围；范围外的会话不写，按跳过报告。
-- 结果必须分别报告：Bot 已保存数、会话成功数、会话跳过数、会话失败项。
-- 这是一次性同步，不是永久继承；每次改 Bot 模型后要再同步一次。
-- 测试只用假 CLI/假会话；不要对用户真实会话调用 `setSessionModel` 或 `apply_batch`。
+- 默认勾选“同步更新近期活跃会话”，并预选最近 30 分钟内模型不同的候选会话；用户可取消总开关或逐个取消。默认范围“最近 30 分钟”，可改“最近 10 分钟”或“最近 1 小时”，不提供不限时间的全历史范围。
+- 同步开关、当前配置提示、时间范围与候选会话列表只放在右上角设置面板；主界面底部不显示同步勾选和配置提示。
+- 只预选时间范围内、所选执行 Bot 名下且目标模型真实不同的任务；时间不可确认的会话不纳入。切换范围、增减勾选、改 Bot/模型时实时显示“预计更新 N 条”，只计实际会变化且已勾选的会话。
+- 每个会话写它**执行 Bot** 的目标模型；不同 Bot 写不同模型。未勾选的会话保留原模型；模型已经一致的会话跳过。
+- 写入前重新读取会话；若会话模型在快照后变了，按“已变化”跳过，避免覆盖用户手动选择。写入前再按 `updatedAt` 核一次时间范围；范围外的会话不写，按跳过报告。
+- 结果必须分别报告 Bot 已保存数、会话成功数、会话跳过数、会话失败项。
+- 这是一次性同步，不是永久继承；每次改 Bot 模型后要再同步一次。单次最多读取/同步 300 个任务会话，超过时按时间范围收紧。
+- 单个运行会话的“同步此模型”复用同一套预检、写入与回读路径（桥接 `sync_session_model`）；同步中禁用防重复，成功原位更新模型并提示强度覆盖已清除，失败原位显示原因并允许重试。
+- 测试只用假 CLI/假会话；不要对用户真实会话调用 `setSessionModel`、`apply_batch` 或 `sync_session_model`。
 
-## 页面约定
+## 运行状态、模型显示与布局
 
-- 页面是单文件、无构建；所有 CSS/JS 内联，图片用 `pro.mira/` 内资源。
-- 新增用户可见中文时，同时考虑英文/日文？当前页面只有中文文案；按现有风格即可。
-- 新增按钮/提示必须说明副作用，尤其是“清除强度覆盖”。
-- 不要把大列表一次性渲染成不可滚动区域；任务会话列表限制高度并可滚动。
-- Bot 拖动顺序保存在插件 `space.storage` 的 `assistant-model-batch.bot-order.v1`；Mira 当前没有官方 Bot 排序接口，不要改宿主 Bot 顺序。
+- 运行状态以 host 真实 `status` 为准：绿=运行中，橙=等待用户处理，红=报错。Mira 目前只提供粗粒度状态（running / waiting / error / idle），不提供具体报错原因或等待类型时，界面只展示可确认的信息，不编造原因。
+- 等待和报错状态可点击直达对应会话；卡片汇总仍原位更新，不整页重绘、不抢键盘焦点、不重置下拉或列表滚动位置。实时轮询也不改用户真实配置。
+- 运行行比较会话当前实际模型与当前有效目标模型：一致时隐藏模型名且不显示“同步此模型”；不一致时才在“同步此模型”旁显示当前模型。没有有效目标模型时不显示同步入口。
+- “同步此模型”是否显示必须按真实模型差异判断，不能被草稿 dirty 状态、别名/前缀/空白或原始字符串格式差异误触发；比较前按模型规范标识归一，只有真实不同才显示并允许写入。
+- 运行会话关联的 `T-xx` 事项 chip 保持轻量紧凑；悬停显示完整事项标题，点击打开对应事项卡片，不新增常驻事项区。
+- 卡片布局默认单列，面板拉宽也不自动变多列；设置中提供多列开关，默认关闭并持久化到插件 storage。窄屏/手机即使开启了多列，也强制单列。
+- 多列列数按面板容器宽度判断，不按窗口宽度；切换开关原位生效，不刷新整页，保留滚动位置、展开状态与已输入草稿。
 
-## 发布
+## 视觉与交互约定
 
-- 功能版本按 minor 递增；当前 0.9.x 线。
-- 市场发布需要公开 GitHub 仓库、`mira-plugin` topic、每个版本一个 tag，并人工审核；本地先 `plugin check`/`pack`。
-- 不主动删除或回滚其他线程的改动；提交只 add 本任务明确文件。
+- 小圆角、轻边框：控件约 4px、卡片/浮层约 6px；禁止 999px 胶囊大圆角、厚重大边框和大面积白底圆角按钮框；头像和状态小圆点保持圆形。
+- 运行会话行的跳转按钮统一使用「话题」「会话」文案：有任务卡片位置时显示「话题」，点击仍打开任务话题卡片，`title` 可保留“打开任务话题”的完整说明；普通会话只显示「会话」。两者统一浅色中性样式与点击热区，彼此不再一蓝一白；保留键盘 `focus-visible`，不残留鼠标点击焦点蓝框。只有强调动作（如“同步此模型”）和状态语义（等待橙/报错红）使用强调色。
+- 标题栏右侧图标顺序固定为搜索、指南、设置；设置使用传统齿轮 SVG。设置面板集中放同步设置、显示开关等，底部显示当前版本与运行方式。
+- 每行按该会话实际可用的跳转目标显示入口，不渲染必然失败的入口；入口的可见文案与打开目标保持上节约定。
+- 新增按钮/提示必须说明副作用，尤其是“清除强度覆盖”。长列表限制高度并可滚动，不要把大列表一次性铺成不可滚动区域。
+- Bot 拖动顺序保存在 `space.storage` 的 `assistant-model-batch.bot-order.v1`；Mira 当前没有官方 Bot 排序接口，不要改宿主 Bot 顺序。预设同样只存插件自己的 storage，不写入 Bot 配置，不要随意重命名已有存储键。
+
+## 任务流转动画与提示
+
+- 纸飞机表示跨 Bot 任务流转：任务交接时从发起 Bot 飞向执行 Bot，完成时反向飞回；同一 Bot 自己执行不飞。
+- 动画要慢速、弧线轨迹，机头随切线转向；切回面板或原位刷新时不能被清掉，也不重播历史任务。
+- 尊重 `prefers-reduced-motion` 和设置中的流转动画开关；关闭动画时只显示短暂文字提示。首次打开可补播当前正在运行的跨 Bot 任务，不重放已有历史。
+- 流转提示框悬浮在面板底部模型选择区下方，不能遮挡下拉与底部操作；自动消失，保留任务话题入口供必要时点击。
+
+## 版本信息与本机生效
+
+- 标题右侧显示轻量版本号，点击打开版本与更新说明浮层；升级到未看过的新版本时显示一次小红点和一次性提示，关闭后记住该版本，首次安装不误报升级。使用 `assistant-model-batch.last-seen-version.v1` 记录已读版本。
+- 真实版本从 `plugin.json` 读取（桥接随快照返回），不要在页面里另写一份“当前版本”常量；更新说明（页面内置 changelog）用用户能理解的中文写用户可见变化，新增版本时同步更新。
+- 区分本地安装版 `assistant-model-batch@direct`（安装缓存副本）和 dev 调试挂载（工作区带 `.git`，支持热更新）。本地安装版更新后，用户已打开的旧页面不会自动变成新版本，需关闭重开页面，必要时重启 Mira；设置底部显示运行方式，便于排查。
+- 首次成功读取后把快照缓存到 `assistant-model-batch.snapshot-cache.v1`；再次打开或手动刷新先显示缓存卡片，再后台静默刷新并原位更新，不白屏、不重置滚动/展开/下拉，顶部仅给“更新中…”的轻提示。首次无缓存时正常加载。
+- 版本号沿用当前 `0.9.x` 的 patch 递增实践：常规功能、修复、文案与素材更新都升 patch（如 `0.9.13` → `0.9.16`）；出现不兼容变更、需要用户迁移的数据/接口调整或跨代结构调整时才升 minor；major 只用于长期稳定后的重大不兼容版本。发布时保持 `plugin.json`、README、页面 changelog、内置指南和 `docs/user-guide.md` 一致。
+
+## 页面与发布
+
+- 页面是单文件、无构建；图片使用 `pro.mira/` 内资源。不要引入外部 CDN 或运行时构建依赖。
+- 发布前运行 `mirasim-publish plugin check .`，需要安装包时再 `pack`。发布前核对各文档中“是否改已有会话”“清除强度覆盖”“默认时间范围”等表述一致，并确认市场素材与当前界面/定位一致。
+- 市场发布依赖公开 GitHub 仓库、`mira-plugin` topic、每个版本一个 tag 和人工审核；本地先完成测试、校验与打包。未明确要求时不 push、不打 tag。
