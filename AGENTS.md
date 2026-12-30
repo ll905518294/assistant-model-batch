@@ -13,7 +13,7 @@
 - 用简体中文写提交信息、说明和用户可见文案；代码标识符保留英文。页面文案沿用现有中文风格，`plugin.json` 保留中英文元数据。
 - 修改后运行与改动最相关的验证：
   - `node tests/bridge-core.test.mjs` 和 `node tests/bridge-inbox.test.mjs`
-  - UI 改动运行对应隔离浏览器回归：`tests/ui-run-actions.browser.mjs`、`tests/ui-run-status-sync.browser.mjs`、`tests/ui-flow-view.browser.mjs`、`tests/ui-refresh-cache.browser.mjs`、`tests/ui-version-info.browser.mjs`、`tests/ui-inbox-workbench.browser.mjs`、`tests/ui-session-tools.browser.mjs`（官方入口 `tests/run-ui-browser-tests.mjs` 已含全部 10 套）
+  - UI 改动运行对应隔离浏览器回归：`tests/ui-run-actions.browser.mjs`、`tests/ui-flow-view.browser.mjs`、`tests/ui-refresh-cache.browser.mjs`、`tests/ui-run-status-sync.browser.mjs`、`tests/ui-version-info.browser.mjs`、`tests/ui-flow-motion.browser.mjs`、`tests/ui-layout-look.browser.mjs`、`tests/ui-workbench.browser.mjs`、`tests/ui-inbox-workbench.browser.mjs`、`tests/ui-session-tools.browser.mjs`、`tests/ui-merge-status.browser.mjs`（官方入口 `tests/run-ui-browser-tests.mjs` 已含全部 11 套；在 ego-browser nodejs 中运行时用动态 `await import("file:///…/tests/run-ui-browser-tests.mjs")` 加载，不要直接用 stdin 管道跑该文件，否则相对模块路径解析失败）
   - `mirasim-publish plugin check .`
 - 需要更新可安装包时运行 `mirasim-publish plugin pack . dist-plugin`；不要手改 `dist-plugin`。
 - 新增或修改桥接逻辑必须补 `tests/bridge-core.test.mjs` 的隔离测试，使用假 CLI/假会话；不要对真实用户会话调用 `setSessionModel`、`apply_batch` 或 `sync_session_model`。
@@ -35,6 +35,12 @@
 - 会话未读标记用官方 `setSessionMark`（无直接 ack，靠同一 WS 顺序发 `watchSessionMarks on:true` 读回 `sessionMarks.marks[key]` 校验）；会话归档用 `setSessionArchived`（无 ack，发完同连接 `getSessionRow` 回读 `row.archived`）。两个工具归 `triage` 串行队列。未读列表读取可读本机 `session-marks.json` 的 `people[uid]`（uid 取自 `triageView.view.uid`）。
 - 用量成本来自 `getTrafficStats`（`bucket:"week", groupBy:"kind"`），桥接缓存 120 秒。账本里的会话键是不带 `agent:` 前缀的原生 UUID，而 `sessionKey` 带前缀——匹配时必须同时兼容 `key` 与 `slice(indexOf(":")+1)`（全景的 `LP` 规则）。花费显示严格按全景 `rMe`/`bA` 规则：`usd==null` 显示 `—`，部分未计价用 `≥`，绝不把未计价 0 当免费。
 - 「全部收起」必须置 `state.manualCollapsedAll = true`，并让 `applyAttentionAutoExpand`/`syncAutoExpandedRuns` 在它为 true 时不自动重开；用户手动点卡片 run/attention pill 或切换视图/时间档时清除该标志。会话详情卡默认收起（`state.expandedDetailSessions`），展开后 `runPanelSignature` 须含 `detailOpen` 以原位更新，且卡内不嵌套按钮外框。
+
+## 同一事项双状态合并约定（0.9.31）
+
+- `pairSessionsWithAttention(sessions, items)` 只在 `view === "all"` 合并：严格 1 对 1，Pass 1 按 `item.itemNo`（或 badge `T-n`）等于会话 `sessionBadges[key].no` / `sessionItems[key].no`；Pass 2 仅用 `item.thread`（不要用 `taskRecord` 裸记录号，避免误并测试夹具与普通任务字段）匹配 `sessionThreadNumberFor(session)`，且双方都有 `room` 时必须相等。**禁止按裸 `sessionKey` 合并**，否则无法支持跨接替会话且容易误并。
+- 合并行渲染在 `.run-sessions`（`.run-sessions-row.merged-state-row`，`dataset.mergedAttentionId` 记录事项 id），未合并项留在 `.attention-panel`；有合并行时面板标题用 `panel.dataset.labelText = "事项与状态 · N"`，确保二次 `orderPanelGroups` 不覆盖回「会话状态」。顶部 `.attention-pill` 只计未合并项。
+- 布局：`.bot-content` 为 `display: contents`（仅 `.bot-head` 在第 1 行第 2 列，其余面板 `grid-column: 1 / -1` 与头像左沿对齐，无左侧空白带）。行内标签（`.run-status`、`.attention-state`、`.merged-att-state`）统一 20px 高且必须 `flex: none` 防横向挤字；合并行 `.merged-ack-btn` 复用 `.run-icon-btn` 20×20 无边框样式，不能套 `.merged-quick-btns button` 的 6px 横向 padding 和边框。
 
 ## 收件箱整合与任务进度约定（0.9.25）
 

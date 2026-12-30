@@ -1916,6 +1916,8 @@ export function buildSessionOverviewData(sessionsList, { unreadKeys = [], costMa
       creatorUid: typeof row.people?.creator?.userId === "string" ? row.people.creator.userId : "",
       dispatcher: typeof row.task?.dispatcher === "string" ? row.task.dispatcher.trim() : "",
       taskExecutor: taskExecutor(row.task),
+      taskRecord: positiveNumber(row.task?.record) || positiveNumber(row.task?.origin?.seq),
+      room: typeof (row.task?.origin?.room || row.chat?.room) === "string" ? (row.task?.origin?.room || row.chat?.room) : "",
       chatAssistant: typeof row.chat?.assistant === "string" ? row.chat.assistant.trim() : "",
       archived: row.archived === true,
       forked: Boolean(row.forkedFrom),

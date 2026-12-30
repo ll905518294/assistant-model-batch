@@ -697,6 +697,7 @@
 
     .run-status {
       display: inline-flex;
+      flex: none;
       align-items: center;
       position: relative;
       min-height: 0;
@@ -5626,6 +5627,73 @@
     .detail-line.error {
       color: var(--bad);
     }
+
+    .merged-att-state {
+      flex: none;
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+    }
+
+    .run-icon-btn.merged-ack-btn {
+      width: 20px;
+      min-width: 20px;
+      max-width: 20px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+
+    .merged-quick-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+      margin-left: 2px;
+    }
+
+    .merged-quick-btns button,
+    .merged-reply-btn {
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      padding: 0 6px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 10px;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .merged-quick-btns button.active {
+      background: color-mix(in srgb, var(--primary) 10%, var(--card));
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+    }
+
+    .detail-footer-actions {
+      margin-top: 5px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .detail-footer-actions .detail-inline-reply-btn {
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+    }
+
+    .merged-reply-handle {
+      grid-column: 1 / -1;
+      width: 100%;
+      margin-top: 3px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
   </style>
 </head>
 <body>
@@ -6060,6 +6128,12 @@
                 </section>
               </div>
 
+              <section class="concept-card" style="margin-top:8px">
+                <h3>同一事项只显示一行，并排两种状态（0.9.31）</h3>
+                <p>同一件事（同一 <strong>T-xx 事项号</strong>或同一任务话题号）同时有「会话正在跑」和「待你看 / 等你回复」时，只合并显示成一行，不再上下重复列两次。分区标题相应变为「事项与状态 · N」。</p>
+                <p class="concept-muted">第一行照常是编号、标题与「话题 / 会话」；第二行并排两个软标签——左边是 Bot 正在做什么（思考中 / 执行命令等），右边是事项状态（待你看 / 等你回复），后面紧跟正在做的内容。点行尾对勾可「知道了」（8 秒可撤销）；需要回复的事项默认带回复框，或点详情卡底部「就地回复这条事项」展开。</p>
+              </section>
+
               <section class="concept-card">
                 <h3>编号与标识速查表</h3>
                 <div class="concept-table-wrap">
@@ -6328,6 +6402,9 @@
         inboxBoard: { kept: [], recent: [], p0: null, boardLead: "", counts: {} },
         sessionProgress: {},
         sessionMeta: {},
+        sessionBadges: {},
+        sessionTasks: {},
+        mergedReplyOverride: {},
         sessionCosts: {},
         sessionUnreadSet: new Set(),
         todaySessions: [],
@@ -6380,6 +6457,17 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.31",
+          summary: "同一事项合并一行显示两种状态，不再重复列在两处",
+          items: [
+            "同一事项（同一 T-xx 事项号或同一任务话题号）同时出现在「会话状态」和「待办事项」时，自动合并成一行：第二行并排显示两个软标签——会话正在执行状态（如思考中/执行命令）和事项待处理状态（如待你看/等你回复），后面紧跟 Bot 正在做的内容，一眼看清「Bot 还在做」与「你有内容要看」并存；",
+            "合并后不再在下方「待办事项」区重复列出；当某卡有待办被合并进会话区时，分区标题显示为「事项与状态 · N」，顶部待办小 pill 只统计未合并的剩余项，数字与实际行数一致；",
+            "配对采用 1 对 1 严格匹配（优先按 T-xx 事项号，其次按带同房间校验的任务话题号），支持跨接替会话合并（待办挂在旧会话 key、会话已切到新会话也能正确配对），不同任务绝不误并；",
+            "合并行保留完整处理能力：「待你看 / 纯确认」类行尾多一个对勾小图标一键「知道了」（8 秒内可撤销），展开「详情」卡底部可点「就地回复这条事项」展开或收起回复框；「等你回复」类默认展开紧凑回复输入行与快捷短语；原会话详情、标未读、归档图标照常可用；",
+            "沿用两行布局、小圆角轻边框与统一外框高度（行内状态与按钮全部 20px），手机 360px 非触屏与触屏下均无横向溢出。",
+          ],
+        },
         {
           version: "0.9.30",
           summary: "全景轻量整合：会话未读标记、会话归档、详情就地展开与今日时间档",
@@ -7205,6 +7293,8 @@
           ? boardData.progressBySession
           : {};
         state.sessionMeta = boardData.sessionMeta && typeof boardData.sessionMeta === "object" ? boardData.sessionMeta : {};
+        state.sessionBadges = boardData.badgesBySession && typeof boardData.badgesBySession === "object" ? boardData.badgesBySession : {};
+        state.sessionTasks = boardData.tasksBySession && typeof boardData.tasksBySession === "object" ? boardData.tasksBySession : {};
         state.sessionCosts = boardData.costsBySession && typeof boardData.costsBySession === "object" ? boardData.costsBySession : {};
         state.sessionUnreadSet = new Set(Array.isArray(boardData.unreadKeys) ? boardData.unreadKeys : []);
         state.todaySessions = Array.isArray(boardData.todaySessions) ? boardData.todaySessions : [];
@@ -7378,8 +7468,12 @@
           card.className = "run-detail-card";
           row.append(card);
         }
-        if (card.dataset.signature === sig) return;
-        card.dataset.signature = sig;
+        const mergedItem = row.classList.contains("merged-state-row")
+          ? state.attentionItems.find((entry) => entry.id === row.dataset.mergedAttentionId) || null
+          : null;
+        const detailReplyOpen = mergedItem ? isMergedReplyOpen(key, mergedItem) : false;
+        if (card.dataset.signature === sig + `|mr=${mergedItem ? (detailReplyOpen ? 1 : 0) : 0}`) return;
+        card.dataset.signature = sig + `|mr=${mergedItem ? (detailReplyOpen ? 1 : 0) : 0}`;
         card.replaceChildren();
 
         const tags = document.createElement("div");
@@ -7460,6 +7554,22 @@
         tailLine.textContent = failure ? `停止原因：${failure}` : `最近回复：${meta.preview || "—"}`;
         tailLine.title = failure || meta.preview || "";
         card.append(tailLine);
+        if (mergedItem) {
+          const foot = document.createElement("div");
+          foot.className = "detail-footer-actions";
+          const rb = document.createElement("button");
+          rb.type = "button";
+          rb.className = "attention-btn detail-inline-reply-btn";
+          rb.textContent = detailReplyOpen ? "收起回复框" : "就地回复这条事项";
+          rb.title = "在合并行下方展开/收起回复输入框";
+          rb.addEventListener("click", (event) => {
+            event.stopPropagation();
+            state.mergedReplyOverride[key] = !isMergedReplyOpen(key, mergedItem);
+            renderLiveState();
+          });
+          foot.append(rb);
+          card.append(foot);
+        }
       }
 
       function setInboxView(view) {
@@ -10841,6 +10951,18 @@
         if (!panel) return;
         event.stopPropagation();
         const action = button.dataset.runAction;
+        if (action === "merged-ack") {
+          const item = state.attentionItems.find((entry) => entry.id === button.dataset.attentionId);
+          if (item) void submitAttentionAction(item, "dismiss");
+          return;
+        }
+        if (action === "merged-reply") {
+          const sk = button.dataset.sessionKey || button.closest(".run-sessions-row")?.dataset.sessionKey || "";
+          const item = state.attentionItems.find((entry) => entry.id === button.dataset.attentionId);
+          if (sk && item) state.mergedReplyOverride[sk] = !isMergedReplyOpen(sk, item);
+          renderLiveState();
+          return;
+        }
         if (action === "toggle-detail" || action === "toggle-unread" || action === "toggle-archive") {
           const rowEl = button.closest(".run-sessions-row");
           const sessionKey = button.dataset.sessionKey || rowEl?.dataset.sessionKey || "";
@@ -10874,15 +10996,175 @@
         }
       }
 
-      function makeRunPanel(assistant, runningForBot) {
+      function sessionItemNumberFor(session) {
+        const key = session?.sessionKey || "";
+        const badge = state.sessionBadges?.[key];
+        if (badge && badge.kind === "item" && Number(badge.no) > 0) return Number(badge.no);
+        const itemNo = Number(state.sessionItems?.[key]?.no || 0);
+        return itemNo > 0 ? itemNo : 0;
+      }
+
+      function sessionThreadNumberFor(session) {
+        const key = session?.sessionKey || "";
+        const t = Number(state.sessionTasks?.[key]?.thread || 0);
+        if (t > 0) return t;
+        const m = Number(state.sessionMeta?.[key]?.taskRecord || 0);
+        if (m > 0) return m;
+        const own = Number(session?.taskRecord || 0);
+        if (own > 0) return own;
+        return Number(taskRecordForSession(session)) || 0;
+      }
+
+      function attentionItemNumber(item) {
+        const n = Number(item?.itemNo || 0);
+        if (n > 0) return n;
+        const m = /^T-(\d+)$/.exec(item?.badge?.text || "");
+        return m ? Number(m[1]) : 0;
+      }
+
+      function pairSessionsWithAttention(sessions, items) {
+        const pairs = new Map();
+        const usedSessions = new Set();
+        const usedItems = new Set();
+        const list = Array.isArray(sessions) ? sessions : [];
+        const todo = Array.isArray(items) ? items : [];
+        for (const item of todo) {
+          const itemNo = attentionItemNumber(item);
+          if (!(itemNo > 0)) continue;
+          const match = list.find((s) => !usedSessions.has(s.sessionKey) && sessionItemNumberFor(s) === itemNo);
+          if (match) {
+            usedSessions.add(match.sessionKey);
+            usedItems.add(item.id);
+            pairs.set(match.sessionKey, item);
+          }
+        }
+        for (const item of todo) {
+          if (usedItems.has(item.id)) continue;
+          const tNo = Number(item?.thread || 0);
+          if (!(tNo > 0)) continue;
+          const match = list.find((s) => {
+            if (usedSessions.has(s.sessionKey)) return false;
+            if (sessionThreadNumberFor(s) !== tNo) return false;
+            const itemRoom = item.room || "";
+            const sessRoom = state.sessionMeta?.[s.sessionKey]?.room || "";
+            return !itemRoom || !sessRoom || itemRoom === sessRoom;
+          });
+          if (match) {
+            usedSessions.add(match.sessionKey);
+            usedItems.add(item.id);
+            pairs.set(match.sessionKey, item);
+          }
+        }
+        return { pairs, unmergedAttention: todo.filter((item) => !usedItems.has(item.id)) };
+      }
+
+      function isMergedReplyOpen(key, item) {
+        if (Object.prototype.hasOwnProperty.call(state.mergedReplyOverride, key)) {
+          return Boolean(state.mergedReplyOverride[key]);
+        }
+        return attentionNeedsReply(item);
+      }
+
+      function syncMergedReplyHandle(row, item) {
+        const key = row.dataset.sessionKey || "";
+        const open = isMergedReplyOpen(key, item);
+        let handle = row.querySelector(".merged-reply-handle");
+        if (!open) {
+          if (handle) handle.remove();
+          return;
+        }
+        const st = state.attentionActionStates[item.id] || null;
+        const busy = st?.busy === true;
+        const sig = JSON.stringify({
+          id: item.id, busy, mode: st?.mode || "", error: st?.error || "",
+          needsReply: attentionNeedsReply(item),
+          actions: item.actions || [], suggestions: item.suggestedReplies || [],
+        });
+        if (!handle) {
+          handle = document.createElement("div");
+          handle.className = "attention-handle merged-reply-handle";
+          row.append(handle);
+        }
+        if (handle.dataset.signature === sig) {
+          const input = handle.querySelector(".attention-reply-input");
+          if (input && document.activeElement !== input) input.value = state.attentionDrafts[item.id] ?? "";
+          return;
+        }
+        handle.dataset.signature = sig;
+        handle.replaceChildren();
+        const mkBtn = (cls, label, fn, titleText = "") => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = cls;
+          btn.textContent = label;
+          btn.dataset.label = label;
+          btn.disabled = busy;
+          if (titleText) btn.title = titleText;
+          btn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            if (!btn.disabled) fn();
+          });
+          return btn;
+        };
+        if (attentionNeedsReply(item)) {
+          const line = document.createElement("div");
+          line.className = "attention-reply-line";
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "attention-reply-input";
+          input.placeholder = "输入回复内容…";
+          input.maxLength = 8000;
+          input.value = state.attentionDrafts[item.id] ?? "";
+          input.disabled = busy;
+          input.addEventListener("input", () => { state.attentionDrafts[item.id] = input.value; });
+          input.addEventListener("click", (event) => event.stopPropagation());
+          input.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+              event.preventDefault();
+              void submitAttentionAction(item, "reply");
+            }
+          });
+          const sendLabel = busy && st?.mode === "reply" ? "发送中…" : st?.error && st?.mode === "reply" ? "重试发送" : "发送";
+          line.append(input, mkBtn("attention-btn primary", sendLabel, () => { void submitAttentionAction(item, "reply"); }));
+          handle.append(line);
+        }
+        const extra = document.createElement("div");
+        extra.className = "attention-extra-line";
+        if (attentionNeedsReply(item)) {
+          for (const sg of (item.suggestedReplies || []).slice(0, 3)) {
+            extra.append(mkBtn("attention-chip", sg.label, () => {
+              state.attentionDrafts[item.id] = sg.text;
+              const inp = handle.querySelector(".attention-reply-input");
+              if (inp) { inp.value = sg.text; inp.focus(); }
+            }, sg.text));
+          }
+          extra.append(mkBtn("attention-btn", attentionDismissLabel(item), () => { void submitAttentionAction(item, "dismiss"); }, "关闭这条待办，不发送回复"));
+        } else {
+          const choices = (item.actions || []).filter((a) => a.kind !== "dismiss" && a.id !== "dismiss" && a.risk !== "high").slice(0, 2);
+          for (const entry of choices) {
+            extra.append(mkBtn("attention-btn", entry.label, () => { void submitAttentionAction(item, "choose", { actionId: entry.id }); }));
+          }
+          extra.append(mkBtn("attention-btn primary", attentionDismissLabel(item), () => { void submitAttentionAction(item, "dismiss"); }));
+        }
+        handle.append(extra);
+        if (busy || st?.error) {
+          const fb = document.createElement("span");
+          fb.className = `attention-feedback${st?.error ? " error" : ""}`;
+          fb.setAttribute("role", "status");
+          fb.textContent = busy ? "正在处理…" : st.error;
+          handle.append(fb);
+        }
+      }
+
+      function makeRunPanel(assistant, runningForBot, mergedMap = null) {
         const panel = document.createElement("div");
         panel.className = "run-sessions";
         panel.addEventListener("click", handleRunAction);
-        syncRunPanel(panel, assistant, runningForBot);
+        syncRunPanel(panel, assistant, runningForBot, mergedMap);
         return panel;
       }
 
-      function syncRunPanel(panel, assistant, runningForBot) {
+      function syncRunPanel(panel, assistant, runningForBot, mergedMap = null) {
         const existing = new Map();
         for (const row of [...panel.children]) {
           if (!row.classList.contains("run-sessions-row")) continue;
@@ -10912,13 +11194,14 @@
             actions.className = "run-actions";
             row.append(info, actions);
           }
-          updateRunRow(row, assistant, session);
+          updateRunRow(row, assistant, session, mergedMap ? mergedMap.get(key) || null : null);
           const current = panel.children[index] || null;
           if (current !== row) panel.insertBefore(row, current);
         });
         for (const row of existing.values()) row.remove();
         panel.dataset.runBot = assistant.id;
-        panel.dataset.signature = runPanelSignature(assistant, runningForBot);
+        panel.dataset.labelText = mergedMap && mergedMap.size > 0 ? `事项与状态 · ${runningForBot.length}` : "";
+        panel.dataset.signature = runPanelSignature(assistant, runningForBot, mergedMap);
       }
 
       function taskRecordForSession(session) {
@@ -10928,7 +11211,7 @@
         return Number(stored?.taskRecord) || 0;
       }
 
-      function updateRunRow(row, assistant, session) {
+      function updateRunRow(row, assistant, session, mergedAttention = null) {
         const isDoneStatus = session.status === "completed" || session.status === "idle" || session.status === "done";
         const tone = isDoneStatus
           ? "done"
@@ -10937,8 +11220,9 @@
             : session.status === "error"
               ? "error"
               : "running";
-        row.className = `run-sessions-row status-${tone}`;
+        row.className = `run-sessions-row status-${tone}${mergedAttention ? " merged-state-row" : ""}`;
         row.dataset.sessionKey = session.sessionKey;
+        row.dataset.mergedAttentionId = mergedAttention ? mergedAttention.id : "";
 
         const title = row.querySelector(".run-sessions-title");
         const meta = row.querySelector(".run-sessions-meta");
@@ -11085,15 +11369,28 @@
           doingText = `${activity}中，点右侧「会话」查看实时进展`;
         }
         if (doingTextNode.textContent !== doingText) doingTextNode.textContent = doingText;
-        doingTextNode.title = progress?.planFull
-          ? `${progress.planFull}\n${doingText}`
-          : doingText;
+        doingTextNode.title = (mergedAttention ? `事项摘要：${attentionDoingText(mergedAttention)}\n` : "") + (progress?.planFull ? `${progress.planFull}\n${doingText}` : doingText);
         if (meta.firstElementChild !== status) meta.prepend(status);
+        let attStateEl = meta.querySelector(".merged-att-state");
+        if (mergedAttention) {
+          if (!attStateEl) {
+            attStateEl = document.createElement("span");
+            attStateEl.className = "attention-state merged-att-state";
+          }
+          attStateEl.className = `attention-state merged-att-state${mergedAttention.waitState === "failed" ? " tone-err" : attentionNeedsReply(mergedAttention) ? "" : " tone-quiet"}`;
+          attStateEl.textContent = attentionStateLabel(mergedAttention);
+          attStateEl.title = `事项状态：${attStateEl.textContent}（已合并显示，不再在下方待办列表重复列出）`;
+          if (attStateEl.previousSibling !== status) status.after(attStateEl);
+        } else if (attStateEl) {
+          attStateEl.remove();
+          attStateEl = null;
+        }
+        const statusAnchor = attStateEl || status;
         if (queueCount > 0 && queueChip) {
           if (queueChip.parentNode !== meta) meta.append(queueChip);
-          if (queueChip.previousSibling !== status) status.after(queueChip);
+          if (queueChip.previousSibling !== statusAnchor) statusAnchor.after(queueChip);
         }
-        const doAnchor = queueCount > 0 && queueChip && queueChip.parentNode === meta ? queueChip : status;
+        const doAnchor = queueCount > 0 && queueChip && queueChip.parentNode === meta ? queueChip : statusAnchor;
         if (doingTextNode.previousSibling !== doAnchor) doAnchor.after(doingTextNode);
 
         const showModelSync = workbenchVisibility(state.editMode).modelSync;
@@ -11231,6 +11528,16 @@
             disabled: Boolean(busyKind),
           },
         ];
+        if (mergedAttention) {
+          iconDefs.push({
+            cls: "merged-ack-btn",
+            action: "merged-ack",
+            active: false,
+            title: "知道了（收掉这条事项提示，Bot 仍在继续执行；可在 8 秒内撤销）",
+            svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg>',
+            disabled: Boolean(state.attentionActionStates[mergedAttention.id]?.busy),
+          });
+        }
         for (const def of iconDefs) {
           let btn = extraActions.querySelector(`.${def.cls}`);
           if (!btn) {
@@ -11241,6 +11548,8 @@
           btn.title = def.title;
           btn.setAttribute("aria-label", def.title);
           btn.dataset.runAction = def.action;
+          if (def.cls === "merged-ack-btn" && mergedAttention) btn.dataset.attentionId = mergedAttention.id;
+          else delete btn.dataset.attentionId;
           btn.dataset.sessionKey = key;
           btn.disabled = def.disabled;
           btn.classList.toggle("active", def.active);
@@ -11251,14 +11560,18 @@
           }
           if (btn.parentNode !== extraActions) extraActions.append(btn);
         }
+        meta.querySelector(".merged-quick-btns")?.remove();
+        if (mergedAttention) syncMergedReplyHandle(row, mergedAttention);
+        else row.querySelector(".merged-reply-handle")?.remove();
         syncRunDetailCard(row, session);
       }
 
-      function runPanelSignature(assistant, runningForBot) {
+      function runPanelSignature(assistant, runningForBot, mergedMap = null) {
         return JSON.stringify({
           botId: assistant.id,
           editMode: state.editMode,
           rows: runningForBot.map((session) => {
+            const ma = mergedMap ? mergedMap.get(session.sessionKey) || null : null;
             const syncTarget = state.editMode ? runSyncTarget(assistant, session) : null;
             return {
               sessionKey: session.sessionKey,
@@ -11288,6 +11601,13 @@
               cost: state.sessionCosts?.[session.sessionKey] || null,
               model: sessionModelOf(session),
               statusRaw: session.status || "",
+              merged: ma ? {
+                id: ma.id, title: ma.title || "", summary: ma.lineSummary || ma.summary || "",
+                bucket: ma.bucket || "", waitState: ma.waitState || "",
+                actions: ma.actions || [], suggestions: ma.suggestedReplies || [],
+                replyOpen: isMergedReplyOpen(session.sessionKey, ma),
+                actionState: state.attentionActionStates[ma.id] || null,
+              } : null,
             };
           }),
         });
@@ -11606,7 +11926,7 @@
         const desired = [];
         if (runPanelEl) {
           desired.push(
-            ensurePanelLabel(content, "run", `会话状态 · ${runCount}`),
+            ensurePanelLabel(content, "run", runPanelEl.dataset.labelText || `会话状态 · ${runCount}`),
             runPanelEl,
           );
         }
@@ -11724,7 +12044,12 @@
           const viewMode = state.inboxView || "all";
           const fullRunning = runningSessionsFor(assistant);
           const running = viewMode === "all" || viewMode === "running" ? sessionRowsForBot(assistant) : [];
-          const attention = attentionForView(assistant);
+          const rawAttention = attentionForView(assistant);
+          const pairing = viewMode === "all"
+            ? pairSessionsWithAttention(running, rawAttention)
+            : { pairs: new Map(), unmergedAttention: rawAttention };
+          const mergedMap = pairing.pairs;
+          const attention = pairing.unmergedAttention;
           const statusTone = liveStatusTone(fullRunning);
           card.classList.toggle(
             "running",
@@ -11753,9 +12078,9 @@
             removePanelGroup(content, "run", oldPanel);
           } else {
             if (!oldPanel) {
-              content.append(makeRunPanel(assistant, running));
-            } else if (oldPanel.dataset.signature !== runPanelSignature(assistant, running)) {
-              syncRunPanel(oldPanel, assistant, running);
+              content.append(makeRunPanel(assistant, running, mergedMap));
+            } else if (oldPanel.dataset.signature !== runPanelSignature(assistant, running, mergedMap)) {
+              syncRunPanel(oldPanel, assistant, running, mergedMap);
             }
             const runPanelEl = content.querySelector(".run-sessions");
             orderPanelGroups(
@@ -11765,9 +12090,14 @@
               running.length,
               attention.length,
             );
+            const runLabelEl = content.querySelector('.panel-section-label[data-for="run"]');
+            if (runLabelEl) {
+              const nextLabel = mergedMap.size > 0 ? `事项与状态 · ${running.length}` : `会话状态 · ${running.length}`;
+              if (runLabelEl.textContent !== nextLabel) runLabelEl.textContent = nextLabel;
+            }
           }
           const attentionExpanded = state.expandedAttentionBotIds.has(assistant.id);
-          appendAttentionPill(right, assistant, attentionExpanded, attentionFor(assistant));
+          appendAttentionPill(right, assistant, attentionExpanded, attention);
           const oldAttentionPanel = content.querySelector(".attention-panel");
           const showAttentionPanel = attentionExpanded && attention.length > 0;
           if (!showAttentionPanel) {
