@@ -2821,38 +2821,6 @@
       }
     }
 
-    .pane-view-row {
-      display: flex;
-      justify-content: flex-end;
-      padding: 0 2px;
-    }
-
-    .view-tabs {
-      display: inline-flex;
-      gap: 2px;
-      padding: 3px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: color-mix(in srgb, var(--muted) 42%, var(--background));
-    }
-
-    .view-tabs button {
-      min-height: 26px;
-      padding: 0 12px;
-      border-color: transparent;
-      border-radius: 7px;
-      background: transparent;
-      color: var(--muted-foreground);
-      font-size: 11px;
-    }
-
-    .view-tabs button[aria-selected="true"] {
-      border-color: var(--border);
-      background: var(--card);
-      color: var(--foreground);
-      box-shadow: 0 1px 2px color-mix(in srgb, #1e293b 8%, transparent);
-    }
-
     .flow-ribbon {
       display: flex;
       align-items: center;
@@ -2863,14 +2831,6 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       background: color-mix(in srgb, var(--muted) 26%, var(--background));
-    }
-
-    .cards-view {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      gap: 8px;
-      min-height: 0;
     }
 
     .flow-ribbon-label {
@@ -3140,140 +3100,6 @@
       color: var(--primary);
     }
 
-    .flow-view {
-      display: grid;
-      flex: 1;
-      align-content: start;
-      gap: 8px;
-      width: 100%;
-      max-width: 760px;
-      min-height: 0;
-      overflow: auto;
-      padding: 4px 2px 6px;
-      scrollbar-width: thin;
-    }
-
-    .flow-view-note {
-      margin: 0;
-      color: var(--muted-foreground);
-      font-size: 10.5px;
-      line-height: 1.55;
-    }
-
-    .flow-view-note code {
-      padding: 1px 4px;
-      border-radius: 4px;
-      background: color-mix(in srgb, var(--muted) 50%, transparent);
-      color: var(--foreground);
-      font: 10px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
-    }
-
-    .flow-record-card {
-      padding: 9px 10px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--card);
-    }
-
-    .flow-record-head {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .flow-record-head h3 {
-      margin: 0;
-      font-size: 12px;
-      line-height: 1.4;
-      overflow-wrap: anywhere;
-    }
-
-    .flow-record-note {
-      color: var(--muted-foreground);
-      font-size: 10px;
-    }
-
-    .flow-steps {
-      display: grid;
-      gap: 0;
-      margin: 8px 0 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .flow-step {
-      position: relative;
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      padding-bottom: 10px;
-    }
-
-    .flow-step:last-child {
-      padding-bottom: 0;
-    }
-
-    .flow-step::before {
-      content: "";
-      position: absolute;
-      left: 4px;
-      top: 10px;
-      bottom: 0;
-      width: 1px;
-      background: var(--border);
-    }
-
-    .flow-step:last-child::before {
-      display: none;
-    }
-
-    .flow-step-dot {
-      position: relative;
-      z-index: 1;
-      width: 9px;
-      height: 9px;
-      flex: none;
-      margin-top: 3px;
-      border: 2px solid var(--border);
-      border-radius: 50%;
-      background: var(--card);
-    }
-
-    .flow-step.is-active .flow-step-dot {
-      border-color: var(--primary);
-      background: var(--primary);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
-    }
-
-    .flow-step.is-done .flow-step-dot {
-      border-color: var(--ok);
-      background: var(--ok);
-    }
-
-    .flow-step-body {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .flow-step-k {
-      color: var(--muted-foreground);
-      font-size: 10px;
-      font-weight: 650;
-      letter-spacing: .03em;
-    }
-
-    .flow-step p {
-      margin: 1px 0 0;
-      font-size: 11px;
-      line-height: 1.5;
-      overflow-wrap: anywhere;
-    }
-
-    .flow-step p b {
-      font-weight: 650;
-    }
-
     #flow-overlay {
       position: fixed;
       inset: 0;
@@ -3319,19 +3145,6 @@
     }
 
     @media (max-width: 760px) {
-      .pane-view-row {
-        justify-content: stretch;
-      }
-
-      .view-tabs {
-        width: 100%;
-      }
-
-      .view-tabs button {
-        flex: 1;
-        min-height: 44px;
-      }
-
       .flow-ribbon {
         padding: 6px;
       }
@@ -3413,21 +3226,13 @@
         </div>
       </div>
 
-      <div class="pane-view-row">
-        <div class="view-tabs" role="tablist" aria-label="面板视图">
-          <button id="tab-cards" type="button" role="tab" aria-selected="true" aria-controls="cards-view" data-flow-view="cards">卡片</button>
-          <button id="tab-flow" type="button" role="tab" aria-selected="false" aria-controls="flow-view" data-flow-view="flow">流转记录</button>
-        </div>
-      </div>
-
       <div id="search-row" class="search-row" hidden>
         <input id="bot-search" type="search" autocomplete="off" placeholder="搜索 Bot 名称或 id" aria-label="搜索 Bot" />
       </div>
 
-      <div id="cards-view" class="cards-view" role="tabpanel" aria-labelledby="tab-cards">
-        <div id="flow-ribbon" class="flow-ribbon" aria-label="当前任务流转"></div>
+      <div id="flow-ribbon" class="flow-ribbon" aria-label="当前任务流转" hidden></div>
 
-        <div class="scroll-area">
+      <div class="scroll-area">
         <section id="error-box" class="notice error" hidden>
           <div id="error-title" class="notice-title">读取失败</div>
           <div id="error-body" class="notice-body"></div>
@@ -3451,10 +3256,7 @@
             <div id="disabled-bot-list" class="bot-list disabled-bot-list" role="list" hidden></div>
           </div>
         </section>
-        </div>
       </div>
-
-      <div id="flow-view" class="flow-view" role="tabpanel" aria-labelledby="tab-flow" hidden></div>
     </section>
 
     <section class="card action-pane" aria-label="设置与保存">
@@ -3708,8 +3510,8 @@
             <p>改动先进入草稿。只有点击右下角“应用”并在 Mira 确认框中确认后，才会写入 Bot 默认配置。</p>
           </details>
           <details>
-            <summary>卡片上的「已交给 / 来自」和「流转记录」怎么看？</summary>
-            <p>它们读取真实任务会话：卡片显示谁派给谁、当前状态和任务话题入口，流转记录按“派发 → 执行 → 返回”列出最近 300 个任务会话。Mira 没有提供明确回传确认时只显示「已完成」，不会推断「已返回」；首次打开也不会回放历史交接动画。</p>
+            <summary>卡片上的「已交给 / 来自」和流转动画怎么看？</summary>
+            <p>它们读取真实任务会话，不新增标签页：顶部精简流转条汇总活跃交接，卡片底部显示谁交给谁、当前状态和任务话题入口。Mira 没有提供明确回传确认时只显示「已完成」，不会推断「已返回」；首次打开也不会回放历史交接动画。</p>
           </details>
         </div>
       </div>
@@ -3805,7 +3607,6 @@
         suppressCardClickUntil: 0,
         runAnimation: true,
         runAutoExpand: true,
-        flowView: "cards",
         flowDetails: {},
         knownFlowKeys: new Set(),
         flowBaselineReady: false,
@@ -3830,7 +3631,8 @@
       const RUN_ANIMATION_STORAGE_KEY = "assistant-model-batch.run-animation.v1";
       const RUN_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.run-auto-expand.v1";
       const FLOW_ANIMATION_STORAGE_KEY = "assistant-model-batch.flow-animation.v1";
-      const CARD_FLOW_LIMIT = 6;
+      const CARD_FLOW_LIMIT = 5;
+      const RIBBON_FLOW_LIMIT = 3;
       const FLOW_FRESH_MS = 15 * 60 * 1000;
 
       function clearResultDismiss() {
@@ -4273,8 +4075,8 @@
         return currentFlows().filter((flow) => !flow.pending && flowIsActive(flow)).length;
       }
 
-      function cardFlowList() {
-        const all = currentFlows();
+      function selectFlows(limit, include = () => true) {
+        const all = currentFlows().filter(include);
         const active = all.filter((flow) => flow.pending || flowIsActive(flow));
         const rest = all
           .filter((flow) => !flow.pending && !flowIsActive(flow))
@@ -4282,7 +4084,7 @@
         const chosen = [...active];
         const seen = new Set(chosen.map((flow) => flow.sessionKey));
         for (const flow of rest) {
-          if (chosen.length >= CARD_FLOW_LIMIT) break;
+          if (chosen.length >= limit) break;
           if (seen.has(flow.sessionKey)) continue;
           chosen.push(flow);
           seen.add(flow.sessionKey);
@@ -4290,6 +4092,14 @@
         return chosen.sort(
           (left, right) => (right.updatedAt || 0) - (left.updatedAt || 0),
         );
+      }
+
+      function cardFlowList() {
+        return selectFlows(CARD_FLOW_LIMIT);
+      }
+
+      function ribbonFlowList() {
+        return selectFlows(RIBBON_FLOW_LIMIT, (flow) => !flow.selfExecuted);
       }
 
       function flowMatchesAssistant(botRef, assistant) {
@@ -4332,25 +4142,6 @@
         return `任务话题 #${seq}`;
       }
 
-      function flowTimeText(flow) {
-        const at = positiveFlowNumber(flow?.taskAt)
-          || positiveFlowNumber(flow?.createdAt)
-          || positiveFlowNumber(flow?.updatedAt);
-        if (!at) return "";
-        const date = new Date(at);
-        if (Number.isNaN(date.getTime())) return "";
-        const sameDay = date.toDateString() === new Date().toDateString();
-        return sameDay
-          ? date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false })
-          : date.toLocaleString("zh-CN", {
-            month: "2-digit",
-            day: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          });
-      }
-
       function flowFocusKey() {
         return state.flowPinnedId || state.flowHoverId || "";
       }
@@ -4376,7 +4167,7 @@
         const target = normalizeChatTarget(flow.chatRoom, flow.chatSeq);
         if (!target) return null;
         return flowButton(
-          "任务话题",
+          flowTopicText(flow),
           `打开${flowTopicText(flow)}`,
           true,
           () => openTaskChat(target.room, target.seq),
@@ -4437,15 +4228,6 @@
         status.textContent = info.text;
         meta.append(status);
 
-        if (role === "source") {
-          const topicText = flowTopicText(flow);
-          if (topicText) {
-            const topic = document.createElement("span");
-            topic.className = "flow-tag muted";
-            topic.textContent = topicText;
-            meta.append(topic);
-          }
-        }
         if (role === "incoming" && flow.returned) {
           const returned = document.createElement("span");
           returned.className = "flow-tag out";
@@ -4461,9 +4243,11 @@
         if (role === "source") {
           const topicButton = flowTopicButton(flow);
           if (topicButton) actions.append(topicButton);
-        } else {
+        } else if (role === "incoming") {
           const topicButton = flowTopicButton(flow);
           if (topicButton) actions.append(topicButton);
+          actions.append(flowSessionButton(flow));
+        } else {
           actions.append(flowSessionButton(flow));
         }
         if (actions.childNodes.length) row.append(actions);
@@ -4552,25 +4336,18 @@
       function renderRibbon() {
         const box = $("flow-ribbon");
         if (!box) return;
-        const recent = cardFlowList();
-        const list = recent.filter((flow) => !flow.selfExecuted);
-        const truncated = currentFlows().length > recent.length;
+        const list = ribbonFlowList();
         const parallel = parallelFlowCount();
-        const signature = `${flowListSignature(list)}|${state.flowPinnedId}|${state.flowHoverId}|${parallel}|${truncated}`;
+        const signature = `${flowListSignature(list)}|${state.flowPinnedId}|${state.flowHoverId}|${parallel}`;
         if (box.dataset.signature === signature) return;
         box.dataset.signature = signature;
         box.replaceChildren();
+        box.hidden = !list.length;
+        if (!list.length) return;
         const label = document.createElement("span");
         label.className = "flow-ribbon-label";
         label.textContent = "流转";
         box.append(label);
-        if (!list.length) {
-          const empty = document.createElement("span");
-          empty.className = "flow-ribbon-empty";
-          empty.textContent = "还没有派出任务：Mira Bot 正在自己处理。";
-          box.append(empty);
-          return;
-        }
         for (const flow of list) {
           const chip = document.createElement("button");
           chip.type = "button";
@@ -4590,12 +4367,6 @@
           status.textContent = info.text;
           chip.append(route, status);
           box.append(chip);
-        }
-        if (truncated) {
-          const more = document.createElement("span");
-          more.className = "flow-ribbon-empty";
-          more.textContent = "更多见流转记录";
-          box.append(more);
         }
         if (parallel >= 2) {
           const badge = document.createElement("span");
@@ -4618,229 +4389,10 @@
         }
       }
 
-      function appendFlowText(parent, parts) {
-        for (const part of Array.isArray(parts) ? parts : [parts]) {
-          if (part && typeof part === "object" && "b" in part) {
-            const strong = document.createElement("b");
-            strong.textContent = String(part.b);
-            parent.append(strong);
-          } else {
-            parent.append(document.createTextNode(String(part ?? "")));
-          }
-        }
-      }
-
-      function buildFlowStep(kind, stepClass, textParts, actions = []) {
-        const step = document.createElement("li");
-        step.className = `flow-step${stepClass ? ` ${stepClass}` : ""}`;
-        const dot = document.createElement("span");
-        dot.className = "flow-step-dot";
-        dot.setAttribute("aria-hidden", "true");
-        const body = document.createElement("div");
-        body.className = "flow-step-body";
-        const label = document.createElement("span");
-        label.className = "flow-step-k";
-        label.textContent = kind;
-        const text = document.createElement("p");
-        appendFlowText(text, textParts);
-        body.append(label, text);
-        step.append(dot, body, ...actions);
-        return step;
-      }
-
-      function renderFlowView() {
-        if (state.flowView !== "flow") return;
-        const box = $("flow-view");
-        if (!box) return;
-        const flows = currentFlows().sort(
-          (left, right) => (right.updatedAt || 0) - (left.updatedAt || 0),
-        );
-        const signature = JSON.stringify({
-          loading: state.loading,
-          error: state.sessionsError,
-          sessions: state.sessions.length,
-          withoutTime: state.sessionsWithoutTime,
-          flows: flows.map((flow) => ({
-            id: flow.sessionKey,
-            title: flow.title,
-            status: flow.effectiveStatus,
-            activity: flow.activity,
-            pending: flow.pending,
-            returned: flow.returned,
-            updatedAt: flow.updatedAt,
-            dispatcher: flow.dispatcher,
-            executor: flow.executor,
-            chatSeq: flow.chatSeq,
-            taskAt: flow.taskAt,
-            selfExecuted: flow.selfExecuted,
-          })),
-        });
-        if (box.dataset.signature === signature) return;
-        const scrollTop = box.scrollTop;
-        box.dataset.signature = signature;
-        box.replaceChildren();
-
-        const note = document.createElement("p");
-        note.className = "flow-view-note";
-        if (state.sessionsError) {
-          note.textContent = `读取任务会话失败：${state.sessionsError}`;
-        } else {
-          const extra = state.sessionsWithoutTime
-            ? `；另有 ${state.sessionsWithoutTime} 条因时间不可确认未纳入`
-            : "";
-          note.textContent =
-            `数据范围：最近 300 个任务会话，当前读取 ${state.sessions.length} 条${extra}。`
-            + "按会话最后活动时间倒序；多跳任务不合并，未提供回传确认时只显示可确认状态与任务话题入口。";
-        }
-        box.append(note);
-
-        if (!flows.length) {
-          const empty = document.createElement("p");
-          empty.className = "flow-view-note";
-          empty.textContent = state.loading
-            ? "正在读取任务会话..."
-            : "还没有可确认的任务流转。";
-          box.append(empty);
-          box.scrollTop = scrollTop;
-          return;
-        }
-
-        const otherIsActive = (flow) =>
-          flow.effectiveStatus === "running"
-          || flow.effectiveStatus === "waiting"
-          || flow.effectiveStatus === "error";
-        const activeOthers = (flow) => flows.filter((other) =>
-          other.sessionKey !== flow.sessionKey
-          && !other.pending
-          && otherIsActive(other));
-
-        for (const flow of flows) {
-          const card = document.createElement("section");
-          card.className = "flow-record-card";
-          card.dataset.flowCard = flow.sessionKey;
-          const head = document.createElement("div");
-          head.className = "flow-record-head";
-          const title = document.createElement("h3");
-          title.textContent = flow.title || flow.sessionKey;
-          const status = document.createElement("span");
-          const info = flowStatusInfo(flow, flow.selfExecuted ? "target" : "source");
-          status.className = `flow-status ${info.cls}`;
-          status.textContent = info.text;
-          head.append(title, status);
-          const parallel = activeOthers(flow);
-          if (!flow.selfExecuted && !flow.pending && flow.effectiveStatus === "running" && parallel.length) {
-            const parallelNote = document.createElement("span");
-            parallelNote.className = "flow-record-note";
-            parallelNote.textContent = `与「${parallel[0].title || parallel[0].sessionKey}」并行`;
-            head.append(parallelNote);
-          }
-          card.append(head);
-
-          const steps = document.createElement("ol");
-          steps.className = "flow-steps";
-          const dispatcherName = flowBotName(flow.dispatcher);
-          const executorName = flowBotName(flow.executor);
-          const topicText = flowTopicText(flow);
-          if (flow.selfExecuted) {
-            const stepClass = flow.effectiveStatus === "completed"
-              ? "is-done"
-              : flow.effectiveStatus === "running"
-                ? "is-active"
-                : "";
-            steps.append(buildFlowStep(
-              "执行",
-              stepClass,
-              [
-                { b: executorName },
-                " 自己处理 · 未转交，没有跨 Bot 交接，因此不产生航线。",
-              ],
-              [flowSessionButton(flow), flowTopicButton(flow)].filter(Boolean),
-            ));
-          } else {
-            const time = flowTimeText(flow);
-            steps.append(buildFlowStep(
-              "派发",
-              "is-done",
-              [
-                { b: dispatcherName },
-                " 把任务交给 ",
-                { b: executorName },
-                time ? ` · ${time}` : "",
-              ],
-            ));
-            const running = flow.effectiveStatus === "running";
-            const done = flow.effectiveStatus === "completed";
-            const executeClass = done
-              ? "is-done"
-              : running || flow.effectiveStatus === "waiting"
-                ? "is-active"
-                : flow.effectiveStatus === "error"
-                  ? ""
-                  : "";
-            const executeText = flow.pending
-              ? "等待接手"
-              : done
-                ? "已完成"
-                : running
-                  ? `正在处理 · ${RUN_ACTIVITY_TEXT[flow.activity] || "运行中"}`
-                  : flowStatusInfo(flow, "target").text;
-            steps.append(buildFlowStep(
-              "执行",
-              executeClass,
-              [{ b: executorName }, " · ", executeText],
-              [flowSessionButton(flow)],
-            ));
-            let returnClass = "";
-            let returnText;
-            if (flow.returned) {
-              returnClass = "is-done";
-              returnText = topicText
-                ? ["结果已回到 ", { b: dispatcherName }, ` · ${topicText}`]
-                : ["结果已回到 ", { b: dispatcherName }];
-            } else if (done) {
-              returnText = topicText
-                ? [`尚无回传确认 · ${topicText}`]
-                : ["尚无回传确认"];
-            } else {
-              returnText = topicText
-                ? [`尚未回传确认 · ${topicText}`]
-                : ["尚未回传确认"];
-            }
-            steps.append(buildFlowStep(
-              "返回",
-              returnClass,
-              returnText,
-              [flowTopicButton(flow)].filter(Boolean),
-            ));
-          }
-          card.append(steps);
-          box.append(card);
-        }
-        box.scrollTop = scrollTop;
-      }
-
-      function applyFlowViewVisibility() {
-        const flowMode = state.flowView === "flow";
-        const cardsTab = $("tab-cards");
-        const flowTab = $("tab-flow");
-        if (cardsTab) cardsTab.setAttribute("aria-selected", flowMode ? "false" : "true");
-        if (flowTab) flowTab.setAttribute("aria-selected", flowMode ? "true" : "false");
-        const cardsView = $("cards-view");
-        if (cardsView) cardsView.hidden = flowMode;
-        const ribbon = $("flow-ribbon");
-        if (ribbon) ribbon.hidden = flowMode;
-        const flowView = $("flow-view");
-        if (flowView) flowView.hidden = !flowMode;
-        const searchRow = $("search-row");
-        if (searchRow) searchRow.hidden = flowMode || !state.searchOpen;
-      }
-
       function renderFlowUi() {
         updateLiveSummary();
-        applyFlowViewVisibility();
         renderCardFlows();
         renderRibbon();
-        renderFlowView();
         redrawFlowRoute();
       }
 
@@ -5139,7 +4691,7 @@
 
       function showFlowRoute(sessionKey) {
         clearFlowRoute();
-        if (!sessionKey || state.flowView !== "cards") return;
+        if (!sessionKey) return;
         const meta = state.flowDetails?.[sessionKey];
         if (!meta || meta.selfExecuted) return;
         const overlay = $("flow-overlay");
@@ -5222,19 +4774,6 @@
           }
           if (changed && !state.loading) renderLiveState();
         } catch {}
-      }
-
-      function setFlowView(view) {
-        const next = view === "flow" ? "flow" : "cards";
-        if (state.flowView === next) return;
-        state.flowView = next;
-        state.flowPinnedId = "";
-        state.flowHoverId = "";
-        cancelFlowAnimation(true);
-        clearFlowRoute();
-        const flowView = $("flow-view");
-        if (flowView) flowView.dataset.signature = "";
-        renderFlowUi();
       }
 
       function syncAutoExpandedRuns() {
@@ -7853,11 +7392,11 @@
         renderResult();
 
         $("bot-search").disabled = state.loading || state.applying;
-        $("search-row").hidden = state.flowView === "flow" || !state.searchOpen;
+        $("search-row").hidden = !state.searchOpen;
         const searchToggle = $("search-toggle");
         searchToggle.classList.toggle("active", state.searchOpen);
         searchToggle.setAttribute("aria-expanded", state.searchOpen ? "true" : "false");
-        searchToggle.disabled = state.loading || state.applying || state.flowView === "flow";
+        searchToggle.disabled = state.loading || state.applying;
 
         const selected = selectedAssistants();
         updateLiveSummary();
@@ -8245,8 +7784,6 @@
         renderFlowUi();
         persistFlowAnimation();
       });
-      $("tab-cards").addEventListener("click", () => setFlowView("cards"));
-      $("tab-flow").addEventListener("click", () => setFlowView("flow"));
       const ribbon = $("flow-ribbon");
       ribbon.addEventListener("click", (event) => {
         const chip = event.target.closest(".flow-chip");

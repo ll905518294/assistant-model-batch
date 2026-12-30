@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 export async function runFlowViewBrowserTest(page) {
@@ -84,7 +84,7 @@ export async function runFlowViewBrowserTest(page) {
               dispatcher: "ai-matrix", executor: "ai-developer-uvjoiv",
               chatRoom: "dm-ai-matrix+usr_test", chatSeq: 1334,
               doerRoom: "dm-ai-developer-uvjoiv+usr_test", doerSeq: 46,
-              taskAt: ${now}, phase: "streaming", return: false },
+              taskAt: ${now}, phase: "streaming", returned: false },
             { sessionKey: "codex:flow-done", botId: "design-sr8rur", botName: "设计",
               title: "整理发布说明", status: "completed", updatedAt: ${now - 1000},
               dispatcher: "ai-matrix", executor: "ai-design-sr8rur",
@@ -116,7 +116,7 @@ export async function runFlowViewBrowserTest(page) {
   });
   await page.waitForSelector('[data-bot-id="developer-uvjoiv"]');
   await page.waitForFunction(
-    () => document.querySelectorAll(".flow-ribbon .flow-chip").length === 3,
+    () => document.querySelectorAll("#flow-ribbon .flow-chip").length === 3,
     undefined,
     { timeout: 5000 },
   );
@@ -124,6 +124,8 @@ export async function runFlowViewBrowserTest(page) {
   const initial = await page.evaluate(() => ({
     summary: document.querySelector("#bot-summary").textContent,
     ribbon: document.querySelector("#flow-ribbon").textContent,
+    hasTabs: Boolean(document.querySelector('[role="tablist"], #flow-view')),
+    matrixSources: document.querySelectorAll('[data-bot-id="matrix"] .flow-row.source-row').length,
     matrixSelf: !!document.querySelector('[data-bot-id="matrix"] .flow-row.self-row'),
     developerIncoming: document.querySelector('[data-bot-id="developer-uvjoiv"] .flow-row.incoming-row')?.textContent,
     designIncoming: document.querySelector('[data-bot-id="design-sr8rur"] .flow-row.incoming-row')?.textContent,
@@ -136,16 +138,19 @@ export async function runFlowViewBrowserTest(page) {
   assert.ok(initial.ribbon.includes("处理中"));
   assert.ok(initial.ribbon.includes("Mira Bot → 设计"));
   assert.ok(initial.ribbon.includes("已完成"));
+  assert.equal(initial.hasTabs, false);
+  assert.equal(initial.matrixSources, 3);
   assert.equal(initial.matrixSelf, true);
   assert.ok(initial.developerIncoming.includes("来自 Mira Bot"));
   assert.ok(initial.developerIncoming.includes("思考中"));
+  assert.ok(initial.developerIncoming.includes("任务话题 #1334"));
   assert.ok(initial.designIncoming.includes("已完成"));
   assert.ok(initial.returnedSource.includes("已返回"));
   assert.ok(initial.returnedIncoming.includes("已回传"));
   assert.ok(!initial.developerIncoming.includes("已返回"));
   assert.ok(!initial.developerIncoming.includes("已回传"));
 
-  await page.click('[data-bot-id="developer-uvjoiv"] .flow-row.incoming-row .flow-btn:first-child');
+  await page.click('[data-bot-id="developer-uvjoiv"] .flow-row.incoming-row .flow-btn.accent');
   await page.evaluate(() => {
     const row = document.querySelector('[data-bot-id="developer-uvjoiv"] .flow-row.incoming-row');
     const sessionButton = [...row.querySelectorAll(".flow-btn")].find((b) => b.textContent === "会话");
@@ -200,24 +205,6 @@ export async function runFlowViewBrowserTest(page) {
   }));
   assert.deepEqual(unfocused, { routes: 0, cards: 0 });
 
-  await page.click("#tab-flow");
-  await page.waitForSelector("#flow-view");
-  const records = await page.evaluate(() => ({
-    cards: document.querySelectorAll("#flow-view .flow-record-card").length,
-    text: document.querySelector("#flow-view").textContent,
-    cardsHidden: document.querySelector("#cards-view").hidden,
-    ribbonHidden: document.querySelector("#flow-ribbon").hidden,
-  }));
-  assert.equal(records.cards, 4);
-  assert.equal(records.cardsHidden, true);
-  assert.equal(records.ribbonHidden, true);
-  assert.ok(records.text.includes("最近 300 个任务会话"));
-  assert.ok(records.text.includes("尚无回传确认"));
-  assert.ok(records.text.includes("未转交"));
-  assert.ok(records.text.includes("结果已回到 Mira Bot"));
-  await page.click("#tab-cards");
-  await page.waitForFunction(() => !document.querySelector("#flow-ribbon").hidden);
-
   await page.evaluate(() => {
     const at = Date.now();
     window.testState.live = [
@@ -271,11 +258,11 @@ export async function runFlowViewBrowserTest(page) {
   const afterNew = await page.evaluate(() => ({
     summary: document.querySelector("#bot-summary").textContent,
     ribbon: document.querySelector("#flow-ribbon").textContent,
-    incomingRows: document.querySelectorAll('[data-bot-id="design-sr8rur"] .flow-row.incoming-row').length,
+    designIncoming: document.querySelectorAll('[data-bot-id="design-sr8rur"] .flow-row.incoming-row').length,
   }));
   assert.ok(afterNew.summary.includes("并行 3 项"));
   assert.ok(afterNew.ribbon.includes("并行 3 项"));
-  assert.equal(afterNew.incomingRows, 3);
+  assert.equal(afterNew.designIncoming, 3);
 
   const planesBeforeRepeat = await page.evaluate(() => window.planeSeen);
   await page.evaluate(() => window.testState.watchSessions());
@@ -331,7 +318,7 @@ export async function runFlowViewBrowserTest(page) {
   });
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
   const mobile = await page.evaluate(() => {
-    const buttons = [...document.querySelectorAll(".flow-btn, .view-tabs button")]
+    const buttons = [...document.querySelectorAll(".flow-btn")]
       .filter((button) => button.getClientRects().length > 0);
     return {
       scrollWidth: document.documentElement.scrollWidth,
@@ -339,11 +326,13 @@ export async function runFlowViewBrowserTest(page) {
       minButton: Math.min(...buttons.map((button) => button.getBoundingClientRect().height)),
       ribbonScrollWidth: document.querySelector("#flow-ribbon")?.scrollWidth,
       ribbonClientWidth: document.querySelector("#flow-ribbon")?.clientWidth,
+      hasTabs: Boolean(document.querySelector('[role="tablist"], #flow-view')),
     };
   });
   assert.ok(mobile.scrollWidth <= mobile.innerWidth + 1, JSON.stringify(mobile));
   assert.ok(mobile.minButton >= 44, JSON.stringify(mobile));
   assert.ok(mobile.ribbonScrollWidth <= mobile.ribbonClientWidth + 1, JSON.stringify(mobile));
+  assert.equal(mobile.hasTabs, false);
 
   const allCalls = await page.evaluate(() => window.testCalls);
   assert.ok(!allCalls.some((item) => item.tool === "apply_batch" || item.tool === "set_bot_enabled"));
