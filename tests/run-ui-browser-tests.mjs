@@ -11,6 +11,7 @@ const CASES = [
   ["ui-layout-look.browser.mjs", "runLayoutLookBrowserTest"],
   ["ui-workbench.browser.mjs", "runWorkbenchBrowserTest"],
   ["ui-inbox-workbench.browser.mjs", "runInboxWorkbenchBrowserTest"],
+  ["ui-session-tools.browser.mjs", "runSessionToolsBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {

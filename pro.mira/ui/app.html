@@ -5419,6 +5419,213 @@
       margin-left: 0;
       padding-left: 0;
     }
+
+    .session-tools-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 5px;
+      padding: 0 4px 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .session-tools-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .session-range-group {
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+      padding: 1px;
+      gap: 1px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+
+    .session-range-btn,
+    .session-tool-chip {
+      flex: none;
+      height: 22px;
+      min-height: 22px;
+      max-height: 22px;
+      padding: 0 8px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 10.5px;
+      font-weight: 550;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .session-tool-chip {
+      border-color: var(--border);
+      background: var(--card);
+    }
+
+    .session-range-btn.active,
+    .session-range-btn[aria-pressed="true"],
+    .session-tool-chip.active,
+    .session-tool-chip[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--primary) 11%, var(--card));
+      color: var(--primary);
+      font-weight: 650;
+    }
+
+    .run-id-slot {
+      position: relative;
+    }
+
+    .run-unread-dot {
+      position: absolute;
+      right: -3px;
+      top: -2px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 1px solid var(--card);
+      pointer-events: none;
+    }
+
+    .run-extra-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 1px;
+      flex: none;
+      margin-left: 2px;
+    }
+
+    .run-icon-btn {
+      width: 20px;
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted-foreground);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      cursor: pointer;
+    }
+
+    .run-icon-btn:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--border) 24%, var(--card));
+      color: var(--foreground);
+    }
+
+    .run-icon-btn.active {
+      color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
+    }
+
+    .run-icon-btn svg {
+      width: 12px;
+      height: 12px;
+      display: block;
+    }
+
+    .run-status.done {
+      background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+      color: var(--muted-foreground);
+    }
+
+    .run-detail-card {
+      grid-column: 1 / -1;
+      margin: 1px 0 3px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--muted) 20%, var(--card));
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: var(--foreground);
+    }
+
+    .detail-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .detail-tag {
+      display: inline-flex;
+      align-items: center;
+      height: 18px;
+      line-height: 18px;
+      padding: 0 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+      color: var(--muted-foreground);
+    }
+
+    .detail-tag.primary {
+      background: color-mix(in srgb, var(--primary) 11%, transparent);
+      color: var(--primary);
+    }
+
+    .detail-tag.own {
+      background: color-mix(in srgb, var(--ok) 12%, transparent);
+      color: var(--ok);
+    }
+
+    .detail-facts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 10px;
+      row-gap: 2px;
+    }
+
+    .detail-fact {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      min-width: 0;
+      line-height: 1.4;
+    }
+
+    .detail-fact-label {
+      flex: none;
+      color: var(--muted-foreground);
+    }
+
+    .detail-fact-value {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detail-line {
+      margin-top: 3px;
+      line-height: 1.4;
+      color: var(--muted-foreground);
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow-wrap: break-word;
+    }
+
+    .detail-line.error {
+      color: var(--bad);
+    }
   </style>
 </head>
 <body>
@@ -5515,6 +5722,14 @@
         <button type="button" class="inbox-view-chip" data-inbox-view="snoozed" aria-pressed="false">已延后<span id="inbox-count-snoozed" class="ib-count"></span></button>
         <button type="button" class="inbox-view-chip" data-inbox-view="recent" aria-pressed="false">已处理</button>
         <button id="inbox-ack-all-btn" type="button" hidden title="把所有「待你看 / 知会」事项标为知道了（不会动需要回复的事项，可在 8 秒内撤销）">全部知道</button>
+      </div>
+      <div id="session-tools-bar" class="session-tools-bar" role="group" aria-label="会话范围与收起">
+        <div id="session-time-group" class="session-range-group" role="group" aria-label="会话时间范围">
+          <button id="range-active" type="button" class="session-range-btn active" aria-pressed="true" title="只看正在运行、等待、报错（15分钟内）的会话">活跃</button>
+          <button id="range-today" type="button" class="session-range-btn" aria-pressed="false" title="显示今天有过活动的所有会话（含已完成）">今天</button>
+        </div>
+        <button id="include-archived-btn" type="button" class="session-tool-chip" aria-pressed="false" title="显示已归档的会话；归档只是移出侧栏列表，不会停止或删除会话">含已归档</button>
+        <button id="collapse-all-btn" type="button" class="session-tool-chip" title="收起所有卡片的展开面板与详情">全部收起</button>
       </div>
       <div id="status-inline-alert" class="status-inline-alert" role="status" hidden>
         <span id="status-inline-alert-text"></span>
@@ -6112,6 +6327,16 @@
         inboxBoardSupported: true,
         inboxBoard: { kept: [], recent: [], p0: null, boardLead: "", counts: {} },
         sessionProgress: {},
+        sessionMeta: {},
+        sessionCosts: {},
+        sessionUnreadSet: new Set(),
+        todaySessions: [],
+        sessionTimeRange: "active",
+        includeArchivedSessions: false,
+        manualCollapsedAll: false,
+        expandedDetailSessions: new Set(),
+        sessionToolBusy: {},
+        todayAutoExpandSignature: "",
         inboxUndo: null,
         inboxUndoTimer: null,
         inboxActionBusy: {},
@@ -6155,6 +6380,17 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.30",
+          summary: "全景轻量整合：会话未读标记、会话归档、详情就地展开与今日时间档",
+          items: [
+            "标为未读 / 标为已读：会话行第二行右侧新增圆点图标，一键标记或取消自己的未读记号，编号角上显示小蓝点，不改变任务或收件箱状态；桥接 mark_session 写入后经宿主 sessionMarks 回读确认，轮询不闪回；",
+            "会话归档 / 取消归档 +「含已归档」开关：归档只是把会话移出侧栏列表（不停止、不删除会话），行尾盒子图标一键归档/取消，桥接 archive_session 经 getSessionRow 回读确认；打开「含已归档」可找回已归档会话；",
+            "会话行「详情」就地展开（默认收起不占行高）：点行尾小箭头展开 6px 小圆角轻边框纯文本卡（内部无嵌套按钮外框），展示会话类型标签（助手事项/助手对话/定时/子会话/只读/分支）、轮数、已跑时长、模型、工作区与分支、发起人与「经谁派发」、最近回复或失败「停止原因」，以及 Token、调用次数、额度来源（自有账号/平台额度次数与绿色「自有账号」标签）和按全景 —/≥ 规则显示的估算花费（用量数据走 getTrafficStats 缓存 2 分钟、键按原生前缀兼容）；",
+            "「活跃 / 今天」时间档与「全部收起」：默认「活跃」只看运行/等待/报错会话；切到「今天」显示今天有过活动的所有会话（含已完成，标「已完成」并优先显示最近结果），配合「含已归档」可完整回看与找回；「全部收起」一键收起所有展开面板与详情，轮询不会立刻重新展开，手动点任意卡片 pill 即可恢复；",
+            "所有新增行尾小图标统一 20×20 无边框轻样式，与行内 20px 外框严格等高；工具条按钮统一 22px 高、小圆角轻边框。",
+          ],
+        },
         {
           version: "0.9.29",
           summary: "展开任务占满卡片整宽，去掉头像下方左侧空白带",
@@ -6625,7 +6861,7 @@
       }
 
       function applyAttentionAutoExpand(force = false) {
-        if (!state.attentionAutoExpand) return;
+        if (!state.attentionAutoExpand || state.manualCollapsedAll) return;
         const signature = JSON.stringify(
           state.attentionItems.map((item) => [item.id, item.bucket || "", item.waitState || "", item.updatedAt || 0]),
         );
@@ -6676,6 +6912,7 @@
             botId: assistantId,
             botName: assistant?.name || existing?.botName || assistantId,
             taskRecord: Number(raw?.taskRecord) || Number(existing?.taskRecord) || 0,
+            archived: raw.archived === true || Boolean(state.sessionMeta?.[key]?.archived),
           });
         }
         return next;
@@ -6808,6 +7045,19 @@
         const d = new Date(ts);
         const pad = (n) => String(n).padStart(2, "0");
         return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      function relativeTimeLabel(ts, now = Date.now()) {
+        const at = Number(ts) || 0;
+        if (!at) return "";
+        const diff = Math.max(0, now - at);
+        if (diff < 60_000) return "刚刚";
+        if (diff < 60 * 60_000) return `${Math.floor(diff / 60_000)} 分钟前`;
+        const sameDay = new Date(at).toDateString() === new Date(now).toDateString();
+        if (sameDay) return clockTimeLabel(at);
+        const pad = (n) => String(n).padStart(2, "0");
+        const d = new Date(at);
+        return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
       }
 
       function showInboxUndo({ ids, label }) {
@@ -6954,11 +7204,268 @@
         state.sessionProgress = boardData.progressBySession && typeof boardData.progressBySession === "object"
           ? boardData.progressBySession
           : {};
+        state.sessionMeta = boardData.sessionMeta && typeof boardData.sessionMeta === "object" ? boardData.sessionMeta : {};
+        state.sessionCosts = boardData.costsBySession && typeof boardData.costsBySession === "object" ? boardData.costsBySession : {};
+        state.sessionUnreadSet = new Set(Array.isArray(boardData.unreadKeys) ? boardData.unreadKeys : []);
+        state.todaySessions = Array.isArray(boardData.todaySessions) ? boardData.todaySessions : [];
+        for (const row of state.liveSessions) {
+          const meta = state.sessionMeta[row.sessionKey];
+          if (meta && typeof meta.archived === "boolean") row.archived = meta.archived;
+        }
+        if (state.sessionTimeRange === "today" && !state.manualCollapsedAll) {
+          const sig = state.todaySessions.map((row) => row.sessionKey).sort().join("|");
+          if (sig !== state.todayAutoExpandSignature) {
+            state.todayAutoExpandSignature = sig;
+            for (const assistant of state.assistants) {
+              if (sessionRowsForBot(assistant).length) state.expandedRunBotIds.add(assistant.id);
+            }
+          }
+        }
+      }
+
+      function isSessionUnread(key) {
+        return Boolean(key && state.sessionUnreadSet?.has(key));
+      }
+
+      function isSessionArchived(key) {
+        if (!key) return false;
+        const meta = state.sessionMeta?.[key];
+        if (meta && typeof meta.archived === "boolean") return meta.archived;
+        const live = state.liveSessions.find((item) => item.sessionKey === key);
+        return Boolean(live?.archived);
+      }
+
+      function sessionRowsForBot(assistant) {
+        const base = runningSessionsFor(assistant).filter((row) =>
+          state.includeArchivedSessions || !isSessionArchived(row.sessionKey),
+        );
+        if (state.sessionTimeRange !== "today") return base;
+        const byKey = new Map(base.map((row) => [row.sessionKey, row]));
+        const botKey = botMatchKey(assistant.id);
+        const botUid = botMatchKey(assistant.uid);
+        for (const item of state.todaySessions || []) {
+          const key = item?.sessionKey;
+          if (!key || byKey.has(key) || state.supersededSessionKeys.has(key)) continue;
+          const matchesBot = item.botKey && (item.botKey === botKey || item.botKey === botUid)
+            || item.botUid && (botMatchKey(item.botUid) === botUid || botMatchKey(item.botUid) === botKey);
+          if (!matchesBot) continue;
+          if (!state.includeArchivedSessions && isSessionArchived(key)) continue;
+          byKey.set(key, {
+            sessionKey: key,
+            title: item.title || key,
+            model: item.model || "",
+            status: item.status || "completed",
+            activity: item.activity || "",
+            updatedAt: item.updatedAt || 0,
+            archived: isSessionArchived(key),
+            botId: assistant.id,
+            botName: assistant.name || assistant.id,
+            taskRecord: Number(item.taskRecord) || 0,
+            chatRoom: item.chatRoom || "",
+            chatSeq: item.chatSeq || 0,
+          });
+        }
+        const rank = (s) => s.status === "running" ? 0 : s.status === "waiting" ? 1 : s.status === "error" ? 2 : 3;
+        return [...byKey.values()].sort((a, b) => (rank(a) - rank(b)) || ((b.updatedAt || 0) - (a.updatedAt || 0)));
+      }
+
+      function setSessionTimeRange(range) {
+        state.sessionTimeRange = range === "today" ? "today" : "active";
+        state.manualCollapsedAll = false;
+        state.todayAutoExpandSignature = "";
+        if (state.sessionTimeRange === "today") {
+          for (const assistant of state.assistants) {
+            if (sessionRowsForBot(assistant).length) state.expandedRunBotIds.add(assistant.id);
+          }
+          state.attentionPollAt = 0;
+          void pollAttention(true);
+        }
+        renderLiveState();
+      }
+
+      function toggleIncludeArchivedSessions() {
+        state.includeArchivedSessions = !state.includeArchivedSessions;
+        renderLiveState();
+      }
+
+      function collapseAllPanels() {
+        state.manualCollapsedAll = true;
+        state.expandedRunBotIds.clear();
+        state.expandedAttentionBotIds.clear();
+        state.expandedDetailSessions.clear();
+        renderLiveState();
+      }
+
+      function botLabelForRef(ref) {
+        const key = botMatchKey(ref);
+        if (!key) return "";
+        const found = state.assistants.find((a) =>
+          botMatchKey(a.id) === key || botMatchKey(a.uid) === key,
+        );
+        return found?.name || found?.id || String(ref).replace(/^ai-/, "");
+      }
+
+      function formatDurationShort(ms) {
+        const sec = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+        if (sec < 60) return `${sec} 秒`;
+        const min = Math.floor(sec / 60);
+        if (min < 60) return sec % 60 ? `${min} 分 ${sec % 60} 秒` : `${min} 分钟`;
+        const hr = Math.floor(min / 60);
+        return `${hr} 小时 ${min % 60} 分`;
+      }
+
+      async function performSessionQuickAction(sessionKey, kind) {
+        if (!sessionKey || state.sessionToolBusy[sessionKey] || !window.space?.service?.call) return;
+        const actionTool = kind === "unread" ? "mark_session" : "archive_session";
+        const payload = kind === "unread"
+          ? { sessionKey, unread: !isSessionUnread(sessionKey) }
+          : { sessionKey, archived: !isSessionArchived(sessionKey) };
+        state.sessionToolBusy[sessionKey] = kind;
+        renderLiveState();
+        try {
+          const got = await space.service.call("mirasim", actionTool, payload);
+          const data = unwrapServiceResult(got);
+          if (got?.isError || data?.ok === false) {
+            space.ui?.toast?.(data?.message || "操作未成功，请重试");
+            return;
+          }
+          if (kind === "unread") {
+            if (data.unread === true) state.sessionUnreadSet.add(sessionKey);
+            else state.sessionUnreadSet.delete(sessionKey);
+            if (state.sessionMeta[sessionKey]) state.sessionMeta[sessionKey].unread = data.unread === true;
+          } else {
+            const nextArchived = data.archived === true;
+            if (state.sessionMeta[sessionKey]) state.sessionMeta[sessionKey].archived = nextArchived;
+            const live = state.liveSessions.find((row) => row.sessionKey === sessionKey);
+            if (live) live.archived = nextArchived;
+            const todayRow = (state.todaySessions || []).find((row) => row.sessionKey === sessionKey);
+            if (todayRow) todayRow.archived = nextArchived;
+          }
+          space.ui?.toast?.(data.message || (kind === "unread" ? "已更新未读标记" : "已更新归档状态"));
+          state.attentionPollAt = 0;
+          void pollAttention(true);
+        } catch (error) {
+          space.ui?.toast?.(`操作失败：${serviceErrorText(error)}`);
+        } finally {
+          delete state.sessionToolBusy[sessionKey];
+          renderLiveState();
+        }
+      }
+
+      function syncRunDetailCard(row, session) {
+        const key = session.sessionKey;
+        const open = state.expandedDetailSessions.has(key);
+        const existing = row.querySelector(".run-detail-card");
+        if (!open) {
+          if (existing) existing.remove();
+          return;
+        }
+        const meta = state.sessionMeta?.[key] || {};
+        const cost = state.sessionCosts?.[key] || null;
+        const model = session.model || meta.model || "";
+        const sig = JSON.stringify({
+          meta,
+          cost,
+          model,
+          title: session.title || "",
+          status: session.status || "",
+          progressStarted: state.sessionProgress?.[key]?.startedAt || 0,
+          archived: isSessionArchived(key),
+        });
+        let card = existing;
+        if (!card) {
+          card = document.createElement("div");
+          card.className = "run-detail-card";
+          row.append(card);
+        }
+        if (card.dataset.signature === sig) return;
+        card.dataset.signature = sig;
+        card.replaceChildren();
+
+        const tags = document.createElement("div");
+        tags.className = "detail-tags";
+        const addTag = (text, cls = "") => {
+          if (!text) return;
+          const span = document.createElement("span");
+          span.className = `detail-tag${cls ? ` ${cls}` : ""}`;
+          span.textContent = text;
+          tags.append(span);
+        };
+        addTag(meta.kindLabel || "会话", "primary");
+        if (isSessionArchived(key)) addTag("已归档");
+        if (cost?.hasOwnRoute) addTag("自有账号", "own");
+        tags.lastElementChild && (tags.lastElementChild.title = cost?.hasOwnRoute
+          ? "有调用走的是自有账号（登录或 key），这部分不扣平台额度"
+          : "");
+        if (meta.forked && meta.kindLabel !== "分支") addTag("分支会话");
+        card.append(tags);
+
+        const grid = document.createElement("div");
+        grid.className = "detail-facts";
+        const addFact = (label, value, titleText = "") => {
+          const item = document.createElement("div");
+          item.className = "detail-fact";
+          const l = document.createElement("span");
+          l.className = "detail-fact-label";
+          l.textContent = label;
+          const v = document.createElement("span");
+          v.className = "detail-fact-value";
+          v.textContent = value || "—";
+          if (value) v.title = titleText || String(value);
+          item.append(l, v);
+          grid.append(item);
+        };
+        addFact("模型", model ? modelFamilyId(model) : (meta.agent || "—"), model || "");
+        addFact("轮数", meta.turns != null ? `${meta.turns} 轮` : "—");
+        const runningStarted = state.sessionProgress?.[key]?.startedAt || meta.runStartedAt || 0;
+        addFact(
+          runningStarted && session.status === "running" ? "已跑" : "开始",
+          runningStarted && session.status === "running"
+            ? formatDurationShort(Date.now() - runningStarted)
+            : meta.createdAt ? clockTimeLabel(meta.createdAt) : "—",
+        );
+        addFact("最近", meta.lastAt ? relativeTimeLabel(meta.lastAt) : "—");
+        addFact("工作区", meta.workdirShort || "—", meta.workdir || meta.workdirShort || "");
+        addFact("分支", meta.branch || "—");
+        card.append(grid);
+
+        const srcLine = document.createElement("div");
+        srcLine.className = "detail-line";
+        const srcParts = [];
+        if (meta.creatorLabel) srcParts.push(`发起人：${meta.creatorLabel}`);
+        const dispatcherName = botLabelForRef(meta.dispatcher || meta.taskExecutor);
+        const executorName = botLabelForRef(meta.taskExecutor || meta.chatAssistant);
+        if (dispatcherName && (meta.dispatcher ? dispatcherName !== executorName : true)) {
+          srcParts.push(`经 ${dispatcherName} 派发`);
+        } else if (meta.dispatcher) {
+          srcParts.push("主 Bot 派发");
+        }
+        srcLine.textContent = srcParts.length ? srcParts.join(" · ") : "普通会话";
+        card.append(srcLine);
+
+        const usageLine = document.createElement("div");
+        usageLine.className = "detail-line";
+        if (cost) {
+          usageLine.textContent = `Token ${cost.tokensText} · 调用 ${cost.calls} 次 · 估算花费 ${cost.usdText}`
+            + (cost.sourceText ? `（${cost.sourceText}）` : "");
+          usageLine.title = "按本机用量账本估算；— 或 ≥ 表示部分调用未计入价格或计量不全，不代表完全免费";
+        } else {
+          usageLine.textContent = "用量账本：暂无该会话的计价记录";
+        }
+        card.append(usageLine);
+
+        const tailLine = document.createElement("div");
+        const failure = meta.failureText || (session.status === "error" ? "会话报错或中断（点击查看会话详情）" : "");
+        tailLine.className = `detail-line${failure ? " error" : ""}`;
+        tailLine.textContent = failure ? `停止原因：${failure}` : `最近回复：${meta.preview || "—"}`;
+        tailLine.title = failure || meta.preview || "";
+        card.append(tailLine);
       }
 
       function setInboxView(view) {
         const next = ["all", "action", "running", "snoozed", "recent"].includes(view) ? view : "all";
         state.inboxView = next;
+        state.manualCollapsedAll = false;
         closeSnoozeMenu();
         if (next === "action") {
           for (const assistant of state.assistants) {
@@ -7021,6 +7528,26 @@
 
       function renderInboxBoardWidgets() {
         const view = state.inboxView || "all";
+        const sessionBar = $("session-tools-bar");
+        if (sessionBar) {
+          sessionBar.hidden = view === "snoozed" || view === "recent";
+          const activeRange = state.sessionTimeRange || "active";
+          const rActive = $("range-active");
+          const rToday = $("range-today");
+          if (rActive) {
+            rActive.classList.toggle("active", activeRange === "active");
+            rActive.setAttribute("aria-pressed", activeRange === "active" ? "true" : "false");
+          }
+          if (rToday) {
+            rToday.classList.toggle("active", activeRange === "today");
+            rToday.setAttribute("aria-pressed", activeRange === "today" ? "true" : "false");
+          }
+          const archBtn = $("include-archived-btn");
+          if (archBtn) {
+            archBtn.classList.toggle("active", state.includeArchivedSessions);
+            archBtn.setAttribute("aria-pressed", state.includeArchivedSessions ? "true" : "false");
+          }
+        }
         const bar = $("inbox-view-bar");
         if (!bar) return;
         for (const btn of bar.querySelectorAll("[data-inbox-view]")) {
@@ -7912,10 +8439,15 @@
             .filter((assistant) => runningKeys.has(botMatchKey(assistant.id)))
             .map((assistant) => assistant.id),
         );
-        for (const id of [...state.expandedRunBotIds]) {
-          if (!runningIds.has(id)) state.expandedRunBotIds.delete(id);
+        const keepIds = state.sessionTimeRange === "today"
+          ? new Set(state.assistants.filter((assistant) => sessionRowsForBot(assistant).length > 0).map((a) => a.id))
+          : runningIds;
+        if (!state.manualCollapsedAll) {
+          for (const id of [...state.expandedRunBotIds]) {
+            if (!keepIds.has(id)) state.expandedRunBotIds.delete(id);
+          }
         }
-        if (state.runAutoExpand) {
+        if (state.runAutoExpand && !state.manualCollapsedAll) {
           for (const id of runningIds) {
             if (!state.runningBotIds.has(id)) state.expandedRunBotIds.add(id);
           }
@@ -7927,22 +8459,28 @@
         const query = state.search.trim().toLowerCase();
         const scope = state.botScope === "all" ? "all" : "related";
         const view = state.inboxView || "all";
+        const todayMode = state.sessionTimeRange === "today";
         return orderedAssistants().filter((assistant) => {
           if (view === "snoozed" || view === "recent") return false;
           const alwaysVisible = assistant?.id === "matrix" || assistant?.uid === "ai-matrix";
+          const displayRuns = sessionRowsForBot(assistant);
           if (
             scope === "related"
             && view === "all"
+            && !todayMode
             && !botHasRelevantActivity(
-              runningSessionsFor(assistant),
+              displayRuns,
               attentionFor(assistant).length,
               alwaysVisible,
             )
           ) {
             return false;
           }
+          if (scope === "related" && view === "all" && todayMode && !alwaysVisible) {
+            if (!displayRuns.length && !attentionFor(assistant).length) return false;
+          }
           if (view === "action" && !attentionForView(assistant).length) return false;
-          if (view === "running" && !runningSessionsFor(assistant).length) return false;
+          if (view === "running" && !displayRuns.length) return false;
           if (!query) return true;
           return `${assistant.name || ""} ${assistant.id || ""}`.toLowerCase().includes(query);
         });
@@ -9803,6 +10341,7 @@
           pill.addEventListener("click", (event) => {
             event.stopPropagation();
             const botId = pill.dataset.attentionBot || "";
+            state.manualCollapsedAll = false;
             if (state.expandedAttentionBotIds.has(botId)) {
               state.expandedAttentionBotIds.delete(botId);
             } else {
@@ -10235,6 +10774,7 @@
             pill.addEventListener("click", (event) => {
               event.stopPropagation();
               const botId = pill.dataset.runBot || "";
+              state.manualCollapsedAll = false;
               if (state.expandedRunBotIds.has(botId)) state.expandedRunBotIds.delete(botId);
               else state.expandedRunBotIds.add(botId);
               renderLiveState();
@@ -10301,6 +10841,21 @@
         if (!panel) return;
         event.stopPropagation();
         const action = button.dataset.runAction;
+        if (action === "toggle-detail" || action === "toggle-unread" || action === "toggle-archive") {
+          const rowEl = button.closest(".run-sessions-row");
+          const sessionKey = button.dataset.sessionKey || rowEl?.dataset.sessionKey || "";
+          if (!sessionKey) return;
+          if (action === "toggle-detail") {
+            if (state.expandedDetailSessions.has(sessionKey)) state.expandedDetailSessions.delete(sessionKey);
+            else state.expandedDetailSessions.add(sessionKey);
+            renderLiveState();
+          } else if (action === "toggle-unread") {
+            void performSessionQuickAction(sessionKey, "unread");
+          } else if (action === "toggle-archive") {
+            void performSessionQuickAction(sessionKey, "archive");
+          }
+          return;
+        }
         if (action === "open-chat") {
           openTaskChat(button.dataset.room, Number(button.dataset.seq));
           return;
@@ -10374,11 +10929,14 @@
       }
 
       function updateRunRow(row, assistant, session) {
-        const tone = session.status === "waiting"
-          ? "waiting"
-          : session.status === "error"
-            ? "error"
-            : "running";
+        const isDoneStatus = session.status === "completed" || session.status === "idle" || session.status === "done";
+        const tone = isDoneStatus
+          ? "done"
+          : session.status === "waiting"
+            ? "waiting"
+            : session.status === "error"
+              ? "error"
+              : "running";
         row.className = `run-sessions-row status-${tone}`;
         row.dataset.sessionKey = session.sessionKey;
 
@@ -10470,19 +11028,21 @@
         const isQueuedStage = progress?.stage === "queued" && tone === "running";
         const statusLabel = isQueuedStage
           ? "排队中"
-          : tone === "waiting"
-            ? "等待你处理"
-            : tone === "error"
-              ? "报错"
-              : activity;
+          : tone === "done"
+            ? "已完成"
+            : tone === "waiting"
+              ? "等待你处理"
+              : tone === "error"
+                ? "报错"
+                : activity;
         let status = meta.querySelector(".run-status");
-        if (tone === "running") {
+        if (tone === "running" || tone === "done") {
           if (!status || status.tagName.toLowerCase() !== "span") {
             if (status) status.remove();
             status = document.createElement("span");
             meta.prepend(status);
           }
-          status.className = `run-status ${isQueuedStage ? "queued" : "running"}`;
+          status.className = `run-status ${tone === "done" ? "done" : isQueuedStage ? "queued" : "running"}`;
           status.textContent = statusLabel;
         } else {
           if (!status || status.tagName.toLowerCase() !== "button") {
@@ -10517,8 +11077,11 @@
         } else if (tone === "waiting") {
           doingText = "正在等你确认或输入，点右侧「会话」直达";
         } else if (tone === "error") {
-          doingText = "会话报错或已中断，点右侧「会话」查看详情";
-        } else {
+  doingText = "会话报错或已中断，点右侧「会话」查看详情";
+} else if (tone === "done") {
+  const preview = state.sessionMeta?.[session.sessionKey]?.preview || "";
+  doingText = preview ? `最近结果：${preview}` : "已完成 · 点右侧小箭头看本次结果与用量";
+} else {
           doingText = `${activity}中，点右侧「会话」查看实时进展`;
         }
         if (doingTextNode.textContent !== doingText) doingTextNode.textContent = doingText;
@@ -10616,6 +11179,79 @@
             actions.insertBefore(node, actions.children[index] || null);
           }
         });
+
+        const slotNode = title.querySelector(".run-id-slot");
+        if (slotNode) {
+          const unreadNow = isSessionUnread(session.sessionKey);
+          let dot = slotNode.querySelector(".run-unread-dot");
+          if (unreadNow && !dot) {
+            dot = document.createElement("span");
+            dot.className = "run-unread-dot";
+            dot.setAttribute("aria-hidden", "true");
+            slotNode.append(dot);
+          } else if (!unreadNow && dot) {
+            dot.remove();
+          }
+        }
+
+        const key = session.sessionKey;
+        const unreadNow = isSessionUnread(key);
+        const archivedNow = isSessionArchived(key);
+        const detailOpen = state.expandedDetailSessions.has(key);
+        const busyKind = state.sessionToolBusy?.[key] || "";
+        let extraActions = meta.querySelector(".run-extra-actions");
+        if (!extraActions) {
+          extraActions = document.createElement("span");
+          extraActions.className = "run-extra-actions";
+          meta.append(extraActions);
+        }
+        const iconDefs = [
+          {
+            cls: "detail-toggle",
+            action: "toggle-detail",
+            active: detailOpen,
+            title: detailOpen ? "收起详情" : "展开详情（轮数、工作区分支、用量与来源）",
+            svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
+            disabled: false,
+          },
+          {
+            cls: "unread-toggle",
+            action: "toggle-unread",
+            active: unreadNow,
+            title: unreadNow ? "标为已读（去掉未读记号）" : "标为未读（留个未读小圆点记号，不改任务状态）",
+            svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="' + (unreadNow ? "currentColor" : "none") + '"/></svg>',
+            disabled: Boolean(busyKind),
+          },
+          {
+            cls: "archive-toggle",
+            action: "toggle-archive",
+            active: archivedNow,
+            title: archivedNow ? "取消归档（恢复到侧栏会话列表）" : "归档会话（只移出侧栏列表，不会停止或删除会话）",
+            svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="11" height="3.2" rx="0.8"/><path d="M4 6.2v6.3h8V6.2M6.5 8.5h3"/></svg>',
+            disabled: Boolean(busyKind),
+          },
+        ];
+        for (const def of iconDefs) {
+          let btn = extraActions.querySelector(`.${def.cls}`);
+          if (!btn) {
+            btn = runRowButton(`run-icon-btn ${def.cls}`, "", def.action);
+            btn.innerHTML = def.svg;
+            btn.append(document.createTextNode(""));
+          }
+          btn.title = def.title;
+          btn.setAttribute("aria-label", def.title);
+          btn.dataset.runAction = def.action;
+          btn.dataset.sessionKey = key;
+          btn.disabled = def.disabled;
+          btn.classList.toggle("active", def.active);
+          if (def.cls === "detail-toggle") {
+            btn.setAttribute("aria-expanded", detailOpen ? "true" : "false");
+            const pathEl = btn.querySelector("path");
+            if (pathEl) pathEl.setAttribute("d", detailOpen ? "M4 10l4-4 4 4" : "M4 6l4 4 4-4");
+          }
+          if (btn.parentNode !== extraActions) extraActions.append(btn);
+        }
+        syncRunDetailCard(row, session);
       }
 
       function runPanelSignature(assistant, runningForBot) {
@@ -10644,6 +11280,14 @@
                   ? { doing: p.doing || "", planShort: p.planShort || "", planFull: p.planFull || "" }
                   : null;
               })(),
+              unread: isSessionUnread(session.sessionKey),
+              archived: isSessionArchived(session.sessionKey),
+              detailOpen: state.expandedDetailSessions.has(session.sessionKey),
+              busyKind: state.sessionToolBusy?.[session.sessionKey] || "",
+              meta: state.sessionMeta?.[session.sessionKey] || null,
+              cost: state.sessionCosts?.[session.sessionKey] || null,
+              model: sessionModelOf(session),
+              statusRaw: session.status || "",
             };
           }),
         });
@@ -11079,7 +11723,7 @@
           if (!right || !content) continue;
           const viewMode = state.inboxView || "all";
           const fullRunning = runningSessionsFor(assistant);
-          const running = viewMode === "all" || viewMode === "running" ? fullRunning : [];
+          const running = viewMode === "all" || viewMode === "running" ? sessionRowsForBot(assistant) : [];
           const attention = attentionForView(assistant);
           const statusTone = liveStatusTone(fullRunning);
           card.classList.toggle(
@@ -13045,6 +13689,11 @@
         render();
         setGuideOpen(true);
       });
+      $("range-active")?.addEventListener("click", () => setSessionTimeRange("active"));
+      $("range-today")?.addEventListener("click", () => setSessionTimeRange("today"));
+      $("include-archived-btn")?.addEventListener("click", toggleIncludeArchivedSessions);
+      $("collapse-all-btn")?.addEventListener("click", collapseAllPanels);
+
       $("inbox-view-bar")?.addEventListener("click", (event) => {
         const chip = event.target.closest?.("[data-inbox-view]");
         if (!chip) return;

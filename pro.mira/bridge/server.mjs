@@ -6,6 +6,8 @@ import {
   actAttentionItem,
   actInboxItem,
   applyUpdates,
+  archiveSession,
+  markSessionUnread,
   clientSnapshot,
   createCli,
   createSessionQueueMonitor,
@@ -210,6 +212,34 @@ const TOOLS = [
           maxItems: 60,
         },
       },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "mark_session",
+    description:
+      "Mark one session unread or read for the current user via Mira setSessionMark (verified by reading back host sessionMarks).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sessionKey: { type: "string" },
+        unread: { type: "boolean" },
+      },
+      required: ["sessionKey", "unread"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "archive_session",
+    description:
+      "Archive or unarchive a session via Mira setSessionArchived (verified via getSessionRow). Does not stop or delete the session.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sessionKey: { type: "string" },
+        archived: { type: "boolean" },
+      },
+      required: ["sessionKey", "archived"],
       additionalProperties: false,
     },
   },
@@ -487,6 +517,24 @@ async function callTool(name, args) {
       pinned: value.pinned,
       until: value.until,
       preset: value.preset,
+    });
+    return toolResult(result, result.ok === false);
+  }
+  if (name === "mark_session") {
+    const value = asObject(args);
+    const port = await cli.resolvePort();
+    const result = await markSessionUnread(cli, port, {
+      sessionKey: value.sessionKey,
+      unread: value.unread,
+    });
+    return toolResult(result, result.ok === false);
+  }
+  if (name === "archive_session") {
+    const value = asObject(args);
+    const port = await cli.resolvePort();
+    const result = await archiveSession(cli, port, {
+      sessionKey: value.sessionKey,
+      archived: value.archived,
     });
     return toolResult(result, result.ok === false);
   }

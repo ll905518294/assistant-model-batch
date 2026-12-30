@@ -1,6 +1,6 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.29",
+  "version": "0.9.30",
   "description": "Read-only-first multi-bot workbench for live session status and inline triage replies/actions, with optional edit mode for batch or per-bot model changes, recent session model sync, and reusable per-Agent presets.",
   "author": {
     "name": "ll905518294",
@@ -123,6 +123,20 @@
               "name": "act_inbox",
               "title": "Pin, snooze, reopen or batch acknowledge inbox items",
               "titleZh": "置顶、延后、捞回或批量收起收件箱事项",
+              "writes": true,
+              "timeoutSec": 30
+            },
+            {
+              "name": "mark_session",
+              "title": "Mark a session read or unread",
+              "titleZh": "标记会话为已读或未读",
+              "writes": true,
+              "timeoutSec": 30
+            },
+            {
+              "name": "archive_session",
+              "title": "Archive or unarchive a session",
+              "titleZh": "归档或取消归档会话",
               "writes": true,
               "timeoutSec": 30
             },

@@ -6,7 +6,7 @@ function makeSnapshot() {
     ok: true,
     canEdit: true,
     snapshotId: "version-info-test",
-    pluginVersion: "0.9.29",
+    pluginVersion: "0.9.30",
     pluginMode: "local",
     assistants: [
       {
@@ -108,7 +108,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   });
   await page.waitForFunction(
     () => !document.querySelector("#version-notice")?.hidden
-      && document.querySelector("#header-version")?.textContent === "v0.9.29",
+      && document.querySelector("#header-version")?.textContent === "v0.9.30",
     undefined,
     { timeout: 5000 },
   );
@@ -118,11 +118,11 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
     notice: document.querySelector("#version-notice-text")?.textContent,
     title: document.querySelector("#header-version")?.title,
   }));
-  assert.equal(pill.text, "v0.9.29");
+  assert.equal(pill.text, "v0.9.30");
   assert.equal(pill.dotHidden, false);
-  assert.ok(pill.notice.includes("已升级到 v0.9.29"), JSON.stringify(pill));
-  assert.ok(pill.notice.includes("整宽"), JSON.stringify(pill));
-  assert.ok(pill.title.includes("v0.9.29"));
+  assert.ok(pill.notice.includes("已升级到 v0.9.30"), JSON.stringify(pill));
+  assert.ok(pill.notice.includes("未读"), JSON.stringify(pill));
+  assert.ok(pill.title.includes("v0.9.30"));
   if (screenshotDir) {
     await page.screenshot({ path: `${screenshotDir}/version-notice-1280.png` });
   }
@@ -138,14 +138,14 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
     entries: [...document.querySelectorAll(".version-entry-head strong")]
       .map((node) => node.textContent),
     currentBadge: [...document.querySelectorAll(".version-entry")]
-      .find((node) => node.textContent.includes("v0.9.29"))
+      .find((node) => node.textContent.includes("v0.9.30"))
       ?.querySelector(".version-entry-badge")?.textContent,
     summary: [...document.querySelectorAll(".version-entry-summary")]
       .map((node) => node.textContent),
   }));
-  assert.ok(popover.current.includes("当前版本 v0.9.29"), JSON.stringify(popover));
+  assert.ok(popover.current.includes("当前版本 v0.9.30"), JSON.stringify(popover));
   assert.ok(popover.current.includes("本地安装版"), JSON.stringify(popover));
-  assert.deepEqual(popover.entries.slice(0, 4), ["v0.9.29", "v0.9.28", "v0.9.27", "v0.9.26"]);
+  assert.deepEqual(popover.entries.slice(0, 4), ["v0.9.30", "v0.9.29", "v0.9.28", "v0.9.27"]);
   assert.equal(popover.currentBadge, "当前");
   assert.ok(popover.summary.some((text) => text.includes("纸飞机")), JSON.stringify(popover));
   if (screenshotDir) {
@@ -186,7 +186,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
     { timeout: 5000 },
   );
   await page.waitForFunction(
-    () => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.29",
+    () => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.30",
     undefined,
     { timeout: 5000 },
   );
@@ -197,7 +197,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   assert.equal(savedAfterDismiss.sectionTitle, "Bot工作台");
   assert.equal(
     savedAfterDismiss.storage["assistant-model-batch.last-seen-version.v1"].version,
-    "0.9.29",
+    "0.9.30",
   );
 
   await mount(page, baseHtml, snapshot, savedAfterDismiss.storage);
@@ -216,11 +216,11 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   }));
   assert.equal(afterReload.noticeHidden, true);
   assert.equal(afterReload.dotHidden, true);
-  assert.equal(afterReload.pill, "v0.9.29");
+  assert.equal(afterReload.pill, "v0.9.30");
 
   await mount(page, baseHtml, snapshot, {});
   await page.waitForFunction(
-    () => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.29",
+    () => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.30",
     undefined,
     { timeout: 5000 },
   );
@@ -231,7 +231,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   }));
   assert.equal(firstInstall.noticeHidden, true);
   assert.equal(firstInstall.dotHidden, true);
-  assert.equal(firstInstall.seen, "0.9.29");
+  assert.equal(firstInstall.seen, "0.9.30");
 
   await mount(page, baseHtml, snapshot, {
     [seenKey]: { version: "0.9.15" },

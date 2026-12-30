@@ -13,7 +13,7 @@
 - 用简体中文写提交信息、说明和用户可见文案；代码标识符保留英文。页面文案沿用现有中文风格，`plugin.json` 保留中英文元数据。
 - 修改后运行与改动最相关的验证：
   - `node tests/bridge-core.test.mjs` 和 `node tests/bridge-inbox.test.mjs`
-  - UI 改动运行对应隔离浏览器回归：`tests/ui-run-actions.browser.mjs`、`tests/ui-run-status-sync.browser.mjs`、`tests/ui-flow-view.browser.mjs`、`tests/ui-refresh-cache.browser.mjs`、`tests/ui-version-info.browser.mjs`、`tests/ui-inbox-workbench.browser.mjs`（官方入口 `tests/run-ui-browser-tests.mjs` 已含全部 9 套）
+  - UI 改动运行对应隔离浏览器回归：`tests/ui-run-actions.browser.mjs`、`tests/ui-run-status-sync.browser.mjs`、`tests/ui-flow-view.browser.mjs`、`tests/ui-refresh-cache.browser.mjs`、`tests/ui-version-info.browser.mjs`、`tests/ui-inbox-workbench.browser.mjs`、`tests/ui-session-tools.browser.mjs`（官方入口 `tests/run-ui-browser-tests.mjs` 已含全部 10 套）
   - `mirasim-publish plugin check .`
 - 需要更新可安装包时运行 `mirasim-publish plugin pack . dist-plugin`；不要手改 `dist-plugin`。
 - 新增或修改桥接逻辑必须补 `tests/bridge-core.test.mjs` 的隔离测试，使用假 CLI/假会话；不要对真实用户会话调用 `setSessionModel`、`apply_batch` 或 `sync_session_model`。
@@ -28,7 +28,13 @@
 
 ## 项目结构
 
-- `plugin.json`：Mira 插件清单；服务工具为 `get_snapshot`、`apply_batch`、`get_session_targets`、`get_session_items`、`get_attention`、`reply_attention`、`act_attention`、`get_inbox_board`、`act_inbox`、`sync_session_model`、`open_chat`、`open_bot_chat`、`set_bot_enabled`。就地回复/处理走宿主正式 `triageAct`（`reply` / `dismiss` / 校验归属且非 high-risk 的 `choose`），不要伪造 `author`/`userToken`。
+- `plugin.json`：Mira 插件清单；服务工具为 `get_snapshot`、`apply_batch`、`get_session_targets`、`get_session_items`、`get_attention`、`reply_attention`、`act_attention`、`get_inbox_board`、`act_inbox`、`mark_session`、`archive_session`、`sync_session_model`、`open_chat`、`open_bot_chat`、`set_bot_enabled`。就地回复/处理走宿主正式 `triageAct`（`reply` / `dismiss` / 校验归属且非 high-risk 的 `choose`），不要伪造 `author`/`userToken`。
+
+## 全景会话能力约定（0.9.30）
+
+- 会话未读标记用官方 `setSessionMark`（无直接 ack，靠同一 WS 顺序发 `watchSessionMarks on:true` 读回 `sessionMarks.marks[key]` 校验）；会话归档用 `setSessionArchived`（无 ack，发完同连接 `getSessionRow` 回读 `row.archived`）。两个工具归 `triage` 串行队列。未读列表读取可读本机 `session-marks.json` 的 `people[uid]`（uid 取自 `triageView.view.uid`）。
+- 用量成本来自 `getTrafficStats`（`bucket:"week", groupBy:"kind"`），桥接缓存 120 秒。账本里的会话键是不带 `agent:` 前缀的原生 UUID，而 `sessionKey` 带前缀——匹配时必须同时兼容 `key` 与 `slice(indexOf(":")+1)`（全景的 `LP` 规则）。花费显示严格按全景 `rMe`/`bA` 规则：`usd==null` 显示 `—`，部分未计价用 `≥`，绝不把未计价 0 当免费。
+- 「全部收起」必须置 `state.manualCollapsedAll = true`，并让 `applyAttentionAutoExpand`/`syncAutoExpandedRuns` 在它为 true 时不自动重开；用户手动点卡片 run/attention pill 或切换视图/时间档时清除该标志。会话详情卡默认收起（`state.expandedDetailSessions`），展开后 `runPanelSignature` 须含 `detailOpen` 以原位更新，且卡内不嵌套按钮外框。
 
 ## 收件箱整合与任务进度约定（0.9.25）
 

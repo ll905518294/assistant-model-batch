@@ -4,14 +4,20 @@ import os from "node:os";
 import path from "node:path";
 import {
   actInboxItem,
+  archiveSession,
+  buildSessionOverviewData,
   callAtomsBatch,
   cleanInlineText,
   createCli,
   formatPlanPosition,
   formatToolDoing,
+  markSessionUnread,
   readInboxBoard,
+  sessionKindLabel,
+  summarizeSessionCost,
   summarizeTurnFacts,
   toolConcurrencyLane,
+  workdirShortName,
 } from "../pro.mira/bridge/bridge-core.mjs";
 
 function testPureHelpers() {
@@ -318,4 +324,116 @@ testPureHelpers();
 await testReadInboxBoard();
 await testActInboxItem();
 await testCallAtomsBatchSingleSocket();
+
+async function testCostAndOverviewHelpers() {
+  assert.equal(summarizeSessionCost({ calls: 0 }), null);
+  assert.equal(summarizeSessionCost({ calls: 0 }), null); const unm = summarizeSessionCost({ calls: 3, meteredCalls: 0, costUsd: 0, unpricedCalls: 3, input: 100, output: 50 }); assert.equal(unm.usd, null); assert.equal(unm.tokens, null);
+  // 全景 rMe 规则：meteredCalls===0 时 usd=null、tokens=null -> usdText "—"
+  assert.equal(summarizeSessionCost({ calls: 3, meteredCalls: 0, unpricedCalls: 3 }).usdText, "—");
+  const priced = summarizeSessionCost({
+    calls: 20, meteredCalls: 10, unpricedCalls: 0, unmeteredCalls: 0, pendingCalls: 0, noRecordCalls: 0,
+    costUsd: 1.25, input: 10000, output: 5000, cacheRead: 50000, cacheWrite: 0,
+    routes: { own: { calls: 4 }, platform: { calls: 6 } },
+  });
+  assert.equal(priced.usdText, "1.25 额度");
+  assert.equal(priced.tokensText, "65K");
+  assert.equal(priced.sourceText, "自有账号 4 次 · 额度 6 次");
+  assert.equal(priced.hasOwnRoute, true);
+
+  const partial = summarizeSessionCost({ calls: 6, meteredCalls: 5, unpricedCalls: 1, unmeteredCalls: 0, costUsd: 2.5 });
+  assert.equal(partial.usdText, "≥ 2.50 额度");
+
+  assert.equal(sessionKindLabel({ task: { record: 1 } }), "助手事项");
+  assert.equal(sessionKindLabel({ chat: { assistant: "matrix" } }), "助手对话");
+  assert.equal(sessionKindLabel({ scheduled: { id: 1 } }), "定时");
+  assert.equal(sessionKindLabel({ spawned: true }), "子会话");
+  assert.equal(sessionKindLabel({ forkedFrom: "x" }), "分支");
+  assert.equal(workdirShortName("X:\\Obsidian\\repos\\Archi_Assistant\\"), "Archi_Assistant");
+
+  const now = new Date("2026-12-31T15:00:00+08:00").getTime();
+  const yesterday = now - 30 * 3600 * 1000;
+  const data = buildSessionOverviewData([
+    {
+      sessionKey: "s-run", title: "任务一", runState: "running", updatedAt: now - 1000, createdAt: now - 60000, sentAt: now - 30000,
+      task: { assistant: "ai-dev", dispatcher: "ai-matrix", record: 1926, origin: { room: "r1", seq: 1900 } },
+      workdir: "X:\\Obsidian\\repos\\mira", branch: "main", numTurns: 4, model: "kimi/k3", preview: "最近回复内容",
+      failed: { error: "404 Not Found: 模型不可用" }, people: { creator: { userId: "u1", label: "张三" } },
+    },
+    {
+      sessionKey: "s-old", title: "昨天任务", runState: "completed", updatedAt: yesterday, createdAt: yesterday, numTurns: 2, archived: true,
+    },
+  ], { unreadKeys: ["s-run"], costMap: { "s-run": priced }, now });
+  assert.equal(data.sessionMeta["s-run"].unread, true);
+  assert.equal(data.sessionMeta["s-run"].kindLabel, "助手事项");
+  assert.equal(data.sessionMeta["s-run"].workdirShort, "mira");
+  assert.equal(data.sessionMeta["s-run"].failureText, "404 Not Found: 模型不可用");
+  assert.equal(data.sessionMeta["s-old"].archived, true);
+  assert.deepEqual(data.todaySessions.map((r) => r.sessionKey), ["s-run"]);
+  assert.equal(data.todaySessions[0].botKey, "dev");
+  assert.equal(data.costsBySession["s-run"].usdText, "1.25 额度");
+}
+
+async function testWriteSessionActionsOverSocket() {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "mira-ws-actions-"));
+  const origWs = globalThis.WebSocket;
+  try {
+    const home = path.join(tmp, ".mirasim");
+    await fs.mkdir(path.join(home, "run"), { recursive: true });
+    await fs.writeFile(path.join(home, "run", "local-4970.token"), "tok\n");
+    let failMarkVerify = false;
+    let failArchiveVerify = false;
+    class FakeWS {
+      constructor() { this.handlers = {}; this._marked = false; this._archived = false; queueMicrotask(() => this.emit("open", {})); }
+      addEventListener(type, cb) { (this.handlers[type] ||= []).push(cb); }
+      emit(type, payload) { for (const cb of this.handlers[type] || []) cb(payload); }
+      send(raw) {
+        const f = JSON.parse(raw);
+        if (f.type === "setSessionMark") this._marked = f.unread;
+        if (f.type === "setSessionArchived") this._archived = f.archived;
+        if (f.type === "watchSessionMarks" && f.on === true) {
+          const marks = (!failMarkVerify && this._marked) ? { "sess-1": { at: 123 } } : {};
+          queueMicrotask(() => this.emit("message", { data: JSON.stringify({ type: "sessionMarks", marks }) }));
+        }
+        if (f.type === "getSessionRow") {
+          const archived = failArchiveVerify ? !this._archived : this._archived;
+          queueMicrotask(() => this.emit("message", { data: JSON.stringify({ type: "sessionRow", reqId: f.reqId, row: { sessionKey: f.sessionKey, archived } }) }));
+        }
+      }
+      close() {}
+    }
+    globalThis.WebSocket = FakeWS;
+    const cli = { env: { MIRASIM_HOME: home } };
+    const marked = await markSessionUnread(cli, 4970, { sessionKey: "sess-1", unread: true });
+    assert.equal(marked.ok, true);
+    assert.equal(marked.unread, true);
+
+    const cleared = await markSessionUnread(cli, 4970, { sessionKey: "sess-1", unread: false });
+    assert.equal(cleared.ok, true);
+    assert.equal(cleared.unread, false);
+
+    failMarkVerify = true;
+    const badMark = await markSessionUnread(cli, 4970, { sessionKey: "sess-1", unread: true });
+    assert.equal(badMark.ok, false);
+    assert.equal(badMark.code, "not-verified");
+
+    const archived = await archiveSession(cli, 4970, { sessionKey: "sess-1", archived: true });
+    assert.equal(archived.ok, true);
+
+    failArchiveVerify = true;
+    const badArchive = await archiveSession(cli, 4970, { sessionKey: "sess-1", archived: true });
+    assert.equal(badArchive.ok, false);
+    assert.equal(badArchive.code, "not-verified");
+
+    assert.equal(toolConcurrencyLane("mark_session"), "triage");
+    assert.equal(toolConcurrencyLane("archive_session"), "triage");
+  } finally {
+    globalThis.WebSocket = origWs;
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+}
+
+// integrate into readInboxBoard fake routes with traffic stats & unread file
+await testCostAndOverviewHelpers();
+await testWriteSessionActionsOverSocket();
+
 console.log("bridge-inbox tests passed");

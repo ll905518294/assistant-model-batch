@@ -130,6 +130,7 @@ export function createCli({ env = process.env, exec = execFileAsync } = {}) {
         chatHistory: "chatPage",
         chatDelegations: "chatDelegationList",
         getTurnFacts: "turnFacts",
+        getTrafficStats: "trafficStats",
       };
       const replyType = replyTypes[atom];
       if (!replyType) return null;
@@ -343,7 +344,13 @@ export function toolConcurrencyLane(name) {
   if (name === "apply_batch" || name === "sync_session_model" || name === "set_bot_enabled") {
     return "model";
   }
-  if (name === "reply_attention" || name === "act_attention" || name === "act_inbox") return "triage";
+  if (
+    name === "reply_attention"
+    || name === "act_attention"
+    || name === "act_inbox"
+    || name === "mark_session"
+    || name === "archive_session"
+  ) return "triage";
   return "parallel";
 }
 
@@ -1490,6 +1497,7 @@ const ATOM_REPLY_TYPES = {
   triageAct: "triageActed",
   chatDelegations: "chatDelegationList",
   getTurnFacts: "turnFacts",
+  getTrafficStats: "trafficStats",
   chatHistory: "chatPage",
   chatItems: "chatItemList",
 };
@@ -1808,12 +1816,313 @@ function enrichBoardAttentionItem(raw, context) {
 const ACTIVE_DELEG_STATES = new Set(["working", "queued", "asking"]);
 const INBOX_BOARD_MAX_PROGRESS = 30;
 
+export function sessionKindLabel(row) {
+  if (row?.task) return "助手事项";
+  if (row?.chat) return "助手对话";
+  if (row?.scheduled) return "定时";
+  if (row?.spawned || row?.spawnedFrom) return "子会话";
+  if (row?.readonly) return "只读";
+  if (row?.forkedFrom) return "分支";
+  return "会话";
+}
+
+function formatUsdValue(usd) {
+  if (usd >= 1) return usd.toFixed(2);
+  if (usd > 0 && usd < 1e-4) return "<0.0001";
+  return usd.toFixed(usd === 0 ? 2 : 4);
+}
+
+function formatCompactTokens(n) {
+  const v = Math.abs(n);
+  if (v >= 1e9) return `${(n / 1e9).toFixed(v >= 1e10 ? 0 : 2)}B`;
+  if (v >= 1e6) return `${(n / 1e6).toFixed(v >= 1e7 ? 0 : 1)}M`;
+  if (v >= 1e3) return `${(n / 1e3).toFixed(v >= 1e4 ? 0 : 1)}K`;
+  return String(Math.round(n));
+}
+
+export function summarizeSessionCost(raw) {
+  if (!raw || typeof raw !== "object" || !(raw.calls > 0)) return null;
+  const metered = Number(raw.meteredCalls) || 0;
+  const unpriced = Number(raw.unpricedCalls) || 0;
+  const unrecorded = (Number(raw.unmeteredCalls) || 0)
+    + (Number(raw.pendingCalls) || 0)
+    + (Number(raw.noRecordCalls) || 0);
+  const allUnmetered = metered === 0;
+  const usd = !allUnmetered && unpriced < metered && typeof raw.costUsd === "number" ? raw.costUsd : null;
+  const floor = !allUnmetered && (unrecorded > 0 || unpriced > 0);
+  const tokens = allUnmetered
+    ? null
+    : (Number(raw.input) || 0) + (Number(raw.output) || 0) + (Number(raw.cacheRead) || 0) + (Number(raw.cacheWrite) || 0);
+  const own = Number.isFinite(raw.routes?.own?.calls) ? raw.routes.own.calls : null;
+  const platform = Number.isFinite(raw.routes?.platform?.calls) ? raw.routes.platform.calls : null;
+  const sourceParts = [
+    own !== null && own > 0 ? `自有账号 ${own} 次` : "",
+    platform !== null && platform > 0 ? `额度 ${platform} 次` : "",
+  ].filter(Boolean);
+  return {
+    usd,
+    floor,
+    tokens,
+    calls: Number(raw.calls) || 0,
+    own,
+    platform,
+    usdText: usd == null ? "—" : `${floor ? "≥ " : ""}${formatUsdValue(usd)} 额度`,
+    tokensText: tokens == null ? "—" : formatCompactTokens(tokens),
+    sourceText: sourceParts.join(" · "),
+    hasOwnRoute: Boolean(own && own > 0),
+  };
+}
+
+export function workdirShortName(workdir) {
+  const parts = String(workdir || "").split(/[\\/]+/).filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : "";
+}
+
+const nativeSessionIdOf = (key) => {
+  const idx = String(key).indexOf(":");
+  return idx < 0 ? String(key) : String(key).slice(idx + 1);
+};
+
+export function buildSessionOverviewData(sessionsList, { unreadKeys = [], costMap = {}, noteBySession = {}, now = Date.now() } = {}) {
+  const unreadSet = new Set(Array.isArray(unreadKeys) ? unreadKeys : []);
+  const sessionMeta = {};
+  const costsBySession = {};
+  for (const row of (Array.isArray(sessionsList) ? sessionsList : []).slice(0, 400)) {
+    const key = typeof row?.sessionKey === "string" ? row.sessionKey.trim() : "";
+    if (!key) continue;
+    const lastAt = positiveNumber(row.updatedAt);
+    const running = row.runState === "running";
+    const nativeId = nativeSessionIdOf(key);
+    const cost = costMap && Object.prototype.hasOwnProperty.call(costMap, key)
+      ? costMap[key]
+      : costMap && Object.prototype.hasOwnProperty.call(costMap, nativeId)
+        ? costMap[nativeId]
+        : null;
+    if (cost) costsBySession[key] = cost;
+    const failureRaw = typeof row.failed?.error === "string" ? row.failed.error : "";
+    sessionMeta[key] = {
+      kindLabel: sessionKindLabel(row),
+      turns: Number.isFinite(row.numTurns) && row.numTurns >= 0 ? row.numTurns : null,
+      workdir: typeof row.workdir === "string" ? row.workdir : "",
+      workdirShort: workdirShortName(row.workdir),
+      branch: typeof (row.lastCheckout?.branch || row.branch) === "string" ? (row.lastCheckout?.branch || row.branch) : "",
+      agent: typeof row.agent === "string" ? row.agent : "",
+      model: typeof row.model === "string" ? row.model : "",
+      createdAt: positiveNumber(row.createdAt),
+      lastAt,
+      runStartedAt: running ? positiveNumber(row.sentAt) || positiveNumber(row.createdAt) : 0,
+      preview: cleanInlineText(noteBySession[key] || row.preview, 220),
+      creatorLabel: cleanInlineText(row.people?.creator?.label || "", 40),
+      creatorUid: typeof row.people?.creator?.userId === "string" ? row.people.creator.userId : "",
+      dispatcher: typeof row.task?.dispatcher === "string" ? row.task.dispatcher.trim() : "",
+      taskExecutor: taskExecutor(row.task),
+      chatAssistant: typeof row.chat?.assistant === "string" ? row.chat.assistant.trim() : "",
+      archived: row.archived === true,
+      forked: Boolean(row.forkedFrom),
+      failureText: cleanInlineText(failureRaw || (row.runState === "incomplete" ? "本轮未完成（已被新会话接替或中断）" : ""), 240),
+      unread: unreadSet.has(key),
+    };
+  }
+  const todaySessions = (Array.isArray(sessionsList) ? sessionsList : [])
+    .filter((row) => {
+      const at = positiveNumber(row?.updatedAt) || positiveNumber(row?.createdAt);
+      return at > 0 && isSameLocalDay(at, now);
+    })
+    .sort((a, b) => (positiveNumber(b.updatedAt) || 0) - (positiveNumber(a.updatedAt) || 0))
+    .slice(0, 150)
+    .map((row) => {
+      const rawStatus = sessionStatusOf(row);
+      const status = rawStatus === "waiting"
+        ? "waiting"
+        : rawStatus === "running"
+          ? "running"
+          : rawStatus === "incomplete" || rawStatus === "failed"
+            ? "error"
+            : "completed";
+      const task = row.task && typeof row.task === "object" ? row.task : null;
+      const origin = task?.origin && typeof task.origin === "object" ? task.origin : {};
+      const room = typeof origin.room === "string" ? origin.room : "";
+      const seq = positiveNumber(task?.record) || positiveNumber(origin.seq);
+      const botRef = taskExecutor(task) || (typeof row.chat?.assistant === "string" ? `ai-${row.chat.assistant}` : "") || (typeof row.assistant === "string" ? row.assistant : "");
+      return {
+        sessionKey: row.sessionKey,
+        title: cleanInlineText(String(row.title || row.task?.title || "").replace(/^\s*↪\s*/, ""), 120),
+        botKey: normalizedBotKey(botRef),
+        botUid: botRef.startsWith("ai-") ? botRef : (botRef ? `ai-${botRef}` : ""),
+        model: typeof row.model === "string" ? row.model : "",
+        status,
+        activity: typeof row.phase === "string" ? row.phase : "",
+        updatedAt: positiveNumber(row.updatedAt) || positiveNumber(row.createdAt),
+        archived: row.archived === true,
+        taskRecord: positiveNumber(task?.record) || 0,
+        chatRoom: room,
+        chatSeq: seq,
+      };
+    });
+  return { sessionMeta, costsBySession, todaySessions };
+}
+
+export async function readUnreadSessionKeys(env = process.env, uid = "") {
+  if (!uid) return [];
+  try {
+    const file = path.join(mirasimHome(env), "session-marks.json");
+    const data = JSON.parse(await fs.readFile(file, "utf8"));
+    const map = data?.people?.[uid];
+    if (!map || typeof map !== "object") return [];
+    return Object.keys(map).filter((key) => map[key] && typeof map[key] === "object");
+  } catch {
+    return [];
+  }
+}
+
+let sessionCostCache = { at: 0, map: null, pending: null };
+
+export function resetSessionCostCacheForTests() {
+  sessionCostCache = { at: 0, map: null, pending: null };
+}
+
+async function readSessionCostMapCached(cli, port, now = Date.now()) {
+  if (sessionCostCache.map && now - sessionCostCache.at < 120000) return sessionCostCache.map;
+  if (sessionCostCache.pending) return sessionCostCache.pending;
+  sessionCostCache.pending = (async () => {
+    const fromMs = Math.floor((now - 90 * 86400000) / 3600000) * 3600000;
+    try {
+      const out = await callAtom(cli, port, "getTrafficStats", {
+        reqId: `traffic-${crypto.randomUUID()}`,
+        fromMs,
+        toMs: now,
+        bucket: "week",
+        groupBy: "kind",
+      }, 15000);
+      const frame = frameOf(out, "trafficStats");
+      const stats = frame?.stats || frame;
+      const rows = Array.isArray(stats?.breakdowns?.sessions) ? stats.breakdowns.sessions : [];
+      const map = {};
+      for (const row of rows) {
+        if (typeof row?.key !== "string" || !row.key) continue;
+        const summary = summarizeSessionCost(row);
+        if (summary) map[row.key] = summary;
+      }
+      sessionCostCache = { at: Date.now(), map, pending: null };
+      return map;
+    } catch {
+      sessionCostCache = { at: sessionCostCache.map ? sessionCostCache.at : 0, map: sessionCostCache.map || {}, pending: null };
+      return sessionCostCache.map || {};
+    }
+  })();
+  return sessionCostCache.pending;
+}
+
+async function runSingleSocket(port, env, timeoutMs, work) {
+  const token = (await fs.readFile(path.join(mirasimHome(env), "run", `local-${port}.token`), "utf8")).trim();
+  if (!token) throw new Error("Mira 本机访问令牌为空");
+  return await new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/ws?token=${encodeURIComponent(token)}`);
+    let settled = false;
+    let waiter = null;
+    const finish = (error, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { ws.close(); } catch {}
+      if (error) reject(error);
+      else resolve(value);
+    };
+    const timer = setTimeout(() => finish(new Error("会话操作超时未确认")), timeoutMs);
+    ws.addEventListener("message", (event) => {
+      let message;
+      try { message = JSON.parse(String(event.data)); } catch { return; }
+      if (waiter && waiter.test(message)) {
+        const fn = waiter.resolve;
+        waiter = null;
+        fn(message);
+      }
+    });
+    ws.addEventListener("error", () => finish(new Error("无法连接 Mira 本机宿主")), { once: true });
+    ws.addEventListener("close", () => finish(new Error("Mira 本机连接已关闭")), { once: true });
+    const helpers = {
+      send: (frame) => {
+        try { ws.send(JSON.stringify(frame)); } catch (error) { finish(error); }
+      },
+      waitFor: (test, stepMs = timeoutMs) => new Promise((res, rej) => {
+        const stepTimer = setTimeout(() => {
+          waiter = null;
+          rej(new Error("等待宿主确认帧超时"));
+        }, stepMs);
+        waiter = {
+          test,
+          resolve: (msg) => { clearTimeout(stepTimer); res(msg); },
+        };
+      }),
+    };
+    ws.addEventListener("open", () => {
+      work(helpers).then((value) => finish(null, value), (error) => finish(error));
+    }, { once: true });
+  });
+}
+
+export async function markSessionUnread(cli, port, { sessionKey, unread } = {}, options = {}) {
+  const key = typeof sessionKey === "string" ? sessionKey.trim() : "";
+  if (!key || typeof unread !== "boolean") {
+    return { ok: false, code: "invalid", message: "缺少会话标识或未读标记值。" };
+  }
+  try {
+    const result = await runSingleSocket(port, options.env || cli?.env || process.env, 12000, async ({ send, waitFor }) => {
+      send({ type: "setSessionMark", sessionKey: key, unread });
+      const marksPromise = waitFor((m) => m.type === "sessionMarks", 10000);
+      send({ type: "watchSessionMarks", on: true });
+      const frame = await marksPromise;
+      send({ type: "watchSessionMarks", on: false });
+      const marked = Boolean(frame.marks && frame.marks[key]);
+      return marked === unread
+        ? { ok: true, sessionKey: key, unread: marked }
+        : { ok: false, code: "not-verified", message: "未读标记写入后未通过回读确认" };
+    });
+    return {
+      ...result,
+      message: result.ok ? (result.unread ? "已标为未读" : "已标为已读") : (result.message || "操作未生效"),
+    };
+  } catch (error) {
+    return { ok: false, code: "failed", message: `标为未读操作失败：${error instanceof Error ? error.message : String(error)}` };
+  }
+}
+
+export async function archiveSession(cli, port, { sessionKey, archived } = {}, options = {}) {
+  const key = typeof sessionKey === "string" ? sessionKey.trim() : "";
+  if (!key || typeof archived !== "boolean") {
+    return { ok: false, code: "invalid", message: "缺少会话标识或归档标记值。" };
+  }
+  try {
+    const result = await runSingleSocket(port, options.env || cli?.env || process.env, 12000, async ({ send, waitFor }) => {
+      send({ type: "setSessionArchived", sessionKey: key, archived });
+      const reqId = `arch-check-${crypto.randomUUID()}`;
+      const rowPromise = waitFor((m) => m.type === "sessionRow" && m.reqId === reqId, 10000);
+      send({ type: "getSessionRow", reqId, sessionKey: key });
+      const frame = await rowPromise;
+      if (!frame.row) return { ok: false, code: "not-found", message: "该会话已不存在" };
+      const actual = frame.row.archived === true;
+      return actual === archived
+        ? { ok: true, sessionKey: key, archived: actual }
+        : { ok: false, code: "not-verified", message: "会话归档状态回读不一致" };
+    });
+    return {
+      ...result,
+      message: result.ok
+        ? (result.archived ? "已归档会话（打开「含已归档」可找回）" : "已取消归档")
+        : (result.message || "归档操作未生效"),
+    };
+  } catch (error) {
+    return { ok: false, code: "failed", message: `归档会话失败：${error instanceof Error ? error.message : String(error)}` };
+  }
+}
+
 export async function readInboxBoard(cli, port, { sessionKeys = [], now = Date.now() } = {}) {
-  const [triageOut, delegOut, rawSessions, succession] = await Promise.all([
+  const [triageOut, delegOut, rawSessions, succession, costMap] = await Promise.all([
     callAtom(cli, port, "triageView", { reqId: `board-tv-${crypto.randomUUID()}` }, 15000),
     callAtom(cli, port, "chatDelegations", { reqId: `board-del-${crypto.randomUUID()}` }, 15000).catch(() => null),
     cli.runJson(["--port", String(port), "sessions", "--limit", String(MAX_SESSIONS), "--full"], 30000).catch(() => []),
     readSessionSuccessionFiles(cli?.env || process.env).catch(() => null),
+    readSessionCostMapCached(cli, port, now),
   ]);
   const view = frameOf(triageOut, "triageView")?.view || {};
   const delegFrame = delegOut ? frameOf(delegOut, "chatDelegationList") : null;
@@ -2011,10 +2320,27 @@ export async function readInboxBoard(cli, port, { sessionKeys = [], now = Date.n
   }
 
   const firstP0 = items.find((item) => item.priority === 0) || null;
+  const unreadKeys = await readUnreadSessionKeys(cli?.env || process.env, view.uid);
+  const noteBySession = {};
+  for (const d of delegations) {
+    if (typeof d?.note !== "string" || !d.note.trim()) continue;
+    const keys = [...(d.session ? [d.session] : []), ...(Array.isArray(d.sessions) ? d.sessions.map((x) => x?.key) : [])].filter(Boolean);
+    for (const k of keys) if (!noteBySession[k]) noteBySession[k] = d.note;
+  }
+  const overviewData = buildSessionOverviewData(sessionsList, {
+    unreadKeys,
+    costMap: costMap || {},
+    noteBySession,
+    now,
+  });
   return {
     ok: true,
     fetchedAt: now,
     supersededSessionKeys: computeSupersededSessionKeys(sessionsList, succession || {}),
+    sessionMeta: overviewData.sessionMeta,
+    costsBySession: overviewData.costsBySession,
+    unreadKeys: [...new Set(unreadKeys)],
+    todaySessions: overviewData.todaySessions,
     items,
     total: Array.isArray(view.pending) ? view.pending.length : items.length,
     kept,
