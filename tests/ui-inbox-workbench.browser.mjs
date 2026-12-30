@@ -9,7 +9,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     ok: true,
     canEdit: true,
     snapshotId: "ib-snap-1",
-    pluginVersion: "0.9.28",
+    pluginVersion: "0.9.29",
     pluginMode: "local",
     supersededSessionKeys: [],
     assistants: [
@@ -492,6 +492,13 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     assert.ok(Math.max(...frames.comboHs.map((v) => Math.abs(v - 32))) <= 0.5, `combo mismatch: ${frames.comboHs}`);
     assert.ok(Math.max(...frames.bottomHs.map((v) => Math.abs(v - 30))) <= 0.5, `bottom buttons mismatch: ${frames.bottomHs}`);
     assert.equal(frames.presetRadius, "4px");
+    const leftAlign = await page.evaluate(() => [...document.querySelectorAll('.bot-card')].filter((c) => c.querySelector('.panel-section-label')).map((card) => {
+      const avatarLeft = card.querySelector(':scope > .bot-avatar')?.getBoundingClientRect().left || 0;
+      const labels = [...card.querySelectorAll('.panel-section-label')].map((el) => Math.abs(el.getBoundingClientRect().left - avatarLeft));
+      const badges = [...card.querySelectorAll('.run-id-slot')].map((el) => Math.abs(el.getBoundingClientRect().left - avatarLeft));
+      return [...labels, ...badges];
+    }).flat());
+    assert.ok(leftAlign.length > 0 && leftAlign.every((d) => d <= 1), `pointer=${coarse} left blank gutter still present: ${JSON.stringify(leftAlign)}`);
     if (screenshotDir && !coarse) await page.screenshot({ path: path.join(screenshotDir, "mobile-edit-uniform-360.png") });
   }
 

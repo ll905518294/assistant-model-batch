@@ -114,6 +114,8 @@
 
 ## 视觉与交互约定
 
+- 卡片展开内容布局：`.bot-content` 用 `display: contents`（不改变 DOM 父子与 `orderPanelGroups` 的父节点逻辑），只有 `.bot-head` 在第 1 行第 2 列与头像并排；分区标签、`.run-sessions`、`.attention-panel`、模型行一律 `grid-column: 1 / -1` 且 `padding-left: 0`，左边缘与头像左沿对齐，不在头像下方留左侧空白带。
+
 - 触屏 `pointer: coarse` 严禁再写全局 `button { min-height: 42px }` 或给 `#refresh` 单独 `min-height: 44px`（会把行内编号徽标、话题/会话按钮撑成大灰块）；只给 `.action-pane`、预设等表单主按钮放大触控热区，行内所有外框控件（编号徽标、状态标签、排队 N、话题/会话、知道了、快捷短语）统一 20px 等高且不依赖 pointer: coarse（触屏 media 块内不得再覆写高度），回复输入框+发送 25px、分段/筛选 chip 24px、预设 28px、下拉 32px、底部按钮 30px，顶栏四个图标按钮等高 30/32px 且圆角 5px、分段选中态轻底无重描边。主题变量（`--card`/`--border`/`--primary` 等）由宿主运行时注入，页面用 `:where(:root)` 零优先级兜底；隔离测试若验证边框宽度须确保 `--border` 已定义。运行行标题前 `↪` 前缀展示时去掉，`排队 N` chip 放第二行 `.run-sessions-meta` 而非第一行标题内。
 
 - 小圆角、轻边框：控件约 4px、卡片/浮层约 6px；禁止 999px 胶囊大圆角、厚重大边框和大面积白底圆角按钮框；头像和状态小圆点保持圆形。

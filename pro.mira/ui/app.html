@@ -5367,6 +5367,58 @@
         padding: 0 7px;
       }
     }
+
+    /* 展开内容横跨整卡宽度：占满头像下方左侧空白带，左边缘与头像左对齐 */
+    .bot-card,
+    .bot-card.no-check {
+      grid-template-columns: 28px minmax(0, 1fr);
+      column-gap: 8px;
+      row-gap: 3px;
+    }
+
+    .bot-card:not(.no-check) {
+      grid-template-columns: 16px 28px minmax(0, 1fr);
+    }
+
+    .bot-content {
+      display: contents;
+    }
+
+    .bot-content > .bot-head {
+      grid-column: 2;
+      grid-row: 1;
+      min-width: 0;
+    }
+
+    .bot-card:not(.no-check) > .bot-avatar {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .bot-card:not(.no-check) > input[type="checkbox"] {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .bot-card:not(.no-check) .bot-content > .bot-head {
+      grid-column: 3;
+    }
+
+    .bot-content > :is(.bot-line, .bot-compare, .panel-section-label, .run-sessions, .attention-panel) {
+      grid-column: 1 / -1;
+      min-width: 0;
+    }
+
+    .bot-content > .run-sessions,
+    .bot-content > .attention-panel {
+      padding-left: 0;
+      margin-left: 0;
+    }
+
+    .panel-section-label {
+      margin-left: 0;
+      padding-left: 0;
+    }
   </style>
 </head>
 <body>
@@ -6103,6 +6155,15 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.29",
+          summary: "展开任务占满卡片整宽，去掉头像下方左侧空白带",
+          items: [
+            "按反馈「前面不要留这个空白的空间，下方的任务把它都占满了」：原来卡片内容区整体放在头像右侧第 2 列，头像下方留下一整条约 44px 宽的空白竖带；",
+            "现在只有标题行保持「头像 + Bot 名称」并排，下方的分区标题（会话状态/待办事项）、运行会话面板、待办面板与模型配置行全部横跨整卡宽度（grid-column: 1 / -1），左边缘与头像左沿对齐；",
+            "完整保留 0.9.28 统一的外框等高规则（行内全部 20px 等高），充分利用左侧空间后手机窄屏上标题也能显示更多字。",
+          ],
+        },
         {
           version: "0.9.28",
           summary: "手机端外框高度全面统一，去掉高低不一的按钮与徽标框",
