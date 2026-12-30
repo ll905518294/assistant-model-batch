@@ -90,6 +90,13 @@ export async function runPollResilienceBrowserTest(page) {
   assert.ok(counts.summary.includes("等你处理 1") && counts.summary.includes("待你看 2"), `summary split: ${JSON.stringify(counts)}`);
   assert.ok(!counts.summary.includes("等你处理 3"), `summary must not merge counts: ${counts.summary}`);
   assert.equal(counts.pill, "待你处理 3", `mixed pill label: ${counts.pill}`);
+  const runPillInfo = await page.evaluate(() => {
+    const pill = document.querySelector('[data-bot-id="dev"] .run-pill');
+    return { label: pill?.querySelector(".run-label")?.textContent || "", title: pill?.title || "", expanded: pill?.getAttribute("aria-expanded") };
+  });
+  assert.equal(runPillInfo.label, "运行 2", `concise run pill label: ${JSON.stringify(runPillInfo)}`);
+  assert.ok(!runPillInfo.label.includes("T-") && runPillInfo.title.length > 0, "run pill shows count only on face");
+  assert.ok(runPillInfo.expanded === "true" || runPillInfo.expanded === "false");
 
   // 1b) 轮次常驻显示、20px 等高、未知不显示、随轮询自动更新
   await page.waitForSelector('.run-sessions-row[data-session-key="s-run"] .row-turns-chip', { timeout: 5000 });

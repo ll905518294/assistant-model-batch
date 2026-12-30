@@ -6586,6 +6586,14 @@
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.40",
+          summary: "卡片运行小标签精简为「运行 N」，不再附加事项编号",
+          items: [
+            "卡片右上角运行小标签由「运行会话 N · T-xx」精简为「运行 N」：去掉「会话」二字和后面的「· T-57 / · N 个事项」后缀，数字就是实际运行会话数量，卡片头部更短更清爽，给 Bot 名字和其他小标签让出空间；",
+            "有等待或报错会话时标签保持简洁分项写法（如「运行 1 · 等待 1」），同样不带具体事项编号；绿点、橙色/红色状态色、20px 轻量外框与点击展开/收起功能全部保留，悬停标签仍可在提示里查看具体关联的事项编号与标题。",
+          ],
+        },
+        {
           version: "0.9.39",
           summary: "编号徽标改为彩色竖线区分事项与会话，省宽对齐",
           items: [
@@ -11149,11 +11157,6 @@
         const tone = liveStatusTone(runningForBot);
         const canExpand = Boolean(runningForBot.length);
         const items = runningItems(runningForBot);
-        const itemSuffix = items.length === 1
-          ? ` · ${items[0].key}`
-          : items.length > 1
-            ? ` · ${items.length} 个事项`
-            : "";
         const tag = canExpand ? "button" : "span";
         let pill = existing;
         if (!pill || pill.tagName.toLowerCase() !== tag) {
@@ -11201,8 +11204,8 @@
             counts.waiting ? `等待 ${counts.waiting}` : "",
             counts.error ? `报错 ${counts.error}` : "",
           ].filter(Boolean).join(" · ")
-          : `运行会话 ${counts.running}`;
-        const labelText = `${statusLabel}${itemSuffix}`;
+          : `运行 ${counts.running}`;
+        const labelText = statusLabel;
         const labelNode = pill.querySelector(".run-label");
         if (labelNode && labelNode.textContent !== labelText) {
           labelNode.textContent = labelText;

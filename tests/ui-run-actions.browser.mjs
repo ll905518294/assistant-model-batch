@@ -157,7 +157,7 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
   assert.ok(!summaryText.includes("已选"));
   assert.equal(
     await page.evaluate(() => document.querySelector(".run-pill").textContent),
-    "运行会话 3",
+    "运行 3",
   );
   assert.equal(
     await page.evaluate(() => Number(getComputedStyle(
