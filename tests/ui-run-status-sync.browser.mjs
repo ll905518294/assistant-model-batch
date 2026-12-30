@@ -460,7 +460,7 @@ export async function runRunStatusSyncBrowserTest(page) {
   assert.equal(buttons.failSync, true);
   assert.equal(buttons.sameSync, false);
   assert.ok(buttons.chipHeight > 0 && buttons.chipHeight <= 20, JSON.stringify(buttons));
-  assert.ok(buttons.rowHeight > 0 && buttons.rowHeight <= 32, JSON.stringify(buttons));
+  assert.ok(buttons.rowHeight >= 34 && buttons.rowHeight <= 68, JSON.stringify(buttons));
 
   const cardBefore = await page.evaluate(() => {
     window.__developerCard = document.querySelector('[data-bot-id="developer-uvjoiv"]');
@@ -637,7 +637,7 @@ export async function runRunStatusSyncBrowserTest(page) {
   }));
   assert.ok(mobile.pageWidth <= mobile.innerWidth + 1, JSON.stringify(mobile));
   assert.ok(mobile.rows.every((row) => row.scrollWidth <= row.clientWidth + 1), JSON.stringify(mobile));
-  assert.ok(mobile.rows.every((row) => row.height <= 36), JSON.stringify(mobile));
+  assert.ok(mobile.rows.every((row) => row.height >= 34 && row.height <= 68), JSON.stringify(mobile));
   assert.ok(mobile.rows.every((row) => row.buttonsVisible), JSON.stringify(mobile));
 
   // 同款模型走 profile（个人/Magpie 通道）时，不能把它当成已与本机账号一致；

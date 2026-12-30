@@ -113,6 +113,20 @@
               "timeoutSec": 30
             },
             {
+              "name": "get_inbox_board",
+              "title": "Read inbox items and live task progress",
+              "titleZh": "读取收件箱事项与任务实时进度",
+              "writes": false,
+              "timeoutSec": 30
+            },
+            {
+              "name": "act_inbox",
+              "title": "Pin, snooze, reopen or batch acknowledge inbox items",
+              "titleZh": "置顶、延后、捞回或批量收起收件箱事项",
+              "writes": true,
+              "timeoutSec": 30
+            },
+            {
               "name": "sync_session_model",
               "title": "Sync one running session to a target model",
               "titleZh": "把单个运行会话同步到目标模型",

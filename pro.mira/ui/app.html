@@ -4246,6 +4246,708 @@
         max-width: 96px;
       }
     }
+
+    :root {
+      --ref-badge-w: 44px;
+    }
+
+    .inbox-view-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 3px;
+      padding: 5px 4px 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    }
+
+    .inbox-view-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .inbox-view-chip {
+      flex: none;
+      height: 24px;
+      min-height: 24px;
+      padding: 0 6px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 11px;
+      font-weight: 550;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .inbox-view-chip:hover {
+      background: color-mix(in srgb, var(--border) 26%, transparent);
+      color: var(--foreground);
+    }
+
+    .inbox-view-chip.active,
+    .inbox-view-chip[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--primary) 10%, var(--card));
+      border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+      color: var(--primary);
+      font-weight: 650;
+    }
+
+    .inbox-view-chip .ib-count {
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      opacity: 0.85;
+    }
+
+    #inbox-ack-all-btn {
+      margin-left: auto;
+      flex: none;
+      height: 22px;
+      min-height: 22px;
+      padding: 0 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted-foreground);
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    #inbox-ack-all-btn:hover:not(:disabled) {
+      color: var(--foreground);
+      border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+    }
+
+    .inbox-banner,
+    .inbox-sub-panel,
+    .inbox-undo-bar {
+      margin: 0 0 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .inbox-undo-bar {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      font-size: 11px;
+      border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .inbox-undo-bar .undo-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .inbox-banner {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-color: color-mix(in srgb, var(--bad) 35%, var(--border));
+      background: color-mix(in srgb, var(--bad) 7%, var(--card));
+      font-size: 11px;
+    }
+
+    .inbox-banner .p0-tag {
+      flex: none;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--bad) 16%, transparent);
+      color: var(--bad);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .inbox-banner .p0-title {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .inbox-sub-panel {
+      padding: 8px;
+    }
+
+    .inbox-sub-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .inbox-sub-head strong {
+      font-size: 11.5px;
+      font-weight: 650;
+    }
+
+    .inbox-sub-note {
+      font-size: 10.5px;
+      color: var(--muted-foreground);
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+
+    .inbox-sub-empty {
+      padding: 12px 4px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted-foreground);
+    }
+
+    .inbox-sub-row {
+      padding: 6px 0;
+      border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    }
+
+    .inbox-sub-row-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .inbox-sub-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .inbox-sub-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .inbox-sub-line {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--muted-foreground);
+      line-height: 1.4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .row-ref {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      height: 19px;
+      min-height: 19px;
+      margin: 0;
+      padding: 0 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--primary) 8%, var(--card));
+      color: var(--primary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      cursor: pointer;
+      flex: none;
+      text-align: center;
+    }
+
+    button.row-ref:hover {
+      background: color-mix(in srgb, var(--primary) 15%, var(--card));
+    }
+
+    .row-ref.is-task {
+      border-color: var(--border);
+      background: color-mix(in srgb, var(--border) 24%, var(--card));
+      color: var(--muted-foreground);
+    }
+
+    .row-ref.is-empty {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .run-sessions-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      column-gap: 6px;
+      row-gap: 0;
+      min-height: 0;
+      padding: 5px 0 6px;
+    }
+
+    .run-sessions-info {
+      display: grid;
+      grid-template-columns: var(--ref-badge-w) minmax(0, 1fr);
+      column-gap: 6px;
+      row-gap: 2px;
+      align-items: start;
+      min-width: 0;
+    }
+
+    .run-sessions-title {
+      grid-column: 2;
+      grid-row: 1;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 12px;
+      font-weight: 550;
+      line-height: 1.4;
+    }
+
+    .run-sessions-title-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .run-plan-chip {
+      flex: none;
+      height: 16px;
+      line-height: 16px;
+      padding: 0 4px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
+      color: var(--primary);
+      font-size: 10px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .row-time {
+      flex: none;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--muted-foreground);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      opacity: 0.88;
+    }
+
+    .run-sessions-meta {
+      grid-column: 2;
+      grid-row: 2;
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 5px;
+      min-width: 0;
+      width: 100%;
+      overflow: hidden;
+      margin: 0;
+    }
+
+    .run-status {
+      flex: none;
+      height: 18px;
+      min-height: 18px;
+      padding: 0 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 650;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      text-decoration: none;
+      cursor: default;
+    }
+
+    button.run-status {
+      cursor: pointer;
+    }
+
+    .run-status.queued {
+      background: color-mix(in srgb, var(--muted-foreground) 14%, transparent);
+      color: var(--muted-foreground);
+    }
+
+    .run-doing {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 11px;
+      color: var(--muted-foreground);
+      line-height: 1.4;
+    }
+
+    .run-sessions-row .run-actions {
+      align-self: start;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+    }
+
+    .run-sessions-row .run-open-btn {
+      min-height: 22px;
+      height: 22px;
+      padding: 0 7px;
+      font-size: 10.5px;
+    }
+
+    .attention-row {
+      gap: 4px;
+      padding: 6px 0 7px;
+    }
+
+    .attention-row-top {
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .attention-info {
+      display: grid;
+      grid-template-columns: var(--ref-badge-w) minmax(0, 1fr);
+      column-gap: 6px;
+      row-gap: 2px;
+      align-items: start;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .attention-sub-line .attention-icon-btn {
+      width: 20px;
+      height: 20px;
+      min-height: 20px;
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .attention-sub-line .attention-icon-btn:hover:not(:disabled) {
+      border-color: var(--border);
+      background: color-mix(in srgb, var(--border) 22%, var(--card));
+    }
+
+    .attention-sub-line .attention-icon-btn.active {
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      border-color: transparent;
+      color: var(--primary);
+    }
+
+    .attention-line-1 {
+      grid-column: 2;
+      grid-row: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .attention-title {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .attention-sub-line {
+      grid-column: 2;
+      grid-row: 2;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .attention-state {
+      flex: none;
+      margin: 0;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 650;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    .attention-state.tone-quiet {
+      background: color-mix(in srgb, var(--muted-foreground) 13%, transparent);
+      color: var(--muted-foreground);
+    }
+
+    .attention-state.tone-ok {
+      background: color-mix(in srgb, var(--ok) 13%, transparent);
+      color: var(--ok);
+    }
+
+    .attention-state.tone-err {
+      background: color-mix(in srgb, var(--bad) 14%, transparent);
+      color: var(--bad);
+    }
+
+    .attention-doing {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 11px;
+      color: var(--muted-foreground);
+      line-height: 1.4;
+    }
+
+    .attention-icon-btn {
+      width: 22px;
+      height: 22px;
+      min-height: 22px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--muted-foreground);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex: none;
+    }
+
+    .attention-icon-btn:hover:not(:disabled) {
+      color: var(--foreground);
+      background: color-mix(in srgb, var(--border) 22%, var(--card));
+    }
+
+    .attention-icon-btn.active {
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+      background: color-mix(in srgb, var(--primary) 10%, var(--card));
+    }
+
+    .attention-icon-btn svg {
+      width: 12px;
+      height: 12px;
+      display: block;
+    }
+
+    .inbox-snooze-menu {
+      position: fixed;
+      z-index: 120;
+      min-width: 148px;
+      padding: 4px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--card);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+      display: grid;
+      gap: 2px;
+    }
+
+    .inbox-snooze-menu button {
+      border: 0;
+      background: transparent;
+      color: var(--foreground);
+      text-align: left;
+      font-size: 11.5px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .inbox-snooze-menu button:hover {
+      background: color-mix(in srgb, var(--primary) 10%, var(--card));
+    }
+
+    .inbox-busy-mask {
+      font-size: 10px;
+      color: var(--muted-foreground);
+    }
+
+    .guide-overlay {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+    }
+
+    .guide-sheet {
+      min-width: 0;
+      max-width: 100%;
+      border-radius: 6px;
+    }
+
+    @media (max-width: 680px) {
+      .guide-sheet {
+        width: 100%;
+        border-radius: 6px;
+      }
+    }
+
+    .guide-scroll {
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: max-content;
+      align-content: start;
+      min-width: 0;
+    }
+
+    .guide-scroll > *,
+    .concept-guide .guide-section {
+      min-width: 0;
+    }
+
+    table.concept-table {
+      min-width: 0;
+      table-layout: fixed;
+      width: 100%;
+    }
+
+    .concept-table thead th {
+      position: static;
+      z-index: auto;
+      white-space: normal;
+      padding: 6px 7px;
+      font-size: 11px;
+      background: color-mix(in srgb, var(--border) 14%, transparent);
+    }
+
+    .concept-table tbody td {
+      padding: 6px 7px;
+      vertical-align: top;
+      font-size: 11px;
+    }
+
+    .concept-table th,
+    .concept-table td {
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    .bot-pane .scroll-area {
+      overflow-x: hidden;
+    }
+
+    .concept-guide .guide-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (max-width: 680px) {
+      .concept-guide .guide-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .concept-svg-box {
+      overflow: hidden;
+    }
+
+    .guide-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 8px 16px 0;
+      min-width: 0;
+      flex: none;
+    }
+
+    .guide-tab {
+      flex: 1 1 0;
+      min-height: 28px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--muted-foreground);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .guide-tab.active,
+    .guide-tab[aria-pressed="true"] {
+      border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+      background: color-mix(in srgb, var(--primary) 9%, var(--card));
+      color: var(--primary);
+    }
+
+    .concept-guide .guide-section {
+      margin-bottom: 10px;
+    }
+
+    .concept-svg-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--border) 10%, var(--card));
+      padding: 6px;
+      margin: 6px 0 10px;
+    }
+
+    .concept-svg-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .concept-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      margin: 6px 0 4px;
+    }
+
+    .concept-table th,
+    .concept-table td {
+      text-align: left;
+      padding: 6px 7px;
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+      vertical-align: top;
+      line-height: 1.45;
+    }
+
+    .concept-table th {
+      font-weight: 650;
+      color: var(--muted-foreground);
+      background: color-mix(in srgb, var(--border) 14%, transparent);
+    }
+
+    .concept-pill {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      margin-right: 4px;
+    }
   </style>
 </head>
 <body>
@@ -4308,12 +5010,46 @@
         </div>
         <button id="refresh" class="toolbar-refresh-btn" type="button" title="刷新 Bot 配置、运行状态与待办事项">刷新</button>
       </div>
+      <div id="inbox-view-bar" class="inbox-view-bar" role="group" aria-label="事项视图筛选">
+        <button type="button" class="inbox-view-chip active" data-inbox-view="all" aria-pressed="true">全部</button>
+        <button type="button" class="inbox-view-chip" data-inbox-view="action" aria-pressed="false">待处理<span id="inbox-count-action" class="ib-count"></span></button>
+        <button type="button" class="inbox-view-chip" data-inbox-view="running" aria-pressed="false">进行中<span id="inbox-count-running" class="ib-count"></span></button>
+        <button type="button" class="inbox-view-chip" data-inbox-view="snoozed" aria-pressed="false">已延后<span id="inbox-count-snoozed" class="ib-count"></span></button>
+        <button type="button" class="inbox-view-chip" data-inbox-view="recent" aria-pressed="false">已处理</button>
+        <button id="inbox-ack-all-btn" type="button" hidden title="把所有「待你看 / 知会」事项标为知道了（不会动需要回复的事项，可在 8 秒内撤销）">知会全知道</button>
+      </div>
       <div id="status-inline-alert" class="status-inline-alert" role="status" hidden>
         <span id="status-inline-alert-text"></span>
         <button id="status-inline-retry" type="button">重试</button>
       </div>
 
       <div class="scroll-area">
+        <div id="inbox-undo-bar" class="inbox-undo-bar" role="status" hidden>
+          <span id="inbox-undo-text" class="undo-text"></span>
+          <button id="inbox-undo-btn" type="button" class="attention-btn">撤销</button>
+          <button id="inbox-undo-close" class="guide-close" type="button" aria-label="关闭撤销提示" title="关闭">×</button>
+        </div>
+        <div id="inbox-p0-banner" class="inbox-banner" role="alert" hidden>
+          <span class="p0-tag">紧急</span>
+          <span id="inbox-p0-title" class="p0-title"></span>
+          <button id="inbox-p0-open" class="run-open-btn" type="button">话题</button>
+        </div>
+        <section id="inbox-kept-panel" class="inbox-sub-panel" aria-label="已延后事项" hidden>
+          <div class="inbox-sub-head">
+            <strong id="inbox-kept-title">已延后</strong>
+            <button id="inbox-kept-back" class="run-open-btn" type="button">返回全部</button>
+          </div>
+          <div class="inbox-sub-note">延后的事项到点会自动回到待处理，也可以点「恢复」立刻捞回；工作台会一直保留入口。</div>
+          <div id="inbox-kept-list"></div>
+        </section>
+        <section id="inbox-recent-panel" class="inbox-sub-panel" aria-label="今日已处理事项" hidden>
+          <div class="inbox-sub-head">
+            <strong id="inbox-recent-title">今日已处理</strong>
+            <button id="inbox-recent-back" class="run-open-btn" type="button">返回全部</button>
+          </div>
+          <div class="inbox-sub-note">今天收掉或已回复的事项在这里保留记录，点「捞回」可恢复到待处理。</div>
+          <div id="inbox-recent-list"></div>
+        </section>
         <section id="error-box" class="notice error" hidden>
           <div id="error-title" class="notice-title">读取失败</div>
           <div id="error-body" class="notice-body"></div>
@@ -4519,11 +5255,130 @@
       <header class="guide-head">
         <div>
           <span class="guide-kicker">图文使用指南</span>
-          <h2 id="guide-title">把 Bot 模型切换变成一件小事</h2>
+          <h2 id="guide-title">Bot、事项、任务、会话关系图解</h2>
         </div>
         <button id="guide-close" class="guide-close" type="button" aria-label="关闭使用指南" title="关闭">×</button>
       </header>
-      <div class="guide-scroll">
+      <div class="guide-tabs" role="group" aria-label="指南内容切换">
+        <button id="guide-tab-concepts" class="guide-tab active" type="button" aria-pressed="true" aria-controls="guide-panel-concepts">概念关系图解</button>
+        <button id="guide-tab-usage" class="guide-tab" type="button" aria-pressed="false" aria-controls="guide-panel-usage">模型与预设指南</button>
+      </div>
+      <div id="guide-panel-concepts" class="guide-scroll concept-guide" aria-label="概念关系图解">
+        <div class="guide-grid">
+          <section class="guide-section">
+            <h3>一句话先记住</h3>
+            <p><strong>Bot</strong> 是「谁来做」；<strong>任务</strong> 是你交办的一次具体工作（编号 <code>#1930</code>）；<strong>事项</strong> 是登记上墙、方便长期跟踪的工单（编号 <code>T-57</code>）；<strong>会话</strong> 是 Bot 干活的那条执行线程（session）。</p>
+          </section>
+        </div>
+
+        <div class="concept-svg-box" role="img" aria-label="Bot、任务、会话、事项关系示意图">
+          <svg viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="cg-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 9 5 L 0 9 z" fill="#7c8aa5"></path>
+              </marker>
+            </defs>
+            <rect x="18" y="92" width="104" height="64" rx="6" fill="#eef3ff" stroke="#b8c7f0"></rect>
+            <text x="70" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#243a7a">你</text>
+            <text x="70" y="138" text-anchor="middle" font-size="11" fill="#55638a">提需求 / 派活</text>
+
+            <rect x="176" y="24" width="126" height="58" rx="6" fill="#f3f0ff" stroke="#c9bdf2"></rect>
+            <text x="239" y="47" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4b2f9e">Bot（助手）</text>
+            <text x="239" y="66" text-anchor="middle" font-size="10.5" fill="#6d5ba6">角色与人格 · 默认模型</text>
+
+            <rect x="176" y="168" width="126" height="58" rx="6" fill="#eef8f1" stroke="#b6dfc2"></rect>
+            <text x="239" y="191" text-anchor="middle" font-size="13.5" font-weight="700" fill="#216b3b">会话 Session</text>
+            <text x="239" y="210" text-anchor="middle" font-size="10.5" fill="#4b8060">具体执行线程 · 可排队</text>
+
+            <rect x="362" y="24" width="180" height="58" rx="6" fill="#fff7e8" stroke="#edd09a"></rect>
+            <text x="452" y="47" text-anchor="middle" font-size="13.5" font-weight="700" fill="#8a5512">任务 #1930</text>
+            <text x="452" y="66" text-anchor="middle" font-size="10.5" fill="#8c6b3a">一次交办的工作记录</text>
+
+            <rect x="362" y="168" width="180" height="58" rx="6" fill="#fff0f1" stroke="#efb9c1"></rect>
+            <text x="452" y="191" text-anchor="middle" font-size="13.5" font-weight="700" fill="#9b263a">事项 T-57</text>
+            <text x="452" y="210" text-anchor="middle" font-size="10.5" fill="#96535d">长期跟踪的工单（可跨会话）</text>
+
+            <path d="M 122 106 C 150 106, 148 53, 176 53" fill="none" stroke="#7c8aa5" stroke-width="1.5" marker-end="url(#cg-arrow)"></path>
+            <path d="M 122 142 C 150 142, 148 197, 176 197" fill="none" stroke="#7c8aa5" stroke-width="1.5" marker-end="url(#cg-arrow)"></path>
+            <path d="M 302 53 L 362 53" fill="none" stroke="#7c8aa5" stroke-width="1.5" marker-end="url(#cg-arrow)"></path>
+            <path d="M 302 197 L 362 197" fill="none" stroke="#7c8aa5" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#cg-arrow)"></path>
+            <path d="M 240 82 L 240 168" fill="none" stroke="#7c8aa5" stroke-width="1.5" marker-end="url(#cg-arrow)"></path>
+            <path d="M 452 82 L 452 168" fill="none" stroke="#7c8aa5" stroke-width="1.5" marker-end="url(#cg-arrow)"></path>
+            <text x="332" y="44" text-anchor="middle" font-size="10" fill="#66728f">交办</text>
+            <text x="248" y="118" font-size="10" fill="#66728f">驱动会话执行</text>
+            <text x="248" y="136" font-size="10" fill="#66728f">1 个 Bot 可并行多路</text>
+            <text x="460" y="120" font-size="10" fill="#66728f">沉淀为</text>
+            <text x="328" y="190" text-anchor="middle" font-size="10" fill="#66728f">关联事项</text>
+          </svg>
+        </div>
+
+        <div class="guide-grid">
+          <section class="guide-section">
+            <h3>Bot：谁来做</h3>
+            <p>Bot 是有名字、角色设定和默认模型的助手（如 Mira Bot、产品研发）。它自己有一个「默认模型」，同时可以被派很多活。</p>
+          </section>
+          <section class="guide-section">
+            <h3>任务 #xxxx：交办的一件活</h3>
+            <p>你每交办一次工作（包括只读查询 lookup）都会生成一条任务记录。未登记为事项的任务也有编号，就是话题根消息号，如 <span class="concept-pill">#1930</span>。</p>
+          </section>
+          <section class="guide-section">
+            <h3>事项 T-xx：贴墙上的工单</h3>
+            <p>需要跨轮次、跨会话长期跟踪或归档的工作会登记成事项，得到 <span class="concept-pill">T-57</span> 编号。一个事项下面可以接力多个任务和会话。</p>
+          </section>
+          <section class="guide-section">
+            <h3>会话：干活的线程</h3>
+            <p>Bot 实际思考、调用工具、产出结果的地方。每个会话有自己的模型覆盖和排队队列；改 Bot 默认模型不会自动改正在跑的旧会话。</p>
+          </section>
+        </div>
+
+        <figure class="concept-svg-box" style="margin:0 0 10px">
+          <svg viewBox="0 0 560 178" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="为什么有的行挂 T-57 有的没有">
+            <rect x="12" y="12" width="536" height="70" rx="6" fill="#ffffff" fill-opacity="0.65" stroke="#d5dbe8"></rect>
+            <rect x="22" y="25" width="44" height="19" rx="4" fill="#eef3ff" stroke="#b8c7f0"></rect>
+            <text x="44" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3b5bdb">T-57</text>
+            <text x="76" y="38" font-size="12" font-weight="600" fill="#26304a">整合收件箱能力优化工作台</text>
+            <text x="22" y="64" font-size="11" fill="#5d6b87">已登记为正式事项 → 前面挂事项编号 T-57；行内同时显示第几步和正在做的内容。</text>
+
+            <rect x="12" y="94" width="536" height="70" rx="6" fill="#ffffff" fill-opacity="0.65" stroke="#d5dbe8"></rect>
+            <rect x="22" y="107" width="44" height="19" rx="4" fill="#f1f3f7" stroke="#d3d8e3"></rect>
+            <text x="44" y="120" text-anchor="middle" font-size="10.5" font-weight="700" fill="#556070">#1930</text>
+            <text x="76" y="120" font-size="12" font-weight="600" fill="#26304a">查询 Sigma Agent 密钥用量</text>
+            <text x="22" y="146" font-size="11" fill="#5d6b87">未登记事项的查询任务（lookup）→ 挂任务编号 #1930；两种编号槽位等宽，标题不会左右错动。</text>
+          </svg>
+          <figcaption style="font-size:11px;color:var(--muted-foreground);margin-top:4px">为什么有的行挂 T-57、有的挂 #1930？现在两种都有编号，且宽度一致。</figcaption>
+        </figure>
+
+        <div class="guide-section">
+          <h3>收件箱 vs Bot工作台（为什么点一下就关掉）</h3>
+          <table class="concept-table">
+            <colgroup><col style="width:22%"><col style="width:38%"><col style="width:40%"></colgroup>
+            <thead><tr><th>对比点</th><th>系统收件箱</th><th>Bot工作台（本插件）</th></tr></thead>
+            <tbody>
+              <tr><td>点击一条事项</td><td>默认「打开原话题」并关闭收件箱面板</td><td>工作台常驻侧边栏，点话题/会话只跳目标，不关工作台</td></tr>
+              <tr><td>第二行看什么</td><td>阶段词 + 最新进展 / 正在做的事</td><td>同样两行式：状态阶段词 + 实时正在做的事 / 摘要</td></tr>
+              <tr><td>进行到哪一步</td><td>计划步骤与实时活动流</td><td>额外常驻显示「n/m 步」计划位置、排队中状态与编号</td></tr>
+              <tr><td>处理后反悔</td><td>去「已归档」捞回</td><td>底部 8 秒「撤销」一键捞回，或到「今日已处理」随时捞回</td></tr>
+              <tr><td>临时不想看</td><td>稍后处理 / 置顶</td><td>同样支持延后（1h/3h/今晚/明早）与置顶，收进「已延后」</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="guide-faq">
+          <details open>
+            <summary>「T-57」「#1930」和会话 ID 到底是什么关系？</summary>
+            <p><code>T-57</code> 是事项编号（对应事项卡片），<code>#1930</code> 是任务话题编号（对应任务话题根消息），内部执行时再用一个 sessionKey（如 <code>kimi:3ba70c5e-…</code>）定位会话。前两个给人看和点，最后一个给系统定位。</p>
+          </details>
+          <details>
+            <summary>点「话题」或「会话」后，这条待办会自动消失吗？</summary>
+            <p>不会。插件打开话题/会话不会替你点「知道了」，只有你自己点「知道了」、回复发送成功，或在别处处理掉，它才会离开待处理列表。</p>
+          </details>
+          <details>
+            <summary>模型改了为什么这条会话还没变？</summary>
+            <p>Bot 默认模型只管之后的新任务；已经在跑的会话读的是自己的模型覆盖。可在「编辑」模式下用「同步此模型」对齐，注意同步会清除该会话的强度覆盖。</p>
+          </details>
+        </div>
+      </div>
+      <div id="guide-panel-usage" class="guide-scroll" aria-label="模型与预设指南" hidden>
         <figure class="guide-hero">
           <img id="guide-hero-img" src="hero.webp" alt="智能助手卡片与预设组合的插画">
           <figcaption>把常用模型组合整理成规则预设：点一下载入，再点右下角应用；双击预设可直接切换。</figcaption>
@@ -4640,14 +5495,34 @@
     (() => {
       const $ = (id) => document.getElementById(id);
 
+      function setGuideTab(tab) {
+        const concepts = tab !== "usage";
+        $("guide-panel-concepts").hidden = !concepts;
+        $("guide-panel-usage").hidden = concepts;
+        $("guide-tab-concepts").classList.toggle("active", concepts);
+        $("guide-tab-concepts").setAttribute("aria-pressed", concepts ? "true" : "false");
+        $("guide-tab-usage").classList.toggle("active", !concepts);
+        $("guide-tab-usage").setAttribute("aria-pressed", concepts ? "false" : "true");
+        $("guide-title").textContent = concepts
+          ? "Bot、事项、任务、会话关系图解"
+          : "把 Bot 模型切换变成一件小事";
+      }
+
       function setGuideOpen(open) {
         const overlay = $("guide-overlay");
         overlay.hidden = !open;
         document.body.classList.toggle("guide-open", open);
         $("guide-toggle").setAttribute("aria-expanded", open ? "true" : "false");
-        if (open) $("guide-close").focus();
-        else $("guide-toggle").focus();
+        if (open) {
+          setGuideTab("concepts");
+          $("guide-close").focus();
+        } else {
+          $("guide-toggle").focus();
+        }
       }
+
+      $("guide-tab-concepts")?.addEventListener("click", () => setGuideTab("concepts"));
+      $("guide-tab-usage")?.addEventListener("click", () => setGuideTab("usage"));
 
       function setSyncSettingsOpen(open) {
         const overlay = $("sync-settings-overlay");
@@ -4744,6 +5619,17 @@
         attentionSignature: "",
         attentionDrafts: {},
         attentionActionStates: {},
+        inboxView: "all",
+        inboxBoardSupported: true,
+        inboxBoardLoading: false,
+        inboxBoard: { kept: [], recent: [], p0: null, boardLead: "", counts: {} },
+        sessionProgress: {},
+        sessionBadges: {},
+        sessionTasks: {},
+        inboxUndo: null,
+        inboxUndoTimer: null,
+        inboxActionBusy: {},
+        snoozeMenuFor: "",
         handledAttentionAt: {},
         attentionPollQueued: false,
         botScope: "related",
@@ -5342,6 +6228,527 @@
         }
       }
 
+      function attentionItemIsAction(item) {
+        if (!item) return false;
+        if (typeof item.isAction === "boolean") return item.isAction;
+        return attentionNeedsReply(item) || Number(item.priority) === 0 || item.waitState === "failed";
+      }
+
+      function attentionForView(assistant) {
+        const list = attentionFor(assistant);
+        const view = state.inboxView || "all";
+        if (view === "action") return list.filter(attentionItemIsAction);
+        if (view === "all") return list;
+        return [];
+      }
+
+      function cleanRowLine(text, maxLen = 120) {
+        const value = String(text || "")
+          .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+          .replace(/[*`~]+/g, "")
+          .replace(/^#{1,6}\s+/gm, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        const chars = Array.from(value);
+        return chars.length > maxLen ? `${chars.slice(0, maxLen).join("")}…` : value;
+      }
+
+      function relativeTimeLabel(ts, now = Date.now()) {
+        const at = Number(ts) || 0;
+        if (!at) return "";
+        const diff = Math.max(0, now - at);
+        if (diff < 60_000) return "刚刚";
+        if (diff < 10 * 60_000) return `${Math.floor(diff / 60_000)}分钟前`;
+        const d = new Date(at);
+        const current = new Date(now);
+        const pad = (n) => String(n).padStart(2, "0");
+        if (
+          d.getFullYear() === current.getFullYear()
+          && d.getMonth() === current.getMonth()
+          && d.getDate() === current.getDate()
+        ) {
+          return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+        return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      function clockTimeLabel(ts) {
+        if (!(ts > 0)) return "";
+        const d = new Date(ts);
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      function sessionBadgeFor(sessionKey) {
+        const fromBoard = state.sessionBadges?.[sessionKey];
+        if (fromBoard && fromBoard.text) return fromBoard;
+        const item = state.sessionItems?.[sessionKey];
+        if (item) {
+          return {
+            kind: "item",
+            text: item.key || `T-${item.no}`,
+            no: item.no,
+            room: item.room || "",
+            seq: item.seq || 0,
+          };
+        }
+        return { kind: "none", text: "", room: "", seq: 0 };
+      }
+
+      function makeRefBadgeNode(badge, onOpen) {
+        const value = badge && typeof badge === "object" ? badge : { kind: "none", text: "" };
+        if (!value.text || value.kind === "none") {
+          const span = document.createElement("span");
+          span.className = "row-ref is-empty";
+          span.setAttribute("aria-hidden", "true");
+          return span;
+        }
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `row-ref${value.kind === "task" ? " is-task" : " run-item-chip"}`;
+        btn.dataset.refKind = value.kind;
+        btn.textContent = value.text;
+        btn.title = value.kind === "item"
+          ? `事项 ${value.text} · 点击打开事项卡片（工作台保持打开）`
+          : `任务编号 ${value.text}（未登记为事项）· 点击打开任务话题`;
+        btn.setAttribute("aria-label", btn.title);
+        btn.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (typeof onOpen === "function") onOpen(value);
+        });
+        return btn;
+      }
+
+      let refMeasureCtx = null;
+      function updateRefBadgeWidth() {
+        try {
+          if (!refMeasureCtx) {
+            const canvas = document.createElement("canvas");
+            refMeasureCtx = canvas.getContext("2d");
+          }
+          if (!refMeasureCtx) return;
+          refMeasureCtx.font = '650 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+          const texts = new Set();
+          for (const badge of Object.values(state.sessionBadges || {})) {
+            if (badge?.text) texts.add(badge.text);
+          }
+          for (const item of state.attentionItems || []) {
+            if (item?.badge?.text) texts.add(item.badge.text);
+          }
+          for (const row of document.querySelectorAll(".row-ref:not(.is-empty)")) {
+            if (row.textContent) texts.add(row.textContent);
+          }
+          let maxTextWidth = 24;
+          for (const text of texts) {
+            maxTextWidth = Math.max(maxTextWidth, refMeasureCtx.measureText(text).width);
+          }
+          const target = Math.min(78, Math.max(38, Math.ceil(maxTextWidth) + 10));
+          const next = `${target}px`;
+          const current = document.documentElement.style.getPropertyValue("--ref-badge-w").trim();
+          if (current !== next) document.documentElement.style.setProperty("--ref-badge-w", next);
+        } catch {}
+      }
+
+      function showInboxUndo({ ids, label }) {
+        if (!Array.isArray(ids) || !ids.length) return;
+        if (state.inboxUndoTimer) clearTimeout(state.inboxUndoTimer);
+        state.inboxUndo = { ids: [...ids], label: label || "已处理" };
+        state.inboxUndoTimer = setTimeout(() => {
+          state.inboxUndoTimer = null;
+          state.inboxUndo = null;
+          renderInboxBoardWidgets();
+        }, 8000);
+        renderInboxBoardWidgets();
+      }
+
+      function hideInboxUndo() {
+        if (state.inboxUndoTimer) clearTimeout(state.inboxUndoTimer);
+        state.inboxUndoTimer = null;
+        state.inboxUndo = null;
+        renderInboxBoardWidgets();
+      }
+
+      function closeSnoozeMenu() {
+        document.querySelector(".inbox-snooze-menu")?.remove();
+        state.snoozeMenuFor = "";
+      }
+
+      function openSnoozeMenu(item, anchorButton) {
+        const wasOpen = state.snoozeMenuFor === item.id;
+        closeSnoozeMenu();
+        if (wasOpen) return;
+        state.snoozeMenuFor = item.id;
+        const menu = document.createElement("div");
+        menu.className = "inbox-snooze-menu";
+        menu.dataset.snoozeMenuFor = item.id;
+        menu.setAttribute("role", "menu");
+        const options = [
+          { preset: "1h", label: "1 小时后回来" },
+          { preset: "3h", label: "3 小时后回来" },
+          { preset: "tonight", label: "今晚 20:00 回来" },
+          { preset: "tomorrow", label: "明早 09:00 回来" },
+        ];
+        for (const option of options) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("role", "menuitem");
+          btn.dataset.snoozePreset = option.preset;
+          btn.textContent = option.label;
+          btn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            closeSnoozeMenu();
+            void submitInboxExtraAction({ action: "snooze", id: item.id, preset: option.preset }, {
+              removeItemId: item.id,
+              undoLabel: `已延后「${item.title || "事项"}」`,
+            });
+          });
+          menu.append(btn);
+        }
+        document.body.append(menu);
+        const rect = anchorButton.getBoundingClientRect();
+        const width = menu.offsetWidth || 156;
+        const height = menu.offsetHeight || 130;
+        let left = Math.min(window.innerWidth - width - 8, Math.max(8, rect.right - width));
+        let top = rect.bottom + 4;
+        if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 4);
+        menu.style.left = `${left}px`;
+        menu.style.top = `${top}px`;
+      }
+
+      async function submitInboxExtraAction(payload, meta = {}) {
+        if (!window.space?.service?.call) return;
+        const busyKey = payload.id || `batch:${payload.action}`;
+        if (state.inboxActionBusy[busyKey]) return;
+        state.inboxActionBusy[busyKey] = payload.action;
+        if (payload.id && meta.fromCard) {
+          state.attentionActionStates[payload.id] = { busy: true, mode: payload.action };
+        }
+        renderLiveState();
+        try {
+          const got = await space.service.call("mirasim", "act_inbox", payload);
+          const data = unwrapServiceResult(got);
+          if (got?.isError || data?.ok === false) {
+            if (payload.id && meta.fromCard) {
+              state.attentionActionStates[payload.id] = {
+                busy: false,
+                mode: payload.action,
+                error: data?.message || "操作失败，请重试。",
+              };
+            } else {
+              space.ui?.toast?.(data?.message || "收件箱操作失败");
+            }
+            return;
+          }
+          if (payload.action === "pin") {
+            const target = state.attentionItems.find((entry) => entry.id === payload.id);
+            if (target) {
+              target.pinned = payload.pinned !== false;
+              if (target.pinned) target.pinnedAt = Date.now();
+              else delete target.pinnedAt;
+            }
+            space.ui?.toast?.(data?.message || (target?.pinned ? "已置顶" : "已取消置顶"));
+          } else if (meta.removeItemId) {
+            state.handledAttentionAt[meta.removeItemId] = Date.now();
+            state.attentionItems = state.attentionItems.filter((entry) => entry.id !== meta.removeItemId);
+            delete state.attentionActionStates[meta.removeItemId];
+            if (!meta.silentUndo) {
+              showInboxUndo({
+                ids: meta.undoIds || [meta.removeItemId],
+                label: meta.undoLabel || data?.message || "已处理",
+              });
+            }
+          } else if (meta.removeIds?.length) {
+            for (const id of meta.removeIds) state.handledAttentionAt[id] = Date.now();
+            const removeSet = new Set(meta.removeIds);
+            state.attentionItems = state.attentionItems.filter((entry) => !removeSet.has(entry.id));
+            if (!meta.silentUndo) {
+              showInboxUndo({
+                ids: meta.removeIds,
+                label: data?.message || meta.undoLabel || "已批量处理",
+              });
+            }
+          } else if (meta.reopenIds?.length) {
+            for (const id of meta.reopenIds) delete state.handledAttentionAt[id];
+            const reopenSet = new Set(meta.reopenIds);
+            state.inboxBoard.recent = (state.inboxBoard.recent || []).filter((row) => !reopenSet.has(row.id));
+            state.inboxBoard.kept = (state.inboxBoard.kept || []).filter((row) => !reopenSet.has(row.id));
+            space.ui?.toast?.(data?.message || "已恢复待处理");
+            state.attentionPollAt = 0;
+            void pollAttention(true);
+          } else if (payload.action === "ack_many" && Array.isArray(data?.ids)) {
+            for (const id of data.ids) state.handledAttentionAt[id] = Date.now();
+            const idSet = new Set(data.ids);
+            state.attentionItems = state.attentionItems.filter((entry) => !idSet.has(entry.id));
+            showInboxUndo({
+              ids: data.ids,
+              label: `${data?.message || `已收起 ${data.ids.length} 条知会`} · ${data.ids.length} 条`,
+            });
+          }
+          if (payload.action !== "ack_many" || Array.isArray(data?.ids)) {
+            state.attentionPollAt = 0;
+            void pollAttention(true);
+          }
+        } catch (error) {
+          if (payload.id && meta.fromCard) {
+            state.attentionActionStates[payload.id] = {
+              busy: false,
+              mode: payload.action,
+              error: `操作失败：${serviceErrorText(error)}`,
+            };
+          } else {
+            space.ui?.toast?.(`操作失败：${serviceErrorText(error)}`);
+          }
+        } finally {
+          delete state.inboxActionBusy[busyKey];
+          if (payload.id && state.attentionActionStates[payload.id]?.mode === payload.action && state.attentionActionStates[payload.id]?.busy) {
+            delete state.attentionActionStates[payload.id];
+          }
+          renderLiveState();
+        }
+      }
+
+      function applyInboxBoardData(boardData) {
+        state.inboxBoard = {
+          kept: Array.isArray(boardData.kept) ? boardData.kept : [],
+          recent: Array.isArray(boardData.recent) ? boardData.recent : [],
+          p0: boardData.p0 || null,
+          boardLead: boardData.boardLead || "",
+          counts: boardData.counts || {},
+        };
+        state.sessionProgress = boardData.progressBySession && typeof boardData.progressBySession === "object"
+          ? boardData.progressBySession
+          : {};
+        state.sessionBadges = boardData.badgesBySession && typeof boardData.badgesBySession === "object"
+          ? boardData.badgesBySession
+          : {};
+        state.sessionTasks = boardData.tasksBySession && typeof boardData.tasksBySession === "object"
+          ? boardData.tasksBySession
+          : {};
+        if (boardData.targets && typeof boardData.targets === "object") {
+          for (const [key, target] of Object.entries(boardData.targets)) {
+            if (!state.chatTargets[key] && target?.room && target?.seq) {
+              state.chatTargets[key] = target;
+            }
+          }
+        }
+        for (const [key, badge] of Object.entries(state.sessionBadges)) {
+          if (badge?.kind === "item" && badge.no) {
+            state.sessionItems[key] = {
+              no: badge.no,
+              key: badge.text || `T-${badge.no}`,
+              title: state.sessionItems[key]?.title || badge.text || "",
+              room: badge.room || "",
+              seq: badge.seq || 0,
+            };
+          } else if (badge?.kind === "task") {
+            state.itemLookupDone.add(key);
+          }
+        }
+      }
+
+      function setInboxView(view) {
+        const next = ["all", "action", "running", "snoozed", "recent"].includes(view) ? view : "all";
+        state.inboxView = next;
+        closeSnoozeMenu();
+        if (next === "action") {
+          for (const assistant of state.assistants) {
+            if (attentionForView(assistant).length) state.expandedAttentionBotIds.add(assistant.id);
+          }
+        } else if (next === "running") {
+          for (const assistant of state.assistants) {
+            if (runningSessionsFor(assistant).length) state.expandedRunBotIds.add(assistant.id);
+          }
+        } else if (next === "all") {
+          state.attentionPollAt = 0;
+          void pollAttention(true);
+        }
+        renderLiveState();
+      }
+
+      function renderInboxBoardWidgets() {
+        const view = state.inboxView || "all";
+        const bar = $("inbox-view-bar");
+        if (!bar) return;
+        for (const btn of bar.querySelectorAll("[data-inbox-view]")) {
+          const active = btn.dataset.inboxView === view;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+        }
+        if (state.inboxBoard?.boardLead) bar.title = state.inboxBoard.boardLead;
+        else bar.removeAttribute("title");
+
+        const actionCount = state.inboxBoardSupported
+          ? (state.inboxBoard.counts?.action ?? state.attentionItems.filter(attentionItemIsAction).length)
+          : state.attentionItems.filter(attentionItemIsAction).length;
+        const runningCount = state.liveSessions.filter((session) => isActiveLiveSession(session)).length;
+        const snoozedCount = state.inboxBoard.kept?.length || 0;
+        const setCount = (id, n) => {
+          const el = $(id);
+          if (el) el.textContent = n > 0 ? ` ${n}` : "";
+        };
+        setCount("inbox-count-action", actionCount);
+        setCount("inbox-count-running", runningCount);
+        setCount("inbox-count-snoozed", snoozedCount);
+
+        const fyiCount = state.attentionItems.filter((item) => item.bucket === "fyi").length;
+        const ackAll = $("inbox-ack-all-btn");
+        if (ackAll) {
+          ackAll.hidden = !(fyiCount > 0 && (view === "all" || view === "action"));
+          ackAll.disabled = Boolean(state.inboxActionBusy["batch:ack_many"]);
+          ackAll.textContent = state.inboxActionBusy["batch:ack_many"] ? "收起中…" : `全部知道${fyiCount > 1 ? ` ${fyiCount}` : ""}`;
+          ackAll.title = `把当前 ${fyiCount} 条「知会 / 待你看」标为知道了（不影响需要你回复的事项，可在 8 秒内撤销）`;
+        }
+
+        const p0 = state.inboxBoard?.p0;
+        const p0Banner = $("inbox-p0-banner");
+        if (p0Banner) {
+          p0Banner.hidden = !p0;
+          if (p0) {
+            $("inbox-p0-title").textContent = p0.title || "紧急事项";
+            $("inbox-p0-title").title = p0.lineSummary || p0.title || "";
+            $("inbox-p0-open").disabled = !(p0.room && p0.seq);
+          }
+        }
+
+        const undoBar = $("inbox-undo-bar");
+        if (undoBar) {
+          undoBar.hidden = !state.inboxUndo;
+          if (state.inboxUndo) $("inbox-undo-text").textContent = state.inboxUndo.label;
+        }
+
+        const keptPanel = $("inbox-kept-panel");
+        if (keptPanel) {
+          keptPanel.hidden = view !== "snoozed";
+          if (view === "snoozed") {
+            const kept = state.inboxBoard.kept || [];
+            $("inbox-kept-title").textContent = `已延后 · ${kept.length}`;
+            const list = $("inbox-kept-list");
+            const signature = JSON.stringify({
+              rows: kept.map((row) => [row.id, row.title, row.lineSummary, row.snoozeUntil, row.room, row.thread]),
+              busy: Object.keys(state.inboxActionBusy).sort(),
+            });
+            if (list.dataset.signature !== signature) {
+              list.dataset.signature = signature;
+              list.replaceChildren();
+              if (!kept.length) {
+                const empty = document.createElement("div");
+                empty.className = "inbox-sub-empty";
+                empty.textContent = "当前没有已延后的事项。";
+                list.append(empty);
+              }
+              for (const row of kept) {
+                const item = document.createElement("div");
+                item.className = "inbox-sub-row";
+                const top = document.createElement("div");
+                top.className = "inbox-sub-row-top";
+                const main = document.createElement("div");
+                main.className = "inbox-sub-main";
+                const title = document.createElement("div");
+                title.className = "inbox-sub-title";
+                title.textContent = row.title || "稍后处理的事项";
+                title.title = row.title || "";
+                const line = document.createElement("div");
+                line.className = "inbox-sub-line";
+                const backText = row.snoozeUntil ? `${clockTimeLabel(row.snoozeUntil)} 回来` : "已保留";
+                line.textContent = row.lineSummary ? `${backText} · ${row.lineSummary}` : backText;
+                line.title = line.textContent;
+                main.append(title, line);
+                const actions = document.createElement("div");
+                actions.className = "run-actions";
+                if (row.room && (row.thread || row.seq)) {
+                  const chatBtn = document.createElement("button");
+                  chatBtn.type = "button";
+                  chatBtn.className = "run-open-btn";
+                  chatBtn.textContent = "话题";
+                  chatBtn.addEventListener("click", (event) => {
+                    event.stopPropagation();
+                    void openTaskChat(row.room, row.thread || row.seq);
+                  });
+                  actions.append(chatBtn);
+                }
+                const restoreBtn = document.createElement("button");
+                restoreBtn.type = "button";
+                restoreBtn.className = "attention-btn";
+                restoreBtn.textContent = state.inboxActionBusy[row.id] ? "恢复中…" : "恢复";
+                restoreBtn.disabled = Boolean(state.inboxActionBusy[row.id]);
+                restoreBtn.addEventListener("click", (event) => {
+                  event.stopPropagation();
+                  void submitInboxExtraAction({ action: "reopen", id: row.id }, { reopenIds: [row.id] });
+                });
+                actions.append(restoreBtn);
+                top.append(main, actions);
+                item.append(top);
+                list.append(item);
+              }
+            }
+          }
+        }
+
+        const recentPanel = $("inbox-recent-panel");
+        if (recentPanel) {
+          recentPanel.hidden = view !== "recent";
+          if (view === "recent") {
+            const recent = state.inboxBoard.recent || [];
+            $("inbox-recent-title").textContent = `今日已处理 · ${recent.length}`;
+            const list = $("inbox-recent-list");
+            const signature = JSON.stringify({
+              rows: recent.map((row) => [row.id, row.title, row.actedLabel, row.lineSummary]),
+              busy: Object.keys(state.inboxActionBusy).sort(),
+            });
+            if (list.dataset.signature !== signature) {
+              list.dataset.signature = signature;
+              list.replaceChildren();
+              if (!recent.length) {
+                const empty = document.createElement("div");
+                empty.className = "inbox-sub-empty";
+                empty.textContent = "今天还没有已处理的收件箱事项。";
+                list.append(empty);
+              }
+              for (const row of recent) {
+                const item = document.createElement("div");
+                item.className = "inbox-sub-row";
+                const top = document.createElement("div");
+                top.className = "inbox-sub-row-top";
+                const badgeNode = makeRefBadgeNode(row.badge, (value) => {
+                  if (value.room && value.seq) void openTaskChat(value.room, value.seq);
+                });
+                const main = document.createElement("div");
+                main.className = "inbox-sub-main";
+                const title = document.createElement("div");
+                title.className = "inbox-sub-title";
+                title.textContent = row.title || "事项";
+                title.title = row.title || "";
+                const line = document.createElement("div");
+                line.className = "inbox-sub-line";
+                line.textContent = [row.actedLabel, row.lineSummary].filter(Boolean).join(" · ");
+                line.title = line.textContent;
+                main.append(title, line);
+                const actions = document.createElement("div");
+                actions.className = "run-actions";
+                const reopenBtn = document.createElement("button");
+                reopenBtn.type = "button";
+                reopenBtn.className = "attention-btn";
+                reopenBtn.textContent = state.inboxActionBusy[row.id] ? "捞回中…" : "捞回";
+                reopenBtn.disabled = Boolean(state.inboxActionBusy[row.id]);
+                reopenBtn.addEventListener("click", (event) => {
+                  event.stopPropagation();
+                  void submitInboxExtraAction({ action: "reopen", id: row.id }, { reopenIds: [row.id] });
+                });
+                actions.append(reopenBtn);
+                top.append(badgeNode, main, actions);
+                // flex top uses badge width directly, keep alignment via row-ref style
+                badgeNode.style.width = "var(--ref-badge-w)";
+                badgeNode.style.gridColumn = "auto";
+                badgeNode.style.gridRow = "auto";
+                item.append(top);
+                list.append(item);
+              }
+            }
+          }
+        }
+        updateRefBadgeWidth();
+      }
+
       async function pollAttention(force = false) {
         if (state.attentionLoading) {
           if (force) state.attentionPollQueued = true;
@@ -5353,8 +6760,28 @@
         state.attentionPollAt = now;
         state.attentionLoading = true;
         try {
-          const got = await space.service.call("mirasim", "get_attention", {});
-          const data = unwrapServiceResult(got);
+          let data = null;
+          let got = null;
+          if (state.inboxBoardSupported) {
+            try {
+              const boardGot = await space.service.call("mirasim", "get_inbox_board", {
+                sessionKeys: state.liveSessions.map((session) => session.sessionKey).filter(Boolean),
+              });
+              const boardData = unwrapServiceResult(boardGot);
+              if (!boardGot?.isError && boardData?.ok !== false && Array.isArray(boardData?.items)) {
+                data = boardData;
+                applyInboxBoardData(boardData);
+              } else {
+                state.inboxBoardSupported = false;
+              }
+            } catch {
+              state.inboxBoardSupported = false;
+            }
+          }
+          if (!data) {
+            got = await space.service.call("mirasim", "get_attention", {});
+            data = unwrapServiceResult(got);
+          }
           if (got?.isError || data?.ok === false) {
             state.attentionError = data?.message || "无法读取待处理事项";
           } else {
@@ -6047,9 +7474,12 @@
       function visibleAssistants() {
         const query = state.search.trim().toLowerCase();
         const scope = state.botScope === "all" ? "all" : "related";
+        const view = state.inboxView || "all";
         return orderedAssistants().filter((assistant) => {
+          if (view === "snoozed" || view === "recent") return false;
           if (
             scope === "related"
+            && view === "all"
             && !botHasRelevantActivity(
               runningSessionsFor(assistant),
               attentionFor(assistant).length,
@@ -6057,6 +7487,8 @@
           ) {
             return false;
           }
+          if (view === "action" && !attentionForView(assistant).length) return false;
+          if (view === "running" && !runningSessionsFor(assistant).length) return false;
           if (!query) return true;
           return `${assistant.name || ""} ${assistant.id || ""}`.toLowerCase().includes(query);
         });
@@ -7998,6 +9430,10 @@
           state.handledAttentionAt[itemId] = Date.now();
           state.attentionItems = state.attentionItems.filter((entry) => entry.id !== itemId);
           space.ui?.toast?.(okMessage);
+          showInboxUndo({
+            ids: [itemId],
+            label: `${effectiveMode === "reply" ? "已回复" : "已处理"}「${(item.title || "事项").slice(0, 24)}」`,
+          });
           renderLiveState();
           state.attentionPollAt = 0;
           void pollAttention(true);
@@ -8024,10 +9460,25 @@
             item.canReplyInline === true,
             item.actions || [],
             item.suggestedReplies || [],
+            item.lineSummary || "",
+            item.summary || "",
+            item.pinned === true,
+            item.badge?.text || "",
+            state.inboxActionBusy[item.id] || "",
           ]),
           states: items.map((item) => state.attentionActionStates[item.id] || null),
         });
-        if (panel.dataset.signature === signature) return;
+        if (panel.dataset.signature === signature) {
+          for (const row of panel.querySelectorAll(".attention-row[data-attention-id]")) {
+            const item = items.find((entry) => entry.id === row.dataset.attentionId);
+            const timeEl = row.querySelector(".attention-row-time");
+            if (item && timeEl) {
+              const nextTime = relativeTimeLabel(item.updatedAt || item.waitingSince);
+              if (timeEl.textContent !== nextTime) timeEl.textContent = nextTime;
+            }
+          }
+          return;
+        }
         panel.dataset.signature = signature;
         panel.replaceChildren();
         for (const item of items) {
@@ -8038,20 +9489,71 @@
           row.className = "attention-row";
           row.dataset.attentionId = item.id;
 
+          const extraBusy = Boolean(state.inboxActionBusy[item.id]);
           const top = document.createElement("div");
           top.className = "attention-row-top";
           const info = document.createElement("div");
           info.className = "attention-info";
+          const badgeNode = makeRefBadgeNode(item.badge, (value) => {
+            if (value.room && value.seq) void openTaskChat(value.room, value.seq);
+            else if (item.sessionKey) void openSessionByKey(item.sessionKey);
+          });
+          const line1 = document.createElement("div");
+          line1.className = "attention-line-1";
           const title = document.createElement("span");
           title.className = "attention-title";
           title.textContent = item.title || item.summary || item.id;
           title.title = item.summary || item.title || "";
+          const timeSpan = document.createElement("span");
+          timeSpan.className = "row-time attention-row-time";
+          timeSpan.textContent = relativeTimeLabel(item.updatedAt || item.waitingSince);
+          line1.append(title, timeSpan);
+
+          const subLine = document.createElement("div");
+          subLine.className = "attention-sub-line";
           const stateLabel = document.createElement("span");
-          stateLabel.className = "attention-state";
-          stateLabel.textContent = attentionStateLabel(item);
-          info.append(title, stateLabel);
+          const stageTone = item.waitState === "failed"
+            ? " tone-err"
+            : attentionNeedsReply(item)
+              ? ""
+              : " tone-quiet";
+          stateLabel.className = `attention-state${stageTone}`;
+          stateLabel.textContent = item.waitState === "failed" ? "执行失败" : attentionStateLabel(item);
+          const doingSpan = document.createElement("span");
+          doingSpan.className = "attention-doing";
+          doingSpan.textContent = item.lineSummary || cleanRowLine(item.summary, 120) || attentionStateLabel(item);
+          doingSpan.title = doingSpan.textContent;
+          subLine.append(stateLabel, doingSpan);
+          info.append(badgeNode, line1, subLine);
           const actions = document.createElement("div");
           actions.className = "run-actions";
+
+          const pinBtn = document.createElement("button");
+          pinBtn.type = "button";
+          pinBtn.className = `attention-icon-btn${item.pinned ? " active" : ""}`;
+          pinBtn.dataset.inboxIconAct = "pin";
+          pinBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 2.5h5l-.8 4 2.3 1.8V10H4V8.3L6.3 6.5l-.8-4z"/><path d="M8 10v3.5"/></svg>';
+          pinBtn.title = item.pinned ? "取消置顶（恢复普通排序）" : "置顶这条事项，排在待办最前";
+          pinBtn.setAttribute("aria-label", pinBtn.title);
+          pinBtn.disabled = busy || extraBusy;
+          pinBtn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            void submitInboxExtraAction({ action: "pin", id: item.id, pinned: !item.pinned });
+          });
+
+          const snoozeBtn = document.createElement("button");
+          snoozeBtn.type = "button";
+          snoozeBtn.className = "attention-icon-btn";
+          snoozeBtn.dataset.inboxIconAct = "snooze";
+          snoozeBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 4.8v3.4l2.2 1.4"/></svg>';
+          snoozeBtn.title = item.pinned ? "延后处理（置顶事项需先取消置顶）" : "延后处理：选一段时间后再回到待处理";
+          snoozeBtn.setAttribute("aria-label", snoozeBtn.title);
+          snoozeBtn.disabled = busy || extraBusy;
+          snoozeBtn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            openSnoozeMenu(item, snoozeBtn);
+          });
+          subLine.append(pinBtn, snoozeBtn);
           if (item.room && item.seq) {
             const chatButton = document.createElement("button");
             chatButton.type = "button";
@@ -8301,6 +9803,12 @@
         if (!panel) return;
         event.stopPropagation();
         const action = button.dataset.runAction;
+        if (action === "open-ref") {
+          const room = button.dataset.room || "";
+          const seq = Number(button.dataset.seq) || 0;
+          if (room && seq) void openTaskChat(room, seq);
+          return;
+        }
         if (action === "open-chat") {
           openTaskChat(button.dataset.room, Number(button.dataset.seq));
           return;
@@ -8358,6 +9866,11 @@
             row.append(info, actions);
           }
           updateRunRow(row, assistant, session);
+          const rowTime = row.querySelector(".row-time");
+          if (rowTime) {
+            const progressStarted = state.sessionProgress?.[key]?.startedAt || 0;
+            rowTime.textContent = relativeTimeLabel(session.updatedAt || progressStarted);
+          }
           const current = panel.children[index] || null;
           if (current !== row) panel.insertBefore(row, current);
         });
@@ -8375,38 +9888,79 @@
         row.className = `run-sessions-row status-${tone}`;
         row.dataset.sessionKey = session.sessionKey;
 
+        const info = row.querySelector(".run-sessions-info");
         const title = row.querySelector(".run-sessions-title");
         const meta = row.querySelector(".run-sessions-meta");
         const actions = row.querySelector(".run-actions");
 
-        const item = state.sessionItems?.[session.sessionKey];
-        if (item) {
-          let chip = title.querySelector(".run-item-chip");
-          if (!chip) {
-            chip = runRowButton("run-item-chip", "", "open-chat");
-            title.prepend(chip);
+        dropRunRowChild(title, ".run-item-chip");
+        const progress = state.sessionProgress?.[session.sessionKey] || null;
+        const badge = sessionBadgeFor(session.sessionKey);
+        const existingBadge = info?.querySelector(":scope > .row-ref");
+        const badgeSig = `${badge.kind}|${badge.text}|${badge.room}|${badge.seq}`;
+        if (info && (!existingBadge || existingBadge.dataset.sig !== badgeSig)) {
+          existingBadge?.remove();
+          let badgeNode;
+          if (badge.text && badge.kind !== "none") {
+            badgeNode = runRowButton(
+              `row-ref${badge.kind === "task" ? " is-task" : " run-item-chip"}`,
+              badge.text,
+              "open-ref",
+            );
+            badgeNode.dataset.sig = badgeSig;
+            badgeNode.dataset.refKind = badge.kind;
+            badgeNode.dataset.room = badge.room || "";
+            badgeNode.dataset.seq = String(badge.seq || "");
+            badgeNode.title = badge.kind === "item"
+              ? `事项 ${badge.text} · 点击打开事项卡片（工作台保持打开）`
+              : `任务编号 ${badge.text}（未登记为事项）· 点击打开任务话题`;
+            badgeNode.setAttribute("aria-label", badgeNode.title);
+          } else {
+            badgeNode = document.createElement("span");
+            badgeNode.className = "row-ref is-empty";
+            badgeNode.dataset.sig = badgeSig;
+            badgeNode.setAttribute("aria-hidden", "true");
           }
-          chip.textContent = item.key;
-          chip.title = item.title
-            ? `${item.key} · ${item.title}（打开事项）`
-            : `${item.key}（打开事项）`;
-          chip.setAttribute("aria-label", chip.title);
-          chip.dataset.room = item.room || "";
-          chip.dataset.seq = String(item.seq || "");
-        } else {
-          dropRunRowChild(title, ".run-item-chip");
+          info.prepend(badgeNode);
         }
+
+        let planChip = title.querySelector(".run-plan-chip");
+        if (progress?.planShort) {
+          if (!planChip) {
+            planChip = document.createElement("span");
+            planChip.className = "run-plan-chip";
+          }
+          planChip.textContent = progress.planShort;
+          planChip.title = progress.planFull || progress.planShort;
+          const titleTextEl = title.querySelector(".run-sessions-title-text");
+          if (titleTextEl && planChip.nextSibling !== title.querySelector(".row-time")) {
+            titleTextEl.after(planChip);
+          }
+        } else if (planChip) {
+          planChip.remove();
+        }
+        let rowTime = title.querySelector(".row-time");
+        if (!rowTime) {
+          rowTime = document.createElement("span");
+          rowTime.className = "row-time";
+          title.append(rowTime);
+        }
+        rowTime.textContent = relativeTimeLabel(session.updatedAt || progress?.startedAt || 0);
+
         const titleText = title.querySelector(".run-sessions-title-text");
         if (titleText) {
           titleText.textContent = session.title || session.sessionKey;
         }
 
         const activity = RUN_ACTIVITY_TEXT[session.activity] || session.activity || "运行中";
-        const statusLabel = tone === "waiting"
-          ? "等待你处理"
-          : tone === "error"
-            ? "报错"
-            : activity;
+        const isQueued = progress?.stage === "queued" || state.sessionTasks?.[session.sessionKey]?.state === "queued";
+        const statusLabel = isQueued && tone === "running"
+          ? "排队中"
+          : tone === "waiting"
+            ? "等待你处理"
+            : tone === "error"
+              ? "报错"
+              : activity;
         let status = meta.querySelector(".run-status");
         if (tone === "running") {
           if (!status || status.tagName.toLowerCase() !== "span") {
@@ -8414,8 +9968,11 @@
             status = document.createElement("span");
             meta.prepend(status);
           }
-          status.className = "run-status running";
+          status.className = `run-status ${isQueued ? "queued" : "running"}`;
           status.textContent = statusLabel;
+          status.removeAttribute("data-run-action");
+          status.removeAttribute("data-session-key");
+          status.title = progress?.planFull || "点击右侧「会话」打开";
         } else {
           if (!status || status.tagName.toLowerCase() !== "button") {
             if (status) status.remove();
@@ -8431,6 +9988,34 @@
           status.dataset.runAction = "open-session";
           status.dataset.sessionKey = session.sessionKey;
         }
+
+        let doingEl = meta.querySelector(".run-doing");
+        if (!doingEl) {
+          doingEl = document.createElement("span");
+          doingEl.className = "run-doing";
+          status.after(doingEl);
+        }
+        let doingText = "";
+        if (progress?.doing) {
+          doingText = progress.doing;
+        } else if (tone === "waiting") {
+          doingText = "正在等你确认或输入，点右侧「会话」直达";
+        } else if (tone === "error") {
+          doingText = "会话报错或已中断，点右侧「会话」查看详情";
+        } else {
+          doingText = `${activity} · 点右侧「会话」查看实时进展`;
+        }
+        if (activity === "执行命令" && doingText.startsWith("执行命令 · ")) {
+          doingText = doingText.slice("执行命令 · ".length);
+        } else if (activity === "读文件" && doingText.startsWith("读取文件 · ")) {
+          doingText = doingText.slice("读取文件 · ".length);
+        }
+        if (doingEl.textContent !== doingText) doingEl.textContent = doingText;
+        doingEl.title = progress?.planFull
+          ? `${progress.planFull}\n${doingText}`
+          : doingText;
+        const msgAnchor = meta.querySelector(".run-sync-msg");
+        if (msgAnchor && doingEl.nextSibling !== msgAnchor) meta.insertBefore(doingEl, msgAnchor);
 
         const showModelSync = workbenchVisibility(state.editMode).modelSync;
         const syncTarget = showModelSync ? runSyncTarget(assistant, session) : null;
@@ -8535,6 +10120,14 @@
               syncState: runSyncStateFor(session.sessionKey, syncTarget),
               target: sessionChatTarget(session.sessionKey),
               item: state.sessionItems?.[session.sessionKey] || null,
+              badge: sessionBadgeFor(session.sessionKey),
+              progress: (() => {
+                const p = state.sessionProgress?.[session.sessionKey];
+                return p
+                  ? { doing: p.doing || "", planShort: p.planShort || "", planFull: p.planFull || "", stage: p.stage || "" }
+                  : null;
+              })(),
+              taskState: state.sessionTasks?.[session.sessionKey]?.state || "",
             };
           }),
         });
@@ -8906,7 +10499,8 @@
         const tail = $("related-tail-note");
         if (tail) {
           const relatedIdleView =
-            state.botScope === "related"
+            (state.inboxView || "all") === "all"
+            && state.botScope === "related"
             && !state.loading
             && state.assistants.length > 0
             && !state.search.trim();
@@ -8965,9 +10559,11 @@
           const right = card.querySelector(".bot-head-right");
           const content = card.querySelector(".bot-content");
           if (!right || !content) continue;
-          const running = runningSessionsFor(assistant);
-          const attention = attentionFor(assistant);
-          const statusTone = liveStatusTone(running);
+          const viewMode = state.inboxView || "all";
+          const fullRunning = runningSessionsFor(assistant);
+          const running = viewMode === "all" || viewMode === "running" ? fullRunning : [];
+          const attention = attentionForView(assistant);
+          const statusTone = liveStatusTone(fullRunning);
           card.classList.toggle(
             "running",
             state.runAnimation && state.liveEnabled && running.length > 0,
@@ -8982,7 +10578,7 @@
           );
           const oldPill = right.querySelector(".run-pill");
           const switchButton = right.querySelector(".bot-switch");
-          appendRunPill(right, assistant, expanded, running, oldPill);
+          appendRunPill(right, assistant, expanded, fullRunning, oldPill);
           if (vis.botSwitch) {
             if (switchButton) updateBotSwitch(switchButton, assistant);
             else right.append(makeBotSwitch(assistant));
@@ -9009,7 +10605,7 @@
             );
           }
           const attentionExpanded = state.expandedAttentionBotIds.has(assistant.id);
-          appendAttentionPill(right, assistant, attentionExpanded, attention);
+          appendAttentionPill(right, assistant, attentionExpanded, attentionFor(assistant));
           const oldAttentionPanel = content.querySelector(".attention-panel");
           const showAttentionPanel = attentionExpanded && attention.length > 0;
           if (!showAttentionPanel) {
@@ -9031,6 +10627,7 @@
           }
         }
         updateWorkbenchStatusWidgets();
+        renderInboxBoardWidgets();
       }
 
       function makeCardInfoNodes(assistant, target, hasTarget, changed) {
@@ -9099,8 +10696,10 @@
         const disabledVisible = visible.filter((assistant) => assistant.disabled);
         const showEmpty = !state.loading && visible.length === 0;
 
+        const listView = state.inboxView || "all";
+        const subPanelView = listView === "snoozed" || listView === "recent";
         $("loading").hidden = !state.loading || hasData;
-        $("empty").hidden = !showEmpty;
+        $("empty").hidden = !showEmpty || subPanelView;
         $("bot-list").hidden = !hasData || activeVisible.length === 0;
         $("disabled-bots").hidden = !hasData || disabledVisible.length === 0;
         $("disabled-bot-list").hidden = !state.disabledGroupOpen;
@@ -9110,11 +10709,15 @@
           state.disabledGroupOpen ? "true" : "false",
         );
         if (showEmpty) {
-          $("empty").textContent = hasData
-            ? state.botScope === "related" && !state.search.trim()
-              ? "当前没有正在运行或待你处理的 Bot。"
-              : "当前筛选下没有 Bot。"
-            : "没有可读取的 Bot。";
+          $("empty").textContent = listView === "action"
+            ? "当前没有待你处理的事项。"
+            : listView === "running"
+              ? "当前没有正在进行的任务。"
+              : hasData
+                ? state.botScope === "related" && !state.search.trim()
+                  ? "当前没有正在运行或待你处理的 Bot。"
+                  : "当前筛选下没有 Bot。"
+                : "没有可读取的 Bot。";
         }
         updateWorkbenchStatusWidgets();
 
@@ -9568,8 +11171,10 @@
         }
         const hasData = state.assistants.length > 0;
         const showEmpty = !state.loading && visible.length === 0;
+        const listView = state.inboxView || "all";
+        const subPanelView = listView === "snoozed" || listView === "recent";
         $("loading").hidden = true;
-        $("empty").hidden = !showEmpty;
+        $("empty").hidden = !showEmpty || subPanelView;
         $("bot-list").hidden = !hasData || activeVisible.length === 0;
         $("disabled-bots").hidden = !hasData || disabledVisible.length === 0;
         $("disabled-bot-list").hidden = !state.disabledGroupOpen;
@@ -9579,11 +11184,15 @@
           state.disabledGroupOpen ? "true" : "false",
         );
         if (showEmpty) {
-          $("empty").textContent = hasData
-            ? state.botScope === "related" && !state.search.trim()
-              ? "当前没有正在运行或待你处理的 Bot。"
-              : "当前筛选下没有 Bot。"
-            : "没有可读取的 Bot。";
+          $("empty").textContent = listView === "action"
+            ? "当前没有待你处理的事项。"
+            : listView === "running"
+              ? "当前没有正在进行的任务。"
+              : hasData
+                ? state.botScope === "related" && !state.search.trim()
+                  ? "当前没有正在运行或待你处理的 Bot。"
+                  : "当前筛选下没有 Bot。"
+                : "没有可读取的 Bot。";
         }
         updateWorkbenchStatusWidgets();
       }
@@ -10884,6 +12493,44 @@
         render();
         setGuideOpen(true);
       });
+      $("inbox-view-bar")?.addEventListener("click", (event) => {
+        const chip = event.target.closest?.("[data-inbox-view]");
+        if (!chip) return;
+        setInboxView(chip.dataset.inboxView || "all");
+      });
+      $("inbox-ack-all-btn")?.addEventListener("click", () => {
+        const ids = state.attentionItems.filter((item) => item.bucket === "fyi").map((item) => item.id);
+        if (!ids.length) return;
+        void submitInboxExtraAction({ action: "ack_many", ids }, { undoLabel: `已收起 ${ids.length} 条知会` });
+      });
+      $("inbox-undo-btn")?.addEventListener("click", () => {
+        const ids = state.inboxUndo?.ids || [];
+        if (!ids.length) return;
+        hideInboxUndo();
+        void submitInboxExtraAction(
+          { action: ids.length === 1 ? "reopen" : "reopen_many", id: ids[0], ids },
+          { reopenIds: ids, silentUndo: true },
+        );
+      });
+      $("inbox-undo-close")?.addEventListener("click", hideInboxUndo);
+      $("inbox-p0-open")?.addEventListener("click", () => {
+        const p0 = state.inboxBoard?.p0;
+        if (p0?.room && p0?.seq) void openTaskChat(p0.room, p0.seq);
+      });
+      $("inbox-kept-back")?.addEventListener("click", () => setInboxView("all"));
+      $("inbox-recent-back")?.addEventListener("click", () => setInboxView("all"));
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest?.(".inbox-snooze-menu") && !event.target.closest?.('[data-inbox-icon-act="snooze"]')) {
+          closeSnoozeMenu();
+        }
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && state.snoozeMenuFor) {
+          closeSnoozeMenu();
+          event.stopPropagation();
+        }
+      }, true);
+
       $("guide-close").addEventListener("click", () => {
         setGuideOpen(false);
       });

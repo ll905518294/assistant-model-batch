@@ -128,6 +128,8 @@ export function createCli({ env = process.env, exec = execFileAsync } = {}) {
         triageView: "triageView",
         triageAct: "triageActed",
         chatHistory: "chatPage",
+        chatDelegations: "chatDelegationList",
+        getTurnFacts: "turnFacts",
       };
       const replyType = replyTypes[atom];
       if (!replyType) return null;
@@ -341,7 +343,7 @@ export function toolConcurrencyLane(name) {
   if (name === "apply_batch" || name === "sync_session_model" || name === "set_bot_enabled") {
     return "model";
   }
-  if (name === "reply_attention" || name === "act_attention") return "triage";
+  if (name === "reply_attention" || name === "act_attention" || name === "act_inbox") return "triage";
   return "parallel";
 }
 
@@ -1246,6 +1248,670 @@ export async function actAttentionItem(cli, port, { id, action = "dismiss", acti
       ok: false,
       code: "act-failed",
       message: `待办处理失败：${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+}
+
+const ATOM_REPLY_TYPES = {
+  triageView: "triageView",
+  triageAct: "triageActed",
+  chatDelegations: "chatDelegationList",
+  getTurnFacts: "turnFacts",
+  chatHistory: "chatPage",
+  chatItems: "chatItemList",
+};
+
+export async function callAtomsBatch(cli, port, requests, { timeoutMs = 15000 } = {}) {
+  const list = Array.isArray(requests) ? requests.filter((r) => r?.atom) : [];
+  if (!list.length) return [];
+  const prepared = list.map((req) => {
+    const args = { ...(req.args || {}) };
+    if (!args.reqId) args.reqId = `batch-${crypto.randomUUID()}`;
+    return { atom: req.atom, args, replyType: ATOM_REPLY_TYPES[req.atom] || `${req.atom}` };
+  });
+  const env = cli?.env || process.env;
+  const canSocket = env.MIRASIM_BRIDGE_TRANSPORT !== "cli"
+    && typeof globalThis.WebSocket === "function";
+
+  if (!canSocket) {
+    return await Promise.all(prepared.map(async (req) => {
+      try {
+        const out = await callAtom(cli, port, req.atom, req.args, timeoutMs);
+        return frameOf(out, req.replyType) || null;
+      } catch {
+        return null;
+      }
+    }));
+  }
+
+  const token = (await fs.readFile(
+    path.join(mirasimHome(env), "run", `local-${port}.token`),
+    "utf8",
+  )).trim();
+  if (!token) throw new Error("Mira 本机访问令牌为空");
+
+  return await new Promise((resolve, reject) => {
+    const results = new Array(prepared.length).fill(null);
+    const pending = new Map(prepared.map((req, index) => [req.args.reqId, { index, replyType: req.replyType }]));
+    const ws = new WebSocket(
+      `ws://127.0.0.1:${port}/ws?token=${encodeURIComponent(token)}`,
+    );
+    let settled = false;
+    const finish = (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { ws.close(); } catch {}
+      if (error && pending.size === prepared.length) reject(error);
+      else resolve(results);
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    ws.addEventListener("open", () => {
+      try {
+        for (const req of prepared) {
+          ws.send(JSON.stringify({ type: req.atom, ...req.args }));
+        }
+      } catch (error) {
+        finish(error);
+      }
+    }, { once: true });
+    ws.addEventListener("error", () => {
+      finish(new Error("无法连接 Mira 本机宿主"));
+    }, { once: true });
+    ws.addEventListener("close", () => {
+      finish(new Error("Mira 本机连接已关闭"));
+    }, { once: true });
+    ws.addEventListener("message", (event) => {
+      let message;
+      try {
+        message = JSON.parse(String(event.data));
+      } catch {
+        return;
+      }
+      const key = message?.reqId;
+      if (!key || !pending.has(key)) return;
+      const entry = pending.get(key);
+      pending.delete(key);
+      if (message.type === entry.replyType) results[entry.index] = message;
+      if (pending.size === 0) finish(null);
+    });
+  });
+}
+
+export function cleanInlineText(text, maxLen = 110) {
+  let value = typeof text === "string" ? text : "";
+  value = value
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[*`~_]+/g, "")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const chars = Array.from(value);
+  if (maxLen > 0 && chars.length > maxLen) return `${chars.slice(0, maxLen).join("")}…`;
+  return value;
+}
+
+function shortPathTail(value) {
+  const cleaned = value.replace(/…$/, "").trim();
+  if (!/[:\\/]/.test(cleaned)) return cleaned;
+  const parts = cleaned.split(/[\\/]+/).filter(Boolean);
+  return parts.slice(-2).join("/") || cleaned;
+}
+
+export function formatPlanPosition(plan) {
+  if (!plan || !Number.isFinite(plan.total) || plan.total < 2) {
+    return { short: "", full: "" };
+  }
+  const total = Math.floor(plan.total);
+  const done = Math.max(0, Math.floor(Number(plan.done) || 0));
+  if (done >= total) {
+    return { short: `${total}/${total} 步`, full: `${total} 步都做完了，在收尾` };
+  }
+  const n = Math.min(done + 1, total);
+  const now = cleanInlineText(plan.now, 80);
+  return {
+    short: `${n}/${total} 步`,
+    full: now ? `第 ${n}/${total} 步：${now}` : `第 ${n}/${plan.total} 步`,
+  };
+}
+
+export function formatToolDoing(tool) {
+  const raw = cleanInlineText(tool?.summary, 110) || cleanInlineText(tool?.name, 30);
+  let match = /^Running:\s*(.+)$/i.exec(raw);
+  if (match) return `执行命令 · ${cleanInlineText(match[1], 80)}`;
+  match = /^Reading\s+(.+)$/i.exec(raw);
+  if (match) return `读取文件 · ${shortPathTail(match[1])}`;
+  match = /^Launching\s+(?:explore\s+)?agent:\s*(.+)$/i.exec(raw);
+  if (match) return `派发子任务 · ${cleanInlineText(match[1], 70)}`;
+  const name = typeof tool?.name === "string" ? tool.name : "";
+  if (!raw || raw === name) {
+    const byName = {
+      Bash: "正在执行命令",
+      Read: "正在读取文件",
+      Edit: "正在修改文件",
+      MultiEdit: "正在修改文件",
+      Write: "正在写入文件",
+      Grep: "正在搜索内容",
+      Glob: "正在查找文件",
+      Agent: "子任务执行中",
+      TodoList: "正在更新任务清单",
+      WebFetch: "正在读取网页",
+    };
+    return byName[name] || (name ? `调用工具 · ${name}` : "正在执行");
+  }
+  return raw;
+}
+
+export function summarizeTurnFacts(turn) {
+  if (!turn || typeof turn !== "object") return null;
+  const trace = Array.isArray(turn.trace) ? turn.trace : [];
+  const planInfo = formatPlanPosition(turn.plan);
+  const lastRunningTool = [...trace].reverse().find(
+    (entry) => entry?.kind === "tool" && entry.running === true,
+  );
+  const lastSay = [...trace].reverse().find(
+    (entry) => entry?.kind === "say" && typeof entry.text === "string" && entry.text.trim(),
+  );
+  let stage = "running";
+  let doing = "";
+  if (turn.state === "waiting") {
+    stage = "waiting";
+    doing = cleanInlineText(lastSay?.text || "等待你确认或输入", 120);
+  } else if (turn.state === "failed") {
+    stage = "error";
+    doing = cleanInlineText(lastSay?.text || "执行失败", 120);
+  } else if (turn.state === "done" && !lastRunningTool) {
+    stage = "done";
+    doing = cleanInlineText(lastSay?.text || "本轮已完成", 120);
+  } else if (lastRunningTool) {
+    stage = "running";
+    doing = formatToolDoing(lastRunningTool);
+  } else if (lastSay) {
+    const text = lastSay.text.trim();
+    doing = /^Model request failed/i.test(text)
+      ? "模型请求重试中…"
+      : cleanInlineText(text, 120);
+  } else {
+    doing = "思考中…";
+  }
+  return {
+    state: typeof turn.state === "string" ? turn.state : "",
+    stage,
+    doing,
+    planShort: planInfo.short,
+    planFull: planInfo.full,
+    startedAt: positiveNumber(turn.startedAt),
+  };
+}
+
+function parseItemRef(itemRef) {
+  if (typeof itemRef !== "string") return { room: "", seq: 0 };
+  const idx = itemRef.lastIndexOf("#");
+  if (idx <= 0) return { room: "", seq: 0 };
+  const room = itemRef.slice(0, idx).trim();
+  const seq = Number(itemRef.slice(idx + 1));
+  return { room, seq: Number.isFinite(seq) && seq > 0 ? seq : 0 };
+}
+
+function delegationItemNo(deleg) {
+  return positiveNumber(deleg?.itemNo) || positiveNumber(deleg?.under?.no);
+}
+
+function delegationBadge(deleg) {
+  if (!deleg) return { kind: "none", text: "", room: "", seq: 0 };
+  const no = delegationItemNo(deleg);
+  const room = typeof (deleg.under?.room || deleg.room) === "string"
+    ? (deleg.under?.room || deleg.room)
+    : "";
+  if (no) {
+    const itemSeq = positiveNumber(deleg.under?.seq) || positiveNumber(deleg.thread) || positiveNumber(deleg.seq);
+    return { kind: "item", text: `T-${no}`, no, room, seq: itemSeq };
+  }
+  const recordNo = positiveNumber(deleg.thread) || positiveNumber(deleg.seq);
+  return {
+    kind: recordNo ? "task" : "none",
+    text: recordNo ? `#${recordNo}` : "",
+    room: typeof deleg.room === "string" ? deleg.room : "",
+    seq: recordNo || positiveNumber(deleg.seq),
+  };
+}
+
+function attentionBadge(raw, deleg, itemNoFromSession = 0) {
+  const origin = raw?.origin && typeof raw.origin === "object" ? raw.origin : {};
+  const ref = parseItemRef(origin.itemRef);
+  const itemNo = positiveNumber(origin.itemNo)
+    || (deleg ? delegationItemNo(deleg) : 0)
+    || positiveNumber(itemNoFromSession);
+  const room = (typeof origin.room === "string" && origin.room) || ref.room || deleg?.room || "";
+  if (itemNo) {
+    const seq = ref.seq
+      || positiveNumber(deleg?.under?.seq)
+      || positiveNumber(origin.taskRecord)
+      || positiveNumber(origin.thread)
+      || positiveNumber(origin.seq);
+    return { kind: "item", text: `T-${itemNo}`, no: itemNo, room, seq };
+  }
+  const recordNo = positiveNumber(origin.taskRecord)
+    || positiveNumber(origin.thread)
+    || (deleg ? positiveNumber(deleg.thread) || positiveNumber(deleg.seq) : 0);
+  if (recordNo && room) {
+    return { kind: "task", text: `#${recordNo}`, room, seq: recordNo };
+  }
+  const seq = positiveNumber(origin.seq);
+  return { kind: "none", text: "", room, seq };
+}
+
+function isSameLocalDay(a, b) {
+  if (!(a > 0) || !(b > 0)) return false;
+  const da = new Date(a);
+  const db = new Date(b);
+  return da.getFullYear() === db.getFullYear()
+    && da.getMonth() === db.getMonth()
+    && da.getDate() === db.getDate();
+}
+
+function enrichBoardAttentionItem(raw, context) {
+  const { deleg, sessionItemNo } = context;
+  const origin = raw.origin && typeof raw.origin === "object" ? raw.origin : {};
+  const thread = positiveNumber(origin.thread);
+  const actions = sanitizeAttentionActions(raw.actions);
+  const suggestedReplies = (Array.isArray(raw.suggestedReplies) ? raw.suggestedReplies : [])
+    .map((entry) => ({
+      id: typeof entry?.id === "string" ? entry.id : "",
+      label: typeof entry?.label === "string" ? entry.label.trim() : "",
+      text: typeof entry?.text === "string" ? entry.text : "",
+    }))
+    .filter((entry) => entry.label && entry.text)
+    .slice(0, 4);
+  const bucket = typeof raw.bucket === "string" ? raw.bucket : "";
+  const waitState = typeof raw.waitState === "string" ? raw.waitState : "";
+  const priority = Number.isFinite(raw.priority) ? raw.priority : 2;
+  const needsReply = bucket === "must_decide" || waitState === "asking";
+  const isAction = needsReply || priority === 0 || waitState === "failed";
+  const oneLineSummary = cleanInlineText(raw.oneLineSummary, 120);
+  const lineSummary = oneLineSummary
+    || cleanInlineText(raw.askText || raw.sideQuestion || raw.summary || raw.detail, 120);
+  const pinnedAt = positiveNumber(raw.pinnedAt);
+  const itemNo = positiveNumber(origin.itemNo)
+    || (deleg ? delegationItemNo(deleg) : 0)
+    || positiveNumber(sessionItemNo);
+  return {
+    id: raw.id,
+    title: cleanInlineText(raw.title, 90) || cleanInlineText(raw.summary, 60) || raw.id,
+    summary: typeof raw.summary === "string" ? raw.summary : "",
+    oneLineSummary,
+    lineSummary,
+    kind: typeof raw.kind === "string" ? raw.kind : "",
+    sourceType: typeof raw.sourceType === "string" ? raw.sourceType : "",
+    reasonTag: typeof raw.reasonTag === "string" ? raw.reasonTag : "",
+    priority,
+    isAction,
+    pinned: pinnedAt > 0,
+    ...(pinnedAt ? { pinnedAt } : {}),
+    seen: Boolean(raw.seenAt),
+    whoUid: typeof raw.whoUid === "string" ? raw.whoUid.trim() : "",
+    whoName: typeof raw.whoName === "string" ? raw.whoName.trim() : "",
+    sessionKey: attentionSessionKey(raw),
+    room: typeof origin.room === "string" ? origin.room.trim() : "",
+    seq: Number.isFinite(origin.seq) && origin.seq > 0 ? origin.seq : 0,
+    bucket,
+    waitState,
+    waitingSince: positiveNumber(raw.waitingSince),
+    updatedAt: positiveNumber(raw.updatedAt),
+    badge: attentionBadge(raw, deleg, sessionItemNo),
+    ...(itemNo ? { itemNo } : {}),
+    ...(thread ? { thread } : {}),
+    ...(raw.canReplyInline === true ? { canReplyInline: true } : {}),
+    ...(actions.length ? { actions } : {}),
+    ...(suggestedReplies.length ? { suggestedReplies } : {}),
+  };
+}
+
+const ACTIVE_DELEG_STATES = new Set(["working", "queued", "asking"]);
+const INBOX_BOARD_MAX_PROGRESS = 30;
+
+export async function readInboxBoard(cli, port, { sessionKeys = [], now = Date.now() } = {}) {
+  const [triageOut, delegOut, rawSessions] = await Promise.all([
+    callAtom(cli, port, "triageView", { reqId: `board-tv-${crypto.randomUUID()}` }, 15000),
+    callAtom(cli, port, "chatDelegations", { reqId: `board-del-${crypto.randomUUID()}` }, 15000).catch(() => null),
+    cli.runJson(["--port", String(port), "sessions", "--limit", String(MAX_SESSIONS), "--full"], 30000).catch(() => []),
+  ]);
+  const view = frameOf(triageOut, "triageView")?.view || {};
+  const delegFrame = delegOut ? frameOf(delegOut, "chatDelegationList") : null;
+  const delegations = Array.isArray(delegFrame?.items)
+    ? delegFrame.items
+    : Array.isArray(delegOut?.items)
+      ? delegOut.items
+      : [];
+  const sessionsList = Array.isArray(rawSessions) ? rawSessions : Array.isArray(rawSessions?.sessions) ? rawSessions.sessions : [];
+  const sessionByKey = new Map(
+    sessionsList
+      .filter((row) => typeof row?.sessionKey === "string" && row.sessionKey)
+      .map((row) => [row.sessionKey, row]),
+  );
+
+  const delegBySession = new Map();
+  const activeDelegBySession = new Map();
+  for (const d of delegations) {
+    const keys = new Set([
+      typeof d?.session === "string" ? d.session : "",
+      ...(Array.isArray(d?.sessions) ? d.sessions.map((s) => s?.key).filter(Boolean) : []),
+    ].filter(Boolean));
+    for (const key of keys) {
+      if (!delegBySession.has(key)) delegBySession.set(key, d);
+      if (ACTIVE_DELEG_STATES.has(d?.state) && d?.session === key) {
+        activeDelegBySession.set(key, d);
+      }
+    }
+  }
+
+  const pendingRaw = (Array.isArray(view.pending) ? view.pending : [])
+    .filter((row) => row && typeof row === "object")
+    .filter((row) => !row.disposition || row.disposition === "pending")
+    .slice(0, ATTENTION_LIMIT);
+
+  const findDelegForItem = (raw) => {
+    const origin = raw?.origin || {};
+    const taskKey = typeof origin.taskKey === "string" ? origin.taskKey.trim() : "";
+    if (taskKey) {
+      for (const d of delegations) {
+        if (d?.session === taskKey || (Array.isArray(d?.sessions) && d.sessions.some((s) => s?.key === taskKey))) {
+          return d;
+        }
+      }
+    }
+    const t = positiveNumber(origin.thread) || positiveNumber(origin.taskRecord);
+    const room = typeof origin.room === "string" ? origin.room : "";
+    if (t && room) {
+      const found = delegations.find((d) =>
+        d?.room === room && (d.thread === t || d.itemThread === t),
+      );
+      if (found) return found;
+    }
+    return null;
+  };
+
+  const sessionItemNos = {};
+  const badgesBySession = {};
+  const tasksBySession = {};
+  for (const key of sessionByKey.keys()) {
+    const session = sessionByKey.get(key);
+    const deleg = delegBySession.get(key);
+    let badge = deleg ? delegationBadge(deleg) : null;
+    if (badge && badge.kind !== "none") sessionItemNos[key] = badge.kind === "item" ? badge.no : 0;
+    if (!badge || badge.kind === "none") {
+      const taskRecord = positiveNumber(session?.task?.record);
+      if (taskRecord) {
+        const origin = session.task?.origin || {};
+        badge = {
+          kind: "task",
+          text: `#${taskRecord}`,
+          room: typeof origin.room === "string" ? origin.room : "",
+          seq: taskRecord,
+        };
+      }
+    }
+    if (badge && badge.kind !== "none") badgesBySession[key] = badge;
+    if (deleg) {
+      tasksBySession[key] = {
+        room: deleg.room || "",
+        thread: positiveNumber(deleg.thread),
+        seq: positiveNumber(deleg.seq),
+        state: deleg.state || "",
+        note: cleanInlineText(deleg.note, 120),
+        question: cleanInlineText(deleg.question, 120),
+        itemNo: delegationItemNo(deleg),
+        badge: delegationBadge(deleg),
+      };
+    }
+  }
+
+  const progressKeys = [];
+  const seenProgress = new Set();
+  const addProgressKey = (key) => {
+    if (typeof key !== "string" || !key.trim() || seenProgress.has(key.trim())) return;
+    if (progressKeys.length >= INBOX_BOARD_MAX_PROGRESS) return;
+    seenProgress.add(key.trim());
+    progressKeys.push(key.trim());
+  };
+  for (const key of Array.isArray(sessionKeys) ? sessionKeys : []) addProgressKey(key);
+  for (const d of delegations) {
+    if (ACTIVE_DELEG_STATES.has(d?.state) && typeof d.session === "string") addProgressKey(d.session);
+  }
+
+  const turnRequests = progressKeys.map((sessionKey) => ({
+    atom: "getTurnFacts",
+    args: { sessionKey, ids: [], latest: true, trace: true },
+  }));
+  const turnFrames = turnRequests.length
+    ? await callAtomsBatch(cli, port, turnRequests, { timeoutMs: 12000 })
+    : [];
+
+  const progressBySession = {};
+  for (let index = 0; index < turnRequests.length; index += 1) {
+    const key = turnRequests[index].args.sessionKey;
+    const frame = turnFrames[index];
+    const summary = summarizeTurnFacts(frame?.turn || null);
+    const deleg = activeDelegBySession.get(key);
+    if (summary) {
+      if (deleg?.state === "queued") {
+        summary.stage = "queued";
+        summary.queueState = "queued";
+        if (!summary.doing || summary.doing === "思考中…") summary.doing = "排队等待执行";
+      } else if (deleg?.state === "asking") {
+        summary.stage = "waiting";
+        if (deleg.question) summary.doing = `等你回答 · ${deleg.question}`;
+      }
+      progressBySession[key] = summary;
+    } else if (deleg) {
+      progressBySession[key] = {
+        state: deleg.state,
+        stage: deleg.state === "queued" ? "queued" : deleg.state === "asking" ? "waiting" : "running",
+        doing: deleg.state === "asking" && deleg.question
+          ? `等你回答 · ${cleanInlineText(deleg.question, 100)}`
+          : cleanInlineText(deleg.note, 120) || (deleg.state === "queued" ? "排队等待执行" : "进行中"),
+        planShort: "",
+        planFull: "",
+        startedAt: 0,
+      };
+    }
+  }
+
+  const items = pendingRaw.map((raw) => {
+    const deleg = findDelegForItem(raw);
+    const sessionKey = attentionSessionKey(raw) || deleg?.session || "";
+    return enrichBoardAttentionItem(raw, { deleg, sessionItemNo: sessionItemNos[sessionKey] || 0 });
+  });
+  items.sort((a, b) => {
+    if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+    if ((a.priority === 0) !== (b.priority === 0)) return a.priority === 0 ? -1 : 1;
+    if (a.isAction !== b.isAction) return a.isAction ? -1 : 1;
+    if (b.pinned && a.pinned) return (b.pinnedAt || 0) - (a.pinnedAt || 0);
+    return (b.updatedAt || 0) - (a.updatedAt || 0);
+  });
+
+  const keptRaw = (Array.isArray(view.keptTasks) ? view.keptTasks : []).slice(0, 30);
+  const kept = keptRaw.map((k) => {
+    const room = typeof k?.room === "string" ? k.room : "";
+    const thread = positiveNumber(k?.thread) || positiveNumber(k?.seq);
+    return {
+      id: typeof k?.id === "string" ? k.id : "",
+      title: cleanInlineText(k?.title || k?.summary, 80) || "稍后处理的事项",
+      lineSummary: cleanInlineText(k?.summary, 120),
+      room,
+      thread,
+      seq: positiveNumber(k?.seq) || thread,
+      snoozeUntil: positiveNumber(k?.snoozeUntil),
+      keptAt: positiveNumber(k?.keptAt),
+      assistantUid: typeof k?.assistantUid === "string" ? k.assistantUid : "",
+    };
+  }).filter((k) => k.id);
+
+  const recentRaw = (Array.isArray(view.recentActed) ? view.recentActed : [])
+    .filter((r) => r && isSameLocalDay(positiveNumber(r.actedAt) || positiveNumber(r.updatedAt), now))
+    .slice(0, 40);
+  const recent = recentRaw.map((raw) => {
+    const origin = raw.origin || {};
+    const deleg = findDelegForItem(raw);
+    return {
+      id: raw.id,
+      title: cleanInlineText(raw.title, 90) || "事项",
+      lineSummary: cleanInlineText(raw.oneLineSummary || raw.summary, 120),
+      actedLabel: cleanInlineText(raw.actedLabel, 30) || "已处理",
+      actedAt: positiveNumber(raw.actedAt) || positiveNumber(raw.updatedAt),
+      whoUid: typeof raw.whoUid === "string" ? raw.whoUid.trim() : "",
+      room: typeof origin.room === "string" ? origin.room : "",
+      seq: positiveNumber(origin.thread) || positiveNumber(origin.seq),
+      badge: attentionBadge(raw, deleg, 0),
+    };
+  });
+
+  const targets = {};
+  for (const key of sessionByKey.keys()) {
+    targets[key] = chatTargetOfSession(sessionByKey.get(key));
+  }
+
+  const firstP0 = items.find((item) => item.priority === 0) || null;
+  return {
+    ok: true,
+    fetchedAt: now,
+    items,
+    total: Array.isArray(view.pending) ? view.pending.length : items.length,
+    kept,
+    recent,
+    p0: firstP0
+      ? {
+        id: firstP0.id,
+        title: firstP0.title,
+        lineSummary: firstP0.lineSummary,
+        room: firstP0.room,
+        seq: firstP0.seq,
+        sessionKey: firstP0.sessionKey,
+      }
+      : null,
+    boardLead: cleanInlineText(view.board?.lead, 120),
+    autoClearedCount: positiveNumber(view.board?.autoClearedCount),
+    counts: {
+      total: items.length,
+      action: items.filter((item) => item.isAction).length,
+      fyi: items.filter((item) => item.bucket === "fyi").length,
+      snoozed: kept.length,
+      recentToday: recent.length,
+    },
+    badgesBySession,
+    tasksBySession,
+    progressBySession,
+    targets,
+  };
+}
+
+const SNOOZE_PRESETS_MS = {
+  "1h": () => 60 * 60 * 1000,
+  "3h": () => 3 * 60 * 60 * 1000,
+  tonight: (now) => {
+    const d = new Date(now);
+    d.setHours(20, 0, 0, 0);
+    if (d.getTime() <= now + 5 * 60 * 1000) d.setDate(d.getDate() + 1);
+    return d.getTime() - now;
+  },
+  tomorrow: (now) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + 1);
+    d.setHours(9, 0, 0, 0);
+    return d.getTime() - now;
+  },
+};
+
+export async function actInboxItem(cli, port, options = {}) {
+  const action = typeof options.action === "string" ? options.action.trim() : "";
+  const id = typeof options.id === "string" ? options.id.trim() : "";
+  try {
+    let act = null;
+    if (action === "pin") {
+      if (!id) return { ok: false, code: "invalid", message: "缺少事项标识。" };
+      act = { kind: "pin", id, pinned: options.pinned !== false };
+    } else if (action === "snooze") {
+      if (!id) return { ok: false, code: "invalid", message: "缺少事项标识。" };
+      const now = Date.now();
+      const preset = typeof options.preset === "string" ? options.preset : "1h";
+      let until = Number(options.until);
+      if (!(until > 0)) until = SNOOZE_PRESETS_MS[preset] ? now + SNOOZE_PRESETS_MS[preset](now) : now + 3600_000;
+      if (!(until > now + 30 * 1000)) {
+        return { ok: false, code: "invalid", message: "延后的时间需要晚于当前时间。" };
+      }
+      act = { kind: "snooze", id, until: Math.round(until) };
+    } else if (action === "reopen") {
+      if (!id) return { ok: false, code: "invalid", message: "缺少事项标识。" };
+      act = { kind: "reopen", id };
+    } else if (action === "reopen_many") {
+      const ids = [...new Set((Array.isArray(options.ids) ? options.ids : []).map((v) => String(v || "").trim()).filter(Boolean))].slice(0, 50);
+      if (!ids.length) return { ok: false, code: "invalid", message: "缺少要恢复的事项标识。" };
+      act = { kind: "reopenMany", ids };
+    } else if (action === "ack_many") {
+      const wantedIds = [...new Set((Array.isArray(options.ids) ? options.ids : []).map((v) => String(v || "").trim()).filter(Boolean))].slice(0, 50);
+      if (!wantedIds.length) return { ok: false, code: "invalid", message: "没有可批量收起的知会事项。" };
+      const viewOut = await callAtom(cli, port, "triageView", {
+        reqId: `ack-many-check-${crypto.randomUUID()}`,
+      }, 15000);
+      const pending = frameOf(viewOut, "triageView")?.view?.pending || [];
+      const fyiSet = new Set(
+        (Array.isArray(pending) ? pending : [])
+          .filter((row) => row && row.bucket === "fyi" && (!row.disposition || row.disposition === "pending"))
+          .map((row) => row.id),
+      );
+      const allowedIds = wantedIds.filter((itemId) => fyiSet.has(itemId));
+      if (!allowedIds.length) {
+        return { ok: false, code: "not-fyi", message: "所选事项中没有知会类条目，未批量收起。" };
+      }
+      const out = await callAtom(cli, port, "triageAct", {
+        reqId: `inbox-act-${crypto.randomUUID()}`,
+        act: { kind: "ackMany", ids: allowedIds, archive: false },
+      }, 30000);
+      const frame = frameOf(out, "triageActed");
+      if (frame.ok !== true) {
+        const code = frame.error || "act-failed";
+        return { ok: false, code, message: triageErrorMessage(code, "批量处理失败") };
+      }
+      return {
+        ok: true,
+        action,
+        ids: allowedIds,
+        count: allowedIds.length,
+        message: frame.summary || `已知道了 ${allowedIds.length} 项`,
+      };
+    } else {
+      return { ok: false, code: "action-not-allowed", message: "不支持的收件箱操作。" };
+    }
+
+    const out = await callAtom(cli, port, "triageAct", {
+      reqId: `inbox-act-${crypto.randomUUID()}`,
+      act,
+    }, 30000);
+    const frame = frameOf(out, "triageActed");
+    if (frame.ok !== true) {
+      const code = frame.error || "act-failed";
+      const special = code === "pinned"
+        ? "置顶事项请先取消置顶，再延后处理"
+        : triageErrorMessage(code, "操作未完成");
+      return { ok: false, code, message: frame.summary && code === "pinned" ? frame.summary : special };
+    }
+    const fallbackText = {
+      pin: act.pinned ? "已置顶" : "已取消置顶",
+      snooze: "已延后，到时会重新回到待处理",
+      reopen: "已恢复待处理",
+      reopen_many: "已恢复待处理",
+    }[action] || "已处理";
+    return {
+      ok: true,
+      action,
+      ...(id ? { id } : {}),
+      message: frame.summary || fallbackText,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      code: "act-failed",
+      message: `收件箱操作失败：${error instanceof Error ? error.message : String(error)}`,
     };
   }
 }

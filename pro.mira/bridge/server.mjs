@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   actAttentionItem,
+  actInboxItem,
   applyUpdates,
   clientSnapshot,
   createCli,
@@ -11,6 +12,7 @@ import {
   openChatCard,
   readChatTargets,
   readAttention,
+  readInboxBoard,
   readSessionItems,
   readSessionTargets,
   readSnapshot,
@@ -184,6 +186,47 @@ const TOOLS = [
         reason: { type: "string" },
       },
       required: ["id", "action"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_inbox_board",
+    description:
+      "Read Mira inbox view (pending, snoozed/kept, today's handled, P0, board lead) plus live turn progress and T-xx / #task badges for sessions.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sessionKeys: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 60,
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "act_inbox",
+    description:
+      "Inbox extra actions: pin/unpin, snooze until future time, reopen one or many (undo / wake), batch ack fyi-only items via ackMany.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          enum: ["pin", "snooze", "reopen", "reopen_many", "ack_many"],
+        },
+        id: { type: "string" },
+        ids: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 50,
+        },
+        pinned: { type: "boolean" },
+        until: { type: "number" },
+        preset: { type: "string", enum: ["1h", "3h", "tonight", "tomorrow"] },
+      },
+      required: ["action"],
       additionalProperties: false,
     },
   },
@@ -394,6 +437,36 @@ async function callTool(name, args) {
         message: error instanceof Error ? error.message : String(error),
       });
     }
+  }
+  if (name === "get_inbox_board") {
+    try {
+      const value = asObject(args);
+      const keys = (Array.isArray(value.sessionKeys) ? value.sessionKeys : [])
+        .map((key) => (typeof key === "string" ? key.trim() : ""))
+        .filter(Boolean)
+        .slice(0, 60);
+      const port = await cli.resolvePort();
+      const board = await readInboxBoard(cli, port, { sessionKeys: keys });
+      return toolResult(board);
+    } catch (error) {
+      return toolResult({
+        ok: false,
+        message: error instanceof Error ? error.message : String(error),
+      }, true);
+    }
+  }
+  if (name === "act_inbox") {
+    const value = asObject(args);
+    const port = await cli.resolvePort();
+    const result = await actInboxItem(cli, port, {
+      action: value.action,
+      id: value.id,
+      ids: value.ids,
+      pinned: value.pinned,
+      until: value.until,
+      preset: value.preset,
+    });
+    return toolResult(result, result.ok === false);
   }
   if (name === "reply_attention") {
     const value = asObject(args);
