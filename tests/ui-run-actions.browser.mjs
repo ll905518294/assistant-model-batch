@@ -10,7 +10,8 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
   const mock = `
     window.testCalls = [];
     window.testState = {
-      disabled: false, listCalls: 0, beforeScrollCalls: 0, storage: {},
+      disabled: false, listCalls: 0, beforeScrollCalls: 0,
+      storage: { "assistant-model-batch.bot-scope.v1": { mode: "all" } },
       liveRunning: true, watchSessions: null, deferList: true,
       releaseList: null, rejectOpenSession: false,
     };
@@ -143,8 +144,16 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
   const summaryText = await page.evaluate(
     () => document.querySelector("#bot-summary").textContent,
   );
-  assert.ok(summaryText.includes("2 个 Bot"));
-  assert.ok(summaryText.includes("运行中会话 3"));
+  assert.ok(!summaryText.includes("个 Bot"), summaryText);
+  assert.ok(summaryText.includes("运行中会话 3"), summaryText);
+  const defaultReadonly = await page.evaluate(() => ({
+    switches: document.querySelectorAll(".bot-card .bot-switch").length,
+    botLines: document.querySelectorAll(".bot-line").length,
+  }));
+  assert.equal(defaultReadonly.switches, 0);
+  assert.equal(defaultReadonly.botLines, 0);
+  await page.click("#edit-mode-toggle");
+  await page.waitForSelector('[data-bot-id="ui-test-2"] .bot-switch');
   assert.ok(!summaryText.includes("已选"));
   assert.equal(
     await page.evaluate(() => document.querySelector(".run-pill").textContent),

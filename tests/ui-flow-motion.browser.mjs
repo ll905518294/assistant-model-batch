@@ -63,7 +63,7 @@ export async function runFlowMotionBrowserTest(page) {
   const mock = `
     window.testCalls = [];
     window.testState = {
-      storage: {},
+      storage: { "assistant-model-batch.bot-scope.v1": { mode: "all" } },
       snapshot: ${JSON.stringify(snapshot)},
       live: [],
       flows: {},
@@ -220,9 +220,9 @@ export async function runFlowMotionBrowserTest(page) {
   assert.equal(toastState.topicPointer, "auto");
   assert.equal(toastState.closePointer, "auto");
 
-  await page.evaluate(() => {
-    document.querySelector("#agent-trigger")?.click();
-  });
+  await page.click("#edit-mode-toggle");
+  await page.waitForSelector("#agent-trigger:not([disabled])");
+  await page.click("#agent-trigger");
   await page.waitForFunction(
     () => !document.querySelector("#agent-menu")?.hidden
       && getComputedStyle(document.querySelector("#flow-toast")).opacity === "0",

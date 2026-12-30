@@ -493,7 +493,11 @@ export async function readSessionTargets(cli, port, sessionKeys) {
     : Array.isArray(rows?.sessions)
       ? rows.sessions
       : [];
-  return sessionFlowsForSessionKeys(list, keys);
+  const succession = await readSessionSuccessionFiles();
+  return {
+    ...sessionFlowsForSessionKeys(list, keys),
+    supersededSessionKeys: computeSupersededSessionKeys(list, succession),
+  };
 }
 
 async function readRawSessions(cli, port) {
@@ -594,14 +598,15 @@ export async function readChatTargets(cli, port, sessionKeys) {
   return (await readSessionTargets(cli, port, sessionKeys)).targets;
 }
 
-export function sanitizeSessions(rawSessions, assistants) {
+export function sanitizeSessions(rawSessions, assistants, supersededKeys = new Set()) {
   const out = [];
   const seen = new Set();
+  const hidden = supersededKeys instanceof Set ? supersededKeys : new Set(supersededKeys);
   for (const item of Array.isArray(rawSessions) ? rawSessions : []) {
     const task = item?.task;
     if (!task || typeof task !== "object") continue;
     const sessionKey = typeof item?.sessionKey === "string" ? item.sessionKey.trim() : "";
-    if (!sessionKey || seen.has(sessionKey)) continue;
+    if (!sessionKey || seen.has(sessionKey) || hidden.has(sessionKey)) continue;
     const bot = sessionBot(assistants, task);
     if (!bot) continue;
     const lastActivityAt =
@@ -826,14 +831,198 @@ export async function readSessions(cli, port, assistants) {
     : Array.isArray(rows?.sessions)
       ? rows.sessions
       : [];
+  const succession = await readSessionSuccessionFiles();
+  const supersededSessionKeys = computeSupersededSessionKeys(list, succession);
   return {
-    sessions: sanitizeSessions(list, assistants),
+    sessions: sanitizeSessions(list, assistants, supersededSessionKeys),
+    supersededSessionKeys,
     withoutTime: list.filter(
       (item) =>
         item?.task
         && (!Number.isFinite(item?.updatedAt) || item.updatedAt <= 0),
     ).length,
   };
+}
+
+export function avatarBlobRelativePath(sha256) {
+  const hash = String(sha256 ?? "").trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(hash)) return "";
+  return `blobs/sha256/${hash.slice(0, 2)}/${hash.slice(2)}`;
+}
+
+export function imageMimeFromBytes(bytes) {
+  const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes || []);
+  if (buf.length > 8 && buf.readUInt32BE(0) === 0x89504e47) return "image/png";
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (
+    buf.length > 12
+    && buf.toString("latin1", 0, 4) === "RIFF"
+    && buf.toString("latin1", 8, 12) === "WEBP"
+  ) {
+    return "image/webp";
+  }
+  return "";
+}
+
+export async function readAvatarDataUrl(sha256, env = process.env) {
+  const rel = avatarBlobRelativePath(sha256);
+  if (!rel) return "";
+  try {
+    const file = path.join(mirasimHome(env), "chat", rel);
+    const stat = await fs.stat(file);
+    if (!stat.isFile() || stat.size <= 0 || stat.size > 1024 * 1024) return "";
+    const bytes = await fs.readFile(file);
+    const mime = imageMimeFromBytes(bytes);
+    if (!mime) return "";
+    return `data:${mime};base64,${bytes.toString("base64")}`;
+  } catch {
+    return "";
+  }
+}
+
+export function computeSupersededSessionKeys(
+  rawSessions = [],
+  { switchedTo = {}, chatSessions = {} } = {},
+) {
+  const superseded = new Set();
+  const switched = switchedTo && typeof switchedTo === "object" ? switchedTo : {};
+  for (const [from, to] of Object.entries(switched)) {
+    if (from && typeof to === "string" && to.trim() && from !== to.trim()) {
+      superseded.add(from);
+    }
+  }
+
+  const groups = new Map();
+  const ensureEntry = (key) => {
+    if (!key) return null;
+    const meta = chatSessions?.[key] && typeof chatSessions[key] === "object"
+      ? chatSessions[key]
+      : null;
+    const room = typeof meta?.room === "string" ? meta.room.trim() : "";
+    const thread = positiveNumber(meta?.thread);
+    const groupKey = room && thread
+      ? `thread:${room}#${thread}`
+      : "";
+    const existing = (groups.get(groupKey) || new Map()).get(key);
+    const entry = existing || {
+      key,
+      groupKey,
+      request: 0,
+      at: 0,
+      updatedAt: 0,
+    };
+    if (groupKey) {
+      if (!groups.has(groupKey)) groups.set(groupKey, new Map());
+      groups.get(groupKey).set(key, entry);
+    }
+    return entry;
+  };
+
+  for (const [key] of Object.entries(chatSessions || {})) {
+    const entry = ensureEntry(key);
+    if (!entry) continue;
+    const meta = chatSessions[key];
+    entry.request = positiveNumber(meta?.request);
+    entry.at = Date.parse(meta?.at || "") || 0;
+    entry.updatedAt = entry.at;
+  }
+
+  for (const item of Array.isArray(rawSessions) ? rawSessions : []) {
+    const key = typeof item?.sessionKey === "string" ? item.sessionKey.trim() : "";
+    if (!key) continue;
+    const task = item?.task && typeof item.task === "object" ? item.task : null;
+    const origin = task?.origin && typeof task.origin === "object" ? task.origin : null;
+    const existingMeta = chatSessions?.[key];
+    if (!existingMeta?.room || !existingMeta?.thread) {
+      const room = typeof origin?.room === "string" ? origin.room.trim() : "";
+      const thread = positiveNumber(task?.record) || positiveNumber(origin?.thread);
+      if (room && thread) {
+        const groupKey = `thread:${room}#${thread}`;
+        if (!groups.has(groupKey)) groups.set(groupKey, new Map());
+        const entry = { key, groupKey, request: 0, at: 0, updatedAt: 0 };
+        groups.get(groupKey).set(key, entry);
+      }
+    } else {
+      ensureEntry(key);
+    }
+    const groupKey = roomThreadGroupKey(existingMeta, task, origin);
+    const bucket = groupKey ? groups.get(groupKey) : null;
+    const entry = bucket?.get(key);
+    if (entry) {
+      entry.updatedAt = positiveNumber(item.updatedAt) || positiveNumber(item.sentAt);
+      if (!entry.at) entry.at = entry.updatedAt;
+    }
+  }
+
+  const rank = (entry) => [
+    entry.request || 0,
+    entry.at || 0,
+    entry.updatedAt || 0,
+    superseded.has(entry.key) ? 0 : 1,
+  ];
+  const compareRank = (a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    for (let i = 0; i < ra.length; i += 1) {
+      if (ra[i] !== rb[i]) return ra[i] - rb[i];
+    }
+    return 0;
+  };
+
+  for (const group of groups.values()) {
+    const entries = [...group.values()];
+    if (entries.length < 2) continue;
+    entries.sort(compareRank);
+    const best = entries[entries.length - 1];
+    for (const entry of entries.slice(0, -1)) {
+      if (compareRank(entry, best) < 0) superseded.add(entry.key);
+    }
+  }
+  return [...superseded];
+}
+
+function roomThreadGroupKey(meta, task, origin) {
+  const room = typeof meta?.room === "string" ? meta.room.trim() : "";
+  const thread = positiveNumber(meta?.thread);
+  if (room && thread) return `thread:${room}#${thread}`;
+  const taskRoom = typeof origin?.room === "string" ? origin.room.trim() : "";
+  const taskThread = positiveNumber(task?.record) || positiveNumber(origin?.thread);
+  return taskRoom && taskThread ? `thread:${taskRoom}#${taskThread}` : "";
+}
+
+export async function readSessionSuccessionFiles(env = process.env) {
+  const home = mirasimHome(env);
+  const readJson = async (file) => {
+    try {
+      return JSON.parse(await fs.readFile(file, "utf8"));
+    } catch {
+      return null;
+    }
+  };
+  const [successionRaw, chatRaw] = await Promise.all([
+    readJson(path.join(home, "session-succession.json")),
+    readJson(path.join(home, "chat", "assistants", "sessions.json")),
+  ]);
+  return {
+    switchedTo:
+      successionRaw?.switchedTo && typeof successionRaw.switchedTo === "object"
+        ? successionRaw.switchedTo
+        : {},
+    chatSessions:
+      chatRaw?.sessions && typeof chatRaw.sessions === "object"
+        ? chatRaw.sessions
+        : {},
+  };
+}
+
+export async function readSupersededSessionKeys(cli, port, env = process.env) {
+  const [list, succession] = await Promise.all([
+    readRawSessions(cli, port),
+    readSessionSuccessionFiles(env),
+  ]);
+  return computeSupersededSessionKeys(list, succession);
 }
 
 const ATTENTION_LIMIT = 50;
@@ -866,6 +1055,16 @@ export async function readAttention(cli, port) {
     const id = typeof raw.id === "string" ? raw.id.trim() : "";
     if (!id) continue;
     const origin = raw.origin && typeof raw.origin === "object" ? raw.origin : null;
+    const thread = positiveNumber(origin?.thread);
+    const actions = sanitizeAttentionActions(raw.actions);
+    const suggestedReplies = (Array.isArray(raw.suggestedReplies) ? raw.suggestedReplies : [])
+      .map((entry) => ({
+        id: typeof entry?.id === "string" ? entry.id : "",
+        label: typeof entry?.label === "string" ? entry.label.trim() : "",
+        text: typeof entry?.text === "string" ? entry.text : "",
+      }))
+      .filter((entry) => entry.label && entry.text)
+      .slice(0, 4);
     items.push({
       id,
       title: typeof raw.title === "string" ? raw.title : "",
@@ -880,10 +1079,168 @@ export async function readAttention(cli, port) {
       priority: Number.isFinite(raw.priority) ? raw.priority : 0,
       waitingSince: positiveNumber(raw.waitingSince),
       updatedAt: positiveNumber(raw.updatedAt),
+      ...(thread ? { thread } : {}),
+      ...(raw.canReplyInline === true ? { canReplyInline: true } : {}),
+      ...(actions.length ? { actions } : {}),
+      ...(suggestedReplies.length ? { suggestedReplies } : {}),
     });
     if (items.length >= ATTENTION_LIMIT) break;
   }
   return { items, total: rows.length };
+}
+
+function sanitizeAttentionActions(actions) {
+  if (!Array.isArray(actions)) return [];
+  return actions
+    .map((action) => ({
+      id: typeof action?.id === "string" ? action.id.trim() : "",
+      label: typeof action?.label === "string" ? action.label.trim() : "",
+      value: typeof action?.value === "string" ? action.value : "",
+      kind: typeof action?.kind === "string" ? action.kind : "",
+      risk: typeof action?.risk === "string" ? action.risk : "light",
+    }))
+    .filter((action) => action.id && action.label)
+    .slice(0, 12);
+}
+
+function triageErrorMessage(code, fallback) {
+  const map = {
+    invalid: "参数无效或回复内容为空",
+    "not-found": "该待办已被处理或已不存在",
+    forbidden: "当前账号无权处理该待办",
+    io: "写入 Mira 消息失败，请稍后重试",
+    answer: "回复投递失败，请到原话题确认后重试",
+    "action-not-allowed": "该待办不支持此处理动作",
+    "high-risk": "该操作风险较高，请到 Mira 收件箱确认后执行",
+  };
+  return map[code] || (code ? `${fallback}（${code}）` : fallback);
+}
+
+export async function replyAttentionItem(cli, port, { id, text } = {}) {
+  const itemId = typeof id === "string" ? id.trim() : "";
+  const body = typeof text === "string" ? text.trim() : "";
+  if (!itemId) return { ok: false, code: "invalid", message: "缺少待办标识。" };
+  if (!body) return { ok: false, code: "invalid", message: "请先输入回复内容。" };
+  if (body.length > 8000) {
+    return { ok: false, code: "invalid", message: "回复内容过长（最多 8000 字）。" };
+  }
+  try {
+    const out = await callAtom(cli, port, "triageAct", {
+      reqId: `triage-reply-${crypto.randomUUID()}`,
+      act: { kind: "reply", id: itemId, text: body },
+    }, 30000);
+    const frame = frameOf(out, "triageActed");
+    if (frame.ok !== true) {
+      const code = frame.error || "reply-failed";
+      return {
+        ok: false,
+        code,
+        message: triageErrorMessage(code, "回复未送达"),
+      };
+    }
+    return {
+      ok: true,
+      id: itemId,
+      message: frame.summary || "已回复并同步到原任务话题",
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      code: "reply-failed",
+      message: `回复发送失败：${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+}
+
+export async function actAttentionItem(cli, port, { id, action = "dismiss", actionId, reason } = {}) {
+  const itemId = typeof id === "string" ? id.trim() : "";
+  const actKind = typeof action === "string" && action.trim() ? action.trim() : "dismiss";
+  if (!itemId) return { ok: false, code: "invalid", message: "缺少待办标识。" };
+  if (actKind !== "dismiss" && actKind !== "choose") {
+    return { ok: false, code: "action-not-allowed", message: "不支持的处理动作。" };
+  }
+  try {
+    const out = await callAtom(cli, port, "triageView", {
+      reqId: `triage-check-${crypto.randomUUID()}`,
+    }, 15000);
+    const viewFrame = frameOf(out, "triageView");
+    const rows = Array.isArray(viewFrame?.view?.pending) ? viewFrame.view.pending : [];
+    const target = rows.find((row) =>
+      row?.id === itemId
+      && (!row.disposition || row.disposition === "pending"),
+    );
+    if (!target) {
+      return {
+        ok: false,
+        code: "not-found",
+        message: "该待办已被处理或已不存在，请刷新后查看。",
+      };
+    }
+    const allowed = sanitizeAttentionActions(target.actions);
+    let act;
+    if (actKind === "dismiss") {
+      const hasDismiss = !allowed.length || allowed.some((entry) =>
+        entry.kind === "dismiss" || entry.id === "dismiss" || entry.value === "dismiss",
+      );
+      if (!hasDismiss) {
+        return {
+          ok: false,
+          code: "action-not-allowed",
+          message: triageErrorMessage("action-not-allowed", "处理未执行"),
+        };
+      }
+      act = {
+        kind: "dismiss",
+        id: itemId,
+        ...(typeof reason === "string" && reason.trim() ? { reason: reason.trim() } : {}),
+      };
+    } else {
+      const wanted = typeof actionId === "string" ? actionId.trim() : "";
+      const match = wanted
+        ? allowed.find((entry) => entry.id === wanted || entry.value === wanted)
+        : null;
+      if (!match) {
+        return {
+          ok: false,
+          code: "action-not-allowed",
+          message: "该处理动作不属于当前待办事项，未执行。",
+        };
+      }
+      if (match.risk === "high") {
+        return {
+          ok: false,
+          code: "high-risk",
+          message: triageErrorMessage("high-risk", "处理未执行"),
+        };
+      }
+      act = { kind: "choose", id: itemId, actionId: match.id };
+    }
+    const acted = await callAtom(cli, port, "triageAct", {
+      reqId: `triage-act-${crypto.randomUUID()}`,
+      act,
+    }, 30000);
+    const frame = frameOf(acted, "triageActed");
+    if (frame.ok !== true) {
+      const code = frame.error || "act-failed";
+      return {
+        ok: false,
+        code,
+        message: triageErrorMessage(code, "待办处理失败"),
+      };
+    }
+    return {
+      ok: true,
+      id: itemId,
+      action: actKind,
+      message: frame.summary || (actKind === "dismiss" ? "已知道了" : "已处理"),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      code: "act-failed",
+      message: `待办处理失败：${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
 }
 
 function sanitizeRungs(list) {
@@ -1104,21 +1461,29 @@ export async function readSnapshot(cli, port) {
   let sessions = [];
   let sessionsWithoutTime = 0;
   let sessionsError = "";
+  let supersededSessionKeys = [];
   try {
     const read = await readSessions(cli, port, list.assistants);
     sessions = read.sessions;
     sessionsWithoutTime = read.withoutTime;
+    supersededSessionKeys = read.supersededSessionKeys || [];
   } catch (error) {
     sessionsError = error instanceof Error ? error.message : String(error);
   }
 
+  const assistants = await Promise.all(list.assistants.map(async (assistant) => {
+    const avatarUrl = await readAvatarDataUrl(assistant?.avatar);
+    return avatarUrl ? { ...assistant, avatarUrl } : assistant;
+  }));
+
   return {
-    assistants: list.assistants,
+    assistants,
     canEdit: list.canEdit,
     optionsByAgent,
     optionErrors,
     agents: [...availableAgents.values()],
     sessions,
+    supersededSessionKeys,
     sessionsWithoutTime,
     sessionsError,
   };
@@ -1135,6 +1500,8 @@ export function sanitizeAssistant(assistant) {
     ...(assistant?.credit ? { credit: String(assistant.credit) } : {}),
     uid: assistant?.uid ? String(assistant.uid) : "",
     face: assistant?.face ? String(assistant.face) : "",
+    ...(assistant?.avatar ? { avatar: String(assistant.avatar) } : {}),
+    ...(assistant?.avatarUrl ? { avatarUrl: String(assistant.avatarUrl) } : {}),
     disabled: assistant?.disabled === true,
     runnable: assistant?.runnable !== false,
   };
@@ -1168,6 +1535,9 @@ export function clientSnapshot(snapshot, snapshotId) {
     optionsByAgent: snapshot.optionsByAgent,
     optionErrors: snapshot.optionErrors,
     sessions: snapshot.sessions,
+    supersededSessionKeys: Array.isArray(snapshot.supersededSessionKeys)
+      ? snapshot.supersededSessionKeys
+      : [],
     sessionsWithoutTime: snapshot.sessionsWithoutTime,
     sessionsError: snapshot.sessionsError,
   };

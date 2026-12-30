@@ -72,7 +72,7 @@ export async function runLayoutLookBrowserTest(page, { screenshotDir = "" } = {}
   ];
   const mock = `
     window.testState = {
-      storage: {},
+      storage: { "assistant-model-batch.bot-scope.v1": { mode: "all" } },
       snapshot: ${JSON.stringify(snapshot)},
       live: ${JSON.stringify(live)},
       watchSessions: null,
@@ -149,6 +149,8 @@ export async function runLayoutLookBrowserTest(page, { screenshotDir = "" } = {}
     timeout: 5000,
   });
   await page.waitForSelector('[data-bot-id="matrix"] .run-pill', { timeout: 5000 });
+  await page.click("#edit-mode-toggle");
+  await page.waitForSelector(".bot-line");
 
   const readLayout = () => page.evaluate(() => {
     const list = document.querySelector("#bot-list");

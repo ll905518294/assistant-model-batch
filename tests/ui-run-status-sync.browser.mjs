@@ -116,7 +116,10 @@ export async function runRunStatusSyncBrowserTest(page) {
   const mock = `
     window.testCalls = [];
     window.testState = {
-      storage: {},
+      storage: {
+        "assistant-model-batch.bot-scope.v1": { mode: "all" },
+        "assistant-model-batch.attention-auto-expand.v1": { enabled: false },
+      },
       watchSessions: null,
       snapshot: ${JSON.stringify(snapshot)},
       live: ${JSON.stringify(live)},
@@ -277,7 +280,10 @@ export async function runRunStatusSyncBrowserTest(page) {
   });
   assert.ok(attentionRow.text.includes("等你确认的发布"), JSON.stringify(attentionRow));
   assert.ok(attentionRow.text.includes("等你回复"), JSON.stringify(attentionRow));
-  assert.deepEqual(attentionRow.buttons, ["话题", "会话"]);
+  assert.ok(attentionRow.buttons.includes("话题"), JSON.stringify(attentionRow.buttons));
+  assert.ok(attentionRow.buttons.includes("会话"), JSON.stringify(attentionRow.buttons));
+  await page.click("#edit-mode-toggle");
+  await page.waitForSelector('[data-bot-id="developer-uvjoiv"] .run-sync-btn');
   await page.evaluate(() => {
     document.querySelector('[data-bot-id="developer-uvjoiv"] .attention-row .chat-action')?.click();
   });
@@ -513,6 +519,11 @@ export async function runRunStatusSyncBrowserTest(page) {
     1,
   );
 
+  await page.waitForFunction(
+    () => !document.querySelector(".run-sync-msg.ok"),
+    undefined,
+    { timeout: 6000 },
+  );
   await page.evaluate(() => { window.testState.syncFailure = true; });
   await clickSync("同步失败后重试");
   await page.waitForFunction(

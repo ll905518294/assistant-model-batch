@@ -1,21 +1,33 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { readFileSync } from "node:fs";
 import {
+  actAttentionItem,
   applyUpdates,
+  avatarBlobRelativePath,
   chatTargetOfSession,
   chatTargetForSession,
   chatTargetsForSessionKeys,
   clientSnapshot,
+  computeSupersededSessionKeys,
   flowOfSession,
+  imageMimeFromBytes,
   itemFromChatEvents,
   modelAllowedForCredit,
   openBotChat,
   openChatCard,
   preflightUpdates,
   preflightSessionUpdates,
+  readAvatarDataUrl,
   readChatTargets,
   readAttention,
+  readSessionSuccessionFiles,
   readSessionTargets,
   readSnapshot,
+  readSupersededSessionKeys,
+  replyAttentionItem,
   sanitizeAssistant,
   sessionStatusOf,
   sessionFlowsForSessionKeys,
@@ -1924,4 +1936,347 @@ await testSessionRangeBoundariesAndUnknownTime();
 await testApplyRechecksSessionRange();
 await testSessionRangeIsRequired();
 await testSetAssistantEnabled();
+
+function makeTriageCli({ pending = [], onAct } = {}) {
+  const calls = [];
+  return {
+    calls,
+    async runJson(args) {
+      calls.push(args);
+      const atomIndex = args.indexOf("call");
+      const atom = args[atomIndex + 1];
+      const parsed = JSON.parse(args[args.indexOf("--args") + 1] || "{}");
+      if (atom === "triageView") {
+        return {
+          ok: true,
+          frames: [{ type: "triageView", reqId: parsed.reqId, view: { pending } }],
+        };
+      }
+      if (atom === "triageAct") {
+        if (onAct) return onAct(parsed, calls);
+        return {
+          ok: true,
+          frames: [{ type: "triageActed", reqId: parsed.reqId, ok: true, summary: "已处理" }],
+        };
+      }
+      if (args[2] === "sessions") return [];
+      throw new Error(`unexpected call: ${args.join(" ")}`);
+    },
+  };
+}
+
+async function testReplyAttentionItem() {
+  const cli = makeTriageCli({
+    onAct: (parsed) => ({
+      ok: true,
+      frames: [{ type: "triageActed", reqId: parsed.reqId, ok: true, summary: "已送达原话题" }],
+    }),
+  });
+  const ok = await replyAttentionItem(cli, 4970, { id: "tr_1", text: "  先保持现状，不要发布  " });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.message, "已送达原话题");
+  const actCalls = cli.calls.filter((args) => args.includes("triageAct"));
+  assert.equal(actCalls.length, 1);
+  const actPayload = JSON.parse(actCalls[0][actCalls[0].indexOf("--args") + 1]);
+  assert.deepEqual(actPayload.act, { kind: "reply", id: "tr_1", text: "先保持现状，不要发布" });
+  assert.equal("author" in actPayload, false);
+  assert.equal("userToken" in actPayload, false);
+
+  const empty = await replyAttentionItem(cli, 4970, { id: "tr_1", text: "   " });
+  assert.equal(empty.ok, false);
+  assert.equal(empty.code, "invalid");
+  assert.equal(cli.calls.filter((args) => args.includes("triageAct")).length, 1);
+
+  const refusedCli = makeTriageCli({
+    onAct: (parsed) => ({
+      ok: true,
+      frames: [{ type: "triageActed", reqId: parsed.reqId, ok: false, error: "forbidden" }],
+    }),
+  });
+  const refused = await replyAttentionItem(refusedCli, 4970, { id: "tr_1", text: "确认" });
+  assert.equal(refused.ok, false);
+  assert.equal(refused.code, "forbidden");
+  assert.ok(refused.message.includes("无权"));
+
+  const brokenCli = {
+    async runJson() { throw new Error("network down"); },
+  };
+  const failed = await replyAttentionItem(brokenCli, 4970, { id: "tr_1", text: "确认" });
+  assert.equal(failed.ok, false);
+  assert.equal(failed.code, "reply-failed");
+  assert.ok(failed.message.includes("network down"));
+}
+
+async function testActAttentionItemIsolationAndErrors() {
+  const pending = [
+    {
+      id: "tr_a",
+      disposition: "pending",
+      title: "事项 A",
+      actions: [
+        { id: "dismiss", label: "知道了", value: "dismiss", kind: "dismiss", risk: "light" },
+        { id: "act_a", label: "A 专属确认", kind: "choose", risk: "light" },
+      ],
+    },
+    {
+      id: "tr_b",
+      disposition: "pending",
+      title: "事项 B",
+      actions: [
+        { id: "act_b", label: "B 专属确认", kind: "choose", risk: "light" },
+        { id: "danger", label: "高危动作", kind: "choose", risk: "high" },
+      ],
+    },
+    {
+      id: "tr_gone",
+      disposition: "auto_cleared",
+      title: "已处理",
+      actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }],
+    },
+  ];
+  const cli = makeTriageCli({ pending });
+  const dismissed = await actAttentionItem(cli, 4970, { id: "tr_a", action: "dismiss" });
+  assert.equal(dismissed.ok, true);
+  let acts = cli.calls.filter((args) => args.includes("triageAct"));
+  assert.equal(acts.length, 1);
+  assert.deepEqual(
+    JSON.parse(acts[0][acts[0].indexOf("--args") + 1]).act,
+    { kind: "dismiss", id: "tr_a" },
+  );
+
+  const cross = await actAttentionItem(cli, 4970, { id: "tr_b", action: "choose", actionId: "act_a" });
+  assert.equal(cross.ok, false);
+  assert.equal(cross.code, "action-not-allowed");
+  assert.equal(cli.calls.filter((args) => args.includes("triageAct")).length, 1);
+
+  const highRisk = await actAttentionItem(cli, 4970, { id: "tr_b", action: "choose", actionId: "danger" });
+  assert.equal(highRisk.ok, false);
+  assert.equal(highRisk.code, "high-risk");
+  assert.equal(cli.calls.filter((args) => args.includes("triageAct")).length, 1);
+
+  const ownChoose = await actAttentionItem(cli, 4970, { id: "tr_b", action: "choose", actionId: "act_b" });
+  assert.equal(ownChoose.ok, true);
+  acts = cli.calls.filter((args) => args.includes("triageAct"));
+  assert.deepEqual(
+    JSON.parse(acts[1][acts[1].indexOf("--args") + 1]).act,
+    { kind: "choose", id: "tr_b", actionId: "act_b" },
+  );
+
+  const gone = await actAttentionItem(cli, 4970, { id: "tr_gone", action: "dismiss" });
+  assert.equal(gone.ok, false);
+  assert.equal(gone.code, "not-found");
+  const missing = await actAttentionItem(cli, 4970, { id: "tr_missing", action: "dismiss" });
+  assert.equal(missing.code, "not-found");
+  const badKind = await actAttentionItem(cli, 4970, { id: "tr_a", action: "purge" });
+  assert.equal(badKind.code, "action-not-allowed");
+  assert.equal(cli.calls.filter((args) => args.includes("triageAct")).length, 2);
+
+  const refusedCli = makeTriageCli({
+    pending: [{ id: "tr_x", disposition: "pending", actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }] }],
+    onAct: (parsed) => ({
+      ok: true,
+      frames: [{ type: "triageActed", reqId: parsed.reqId, ok: false, error: "io" }],
+    }),
+  });
+  const ioFail = await actAttentionItem(refusedCli, 4970, { id: "tr_x", action: "dismiss" });
+  assert.equal(ioFail.ok, false);
+  assert.equal(ioFail.code, "io");
+  assert.ok(ioFail.message.length > 0);
+}
+
+async function testReadAttentionInlineFields() {
+  const cli = makeTriageCli({
+    pending: [{
+      id: "tr_full",
+      disposition: "pending",
+      title: "完整字段",
+      whoUid: "ai-dev",
+      bucket: "must_decide",
+      waitState: "asking",
+      canReplyInline: true,
+      origin: { room: "dm-a+b", seq: 12, thread: 9, taskKey: "codex:s1" },
+      actions: [{ id: "dismiss", label: "知道了", value: "dismiss", kind: "dismiss", risk: "light" }],
+      suggestedReplies: [
+        { id: "s1", label: "继续", text: "请继续推进" },
+        { id: "bad", label: "", text: "缺 label 丢弃" },
+      ],
+    }],
+  });
+  const read = await readAttention(cli, 4970);
+  assert.equal(read.items.length, 1);
+  const item = read.items[0];
+  assert.equal(item.thread, 9);
+  assert.equal(item.canReplyInline, true);
+  assert.deepEqual(item.actions[0], {
+    id: "dismiss", label: "知道了", value: "dismiss", kind: "dismiss", risk: "light",
+  });
+  assert.deepEqual(item.suggestedReplies, [{ id: "s1", label: "继续", text: "请继续推进" }]);
+}
+
+async function testSupersededSessionsAndAvatar() {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "mira-succ-test-"));
+  try {
+    const home = path.join(tmp, ".mirasim");
+    await fs.mkdir(path.join(home, "chat", "assistants"), { recursive: true });
+    await fs.writeFile(
+      path.join(home, "session-succession.json"),
+      JSON.stringify({ switchedTo: { "codex:old1": "acp:mid", "acp:mid": "kimi:current" } }),
+    );
+    await fs.writeFile(
+      path.join(home, "chat", "assistants", "sessions.json"),
+      JSON.stringify({
+        sessions: {
+          "codex:old1": { room: "dm-a+b", thread: 1766, request: 1767, mode: "task", at: "2026-12-30T14:00:00Z" },
+          "acp:stuck": { room: "dm-a+b", thread: 1766, request: 1767, mode: "task", at: "2026-12-30T15:42:00Z" },
+          "acp:mid": { room: "dm-a+b", thread: 1766, request: 1855, mode: "task", at: "2026-12-30T16:20:00Z" },
+          "kimi:current": { room: "dm-a+b", thread: 1766, request: 1855, mode: "task", at: "2026-12-30T16:22:00Z" },
+          "codex:other-thread": { room: "dm-a+b", thread: 2000, request: 10, mode: "task", at: "2026-12-30T10:00:00Z" },
+        },
+      }),
+    );
+    const files = await readSessionSuccessionFiles({ MIRASIM_HOME: home });
+    assert.equal(files.switchedTo["codex:old1"], "acp:mid");
+    const raw = [
+      { sessionKey: "codex:old1", runState: "incomplete", updatedAt: 100 },
+      { sessionKey: "acp:stuck", runState: "running", updatedAt: 200 },
+      { sessionKey: "acp:mid", runState: "incomplete", updatedAt: 300 },
+      { sessionKey: "kimi:current", runState: "running", updatedAt: 400 },
+      { sessionKey: "codex:other-thread", runState: "running", updatedAt: 50, task: { record: 2000, origin: { room: "dm-a+b", seq: 10 } } },
+    ];
+    const superseded = computeSupersededSessionKeys(raw, files);
+    assert.deepEqual([...superseded].sort(), ["acp:mid", "acp:stuck", "codex:old1"]);
+    assert.equal(superseded.includes("kimi:current"), false);
+    assert.equal(superseded.includes("codex:other-thread"), false);
+
+    const fakeCli = { async runJson() { return raw; } };
+    const viaBridge = await readSupersededSessionKeys(fakeCli, 4970, { MIRASIM_HOME: home });
+    assert.deepEqual([...viaBridge].sort(), ["acp:mid", "acp:stuck", "codex:old1"]);
+
+    assert.equal(avatarBlobRelativePath("AAE9"), "");
+    const sha = "a".repeat(64);
+    assert.equal(avatarBlobRelativePath(sha), `blobs/sha256/aa/${"a".repeat(62)}`);
+    const pngBytes = Buffer.alloc(24);
+    pngBytes.writeUInt32BE(0x89504e47, 0);
+    assert.equal(imageMimeFromBytes(pngBytes), "image/png");
+    const blobDir = path.join(home, "chat", "blobs", "sha256", "aa");
+    await fs.mkdir(blobDir, { recursive: true });
+    await fs.writeFile(path.join(blobDir, "a".repeat(62)), pngBytes);
+    const dataUrl = await readAvatarDataUrl(sha, { MIRASIM_HOME: home });
+    assert.ok(dataUrl.startsWith("data:image/png;base64,"));
+    const sa = sanitizeAssistant(makeAssistant({ avatar: sha, avatarUrl: dataUrl }));
+    assert.equal(sa.avatar, sha);
+    assert.equal(sa.avatarUrl, dataUrl);
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+}
+
+function extractInlineFunctions(names) {
+  const html = readFileSync(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
+  const chunks = [];
+  for (const name of names) {
+    const marker = `function ${name}(`;
+    const start = html.indexOf(marker);
+    assert.ok(start >= 0, `missing inline function ${name}`);
+    const open = html.indexOf("{", start);
+    let depth = 0;
+    let end = -1;
+    let quote = "";
+    for (let i = open; i < html.length; i += 1) {
+      const ch = html[i];
+      if (quote) {
+        if (ch === "\\") { i += 1; continue; }
+        if (ch === quote) quote = "";
+        continue;
+      }
+      if (ch === "'" || ch === '"' || ch === "`") { quote = ch; continue; }
+      if (ch === "{") depth += 1;
+      else if (ch === "}") {
+        depth -= 1;
+        if (depth === 0) { end = i + 1; break; }
+      }
+    }
+    assert.ok(end > open, `unclosed function ${name}`);
+    chunks.push(html.slice(start, end));
+  }
+  return new Function(`${chunks.join("\n")}\nreturn { ${names.join(", ")} };`)();
+}
+
+function testInlineWorkbenchRules() {
+  const rules = extractInlineFunctions([
+    "resolveBotScope",
+    "resolveAttentionAutoExpand",
+    "sessionIsActiveForDisplay",
+    "sortActiveSessionsForDisplay",
+    "botHasRelevantActivity",
+    "workbenchVisibility",
+  ]);
+  assert.equal(rules.resolveBotScope(null), "related");
+  assert.equal(rules.resolveBotScope(undefined), "related");
+  assert.equal(rules.resolveBotScope({}), "related");
+  assert.equal(rules.resolveBotScope("all"), "all");
+  assert.equal(rules.resolveBotScope({ mode: "all" }), "all");
+  assert.equal(rules.resolveAttentionAutoExpand(null), true);
+  assert.equal(rules.resolveAttentionAutoExpand(undefined), true);
+  assert.equal(rules.resolveAttentionAutoExpand({ version: 1 }), true);
+  assert.equal(rules.resolveAttentionAutoExpand(false), false);
+  assert.equal(rules.resolveAttentionAutoExpand({ enabled: false }), false);
+  assert.equal(rules.resolveAttentionAutoExpand({ enabled: true }), true);
+
+  const now = 1_800_000_000_000;
+  const hidden = new Set(["codex:replaced"]);
+  assert.equal(rules.sessionIsActiveForDisplay({ sessionKey: "codex:replaced", status: "running" }, hidden, now, 900000), false);
+  assert.equal(rules.sessionIsActiveForDisplay({ sessionKey: "codex:run", status: "running" }, hidden, now, 900000), true);
+  assert.equal(rules.sessionIsActiveForDisplay({ sessionKey: "codex:wait", status: "waiting" }, hidden, now, 900000), true);
+  assert.equal(rules.sessionIsActiveForDisplay({ sessionKey: "codex:e1", status: "error", updatedAt: now - 5 * 60000 }, hidden, now, 900000), true);
+  assert.equal(rules.sessionIsActiveForDisplay({ sessionKey: "codex:e2", status: "error", updatedAt: now - 20 * 60000 }, hidden, now, 900000), false);
+
+  const sorted = rules.sortActiveSessionsForDisplay([
+    { sessionKey: "waiting-1", status: "waiting", updatedAt: 500 },
+    { sessionKey: "running-old", status: "running", updatedAt: 100 },
+    { sessionKey: "error-1", status: "error", updatedAt: 900 },
+    { sessionKey: "running-new", status: "running", updatedAt: 800 },
+  ]);
+  assert.deepEqual(sorted.map((s) => s.sessionKey), ["running-new", "running-old", "waiting-1", "error-1"]);
+
+  const bot = { id: "developer-uvjoiv", uid: "ai-developer-uvjoiv" };
+  assert.equal(rules.botHasRelevantActivity(bot, [{ botId: "developer-uvjoiv", sessionKey: "s1", status: "running", updatedAt: now }], []), true);
+  assert.equal(rules.botHasRelevantActivity(bot, [], [{ whoUid: "ai-developer-uvjoiv", id: "tr1" }]), true);
+  assert.equal(rules.botHasRelevantActivity(bot, [], [{ whoUid: "ai-other", id: "tr2" }]), false);
+  assert.equal(rules.botHasRelevantActivity(bot, [{ botId: "developer-uvjoiv", sessionKey: "s2", status: "completed" }], []), false);
+
+  const readonlyVis = rules.workbenchVisibility(false);
+  assert.deepEqual(readonlyVis, {
+    modelControls: false,
+    botSwitch: false,
+    modelSync: false,
+    modelInfo: false,
+    checkboxes: false,
+    dragReorder: false,
+    applyBar: false,
+    presets: false,
+    attentionActions: true,
+    statusJump: true,
+  });
+  assert.equal(rules.workbenchVisibility(true).modelControls, true);
+  assert.equal(rules.workbenchVisibility(true).botSwitch, true);
+
+  const html = readFileSync(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
+  for (const selector of [".attention-panel", ".run-sessions"]) {
+    const cssStart = html.indexOf(`${selector} {`);
+    const cssEnd = html.indexOf("}", cssStart);
+    const block = html.slice(cssStart, cssEnd);
+    assert.ok(block.includes("max-height: none"), `${selector} max-height`);
+    assert.ok(block.includes("overflow: visible"), `${selector} overflow`);
+  }
+  assert.ok(html.indexOf('id="edit-mode-toggle"') < html.indexOf('id="sync-settings-toggle"'));
+  assert.ok(html.includes('id="attention-auto-expand-toggle"'));
+  assert.ok(/editMode:\s*false/.test(html));
+}
+
+await testReplyAttentionItem();
+await testActAttentionItemIsolationAndErrors();
+await testReadAttentionInlineFields();
+await testSupersededSessionsAndAvatar();
+testInlineWorkbenchRules();
 console.log("bridge-core tests passed");

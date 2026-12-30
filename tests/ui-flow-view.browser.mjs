@@ -8,7 +8,7 @@ export async function runFlowViewBrowserTest(page) {
     window.testCalls = [];
     window.planeSeen = 0;
     window.testState = {
-      storage: {},
+      storage: { "assistant-model-batch.bot-scope.v1": { mode: "all" } },
       watchSessions: null,
       live: [
         {
@@ -131,14 +131,16 @@ export async function runFlowViewBrowserTest(page) {
     planes: document.querySelectorAll(".plane-token").length,
     planeSeen: window.planeSeen,
   }));
-  assert.ok(initial.summary.includes("3 个 Bot"));
-  assert.ok(initial.summary.includes("运行中会话 1"));
+  assert.ok(!initial.summary.includes("个 Bot"), initial.summary);
+  assert.ok(initial.summary.includes("运行中会话 1"), initial.summary);
   assert.equal(initial.hasTabs, false);
   assert.equal(initial.hasPersistentFlow, false);
   assert.equal(initial.toastHidden, true);
   assert.equal(initial.planes, 0);
   assert.equal(initial.planeSeen, 1);
 
+  await page.click("#edit-mode-toggle");
+  await page.waitForSelector('[data-bot-id="matrix"] .bot-line');
   await page.click('[data-bot-id="matrix"] .bot-line');
   await page.waitForSelector('[data-bot-id="matrix"] .card-quick');
   await page.keyboard.press("Escape");

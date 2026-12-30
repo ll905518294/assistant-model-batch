@@ -1,7 +1,7 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.20",
-  "description": "Batch or individually edit Mira bot default models and reasoning effort, sync the new model into recently active task sessions by their executing bot, see which bots are running and jump to their task cards or sessions, and apply reusable per-Agent presets.",
+  "version": "0.9.21",
+  "description": "Read-only-first multi-bot workbench for live session status and inline triage replies/actions, with optional edit mode for batch or per-bot model changes, recent session model sync, and reusable per-Agent presets.",
   "author": {
     "name": "ll905518294",
     "url": "https://github.com/ll905518294"
@@ -13,7 +13,7 @@
       "apiVersion": 1,
       "displayName": "Bot Workbench",
       "displayNameZh": "Bot工作台",
-      "descriptionZh": "在 Mira 内批量或单独修改 Bot 的默认模型与推理强度，并把新模型同步到最近活跃的任务会话；可查看 Bot 的运行会话并跳转任务话题或会话，支持规则预设、快速启停和打开 Bot 对话。",
+      "descriptionZh": "默认只读的 Bot 工作台：查看运行状态、在卡片内直接回复与处理待办事项，跟随主程序 Bot 图标；切到「编辑」模式可批量或单独改模型、同步近期会话、快速启停与使用规则预设。",
       "icon": "pro.mira/icon.png",
       "cover": "pro.mira/assets/cover.png",
       "screenshots": [
@@ -96,6 +96,20 @@
               "title": "Read items waiting for the user",
               "titleZh": "读取等待你处理的事项",
               "writes": false,
+              "timeoutSec": 30
+            },
+            {
+              "name": "reply_attention",
+              "title": "Reply inline to a pending item",
+              "titleZh": "在卡片内回复待办事项",
+              "writes": true,
+              "timeoutSec": 30
+            },
+            {
+              "name": "act_attention",
+              "title": "Handle a pending item (acknowledge / dismiss)",
+              "titleZh": "在卡片内处理待办事项",
+              "writes": true,
               "timeoutSec": 30
             },
             {

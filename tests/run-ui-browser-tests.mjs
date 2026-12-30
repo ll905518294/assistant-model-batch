@@ -9,6 +9,7 @@ const CASES = [
   ["ui-version-info.browser.mjs", "runVersionInfoBrowserTest"],
   ["ui-flow-motion.browser.mjs", "runFlowMotionBrowserTest"],
   ["ui-layout-look.browser.mjs", "runLayoutLookBrowserTest"],
+  ["ui-workbench.browser.mjs", "runWorkbenchBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {

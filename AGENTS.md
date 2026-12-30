@@ -28,7 +28,7 @@
 
 ## 项目结构
 
-- `plugin.json`：Mira 插件清单；服务工具为 `get_snapshot`、`apply_batch`、`get_session_targets`、`get_session_items`、`sync_session_model`、`open_chat`、`open_bot_chat`、`set_bot_enabled`。
+- `plugin.json`：Mira 插件清单；服务工具为 `get_snapshot`、`apply_batch`、`get_session_targets`、`get_session_items`、`get_attention`、`reply_attention`、`act_attention`、`sync_session_model`、`open_chat`、`open_bot_chat`、`set_bot_enabled`。就地回复/处理走宿主正式 `triageAct`（`reply` / `dismiss` / 校验归属且非 high-risk 的 `choose`），不要伪造 `author`/`userToken`。
 - `pro.mira/ui/app.html`：单文件插件页面，CSS/JS 内联，无 CDN、无 ES module import。
 - `pro.mira/bridge/bridge-core.mjs`：读取 Bot/会话、预检、保存与单会话模型同步。
 - `pro.mira/bridge/server.mjs`：本地 MCP 桥接，只接受 `mira-plugin-service` 客户端，并从插件根目录的 `plugin.json` 读取真实版本。
@@ -96,6 +96,7 @@
 ## 运行状态、模型显示与布局
 
 - 运行状态以 host 真实 `status` 为准：绿=运行中，橙=等待用户处理，红=报错。Mira 目前只提供粗粒度状态（running / waiting / error / idle），不提供具体报错原因或等待类型时，界面只展示可确认的信息，不编造原因。
+- 被新会话接替（`session-succession.json` `switchedTo`）或同任务线程已有更新会话的旧 sessionKey 由桥接计算进 `supersededSessionKeys`（快照、`get_session_targets`、`get_attention` 下发），页面从 `liveSessions` 和展示中剔除；未接替报错保留窗口为 15 分钟（`RUN_ERROR_FRESH_MS`），不要改回 24 小时。
 - 等待和报错状态可点击直达对应会话；卡片汇总仍原位更新，不整页重绘、不抢键盘焦点、不重置下拉或列表滚动位置。实时轮询也不改用户真实配置。
 - 运行行比较会话当前实际模型与当前有效目标模型：一致时隐藏模型名且不显示“同步此模型”；不一致时才在“同步此模型”旁显示当前模型。没有有效目标模型时不显示同步入口。
 - “同步此模型”是否显示必须按真实模型差异判断，不能被草稿 dirty 状态、别名/前缀/空白或原始字符串格式差异误触发；比较前按模型规范标识归一，只有真实不同才显示并允许写入。
@@ -107,9 +108,13 @@
 
 - 小圆角、轻边框：控件约 4px、卡片/浮层约 6px；禁止 999px 胶囊大圆角、厚重大边框和大面积白底圆角按钮框；头像和状态小圆点保持圆形。
 - 运行会话行的跳转按钮统一使用「话题」「会话」文案：有任务卡片位置时显示「话题」，点击仍打开任务话题卡片，`title` 可保留“打开任务话题”的完整说明；普通会话只显示「会话」。两者统一浅色中性样式与点击热区，彼此不再一蓝一白；保留键盘 `focus-visible`，不残留鼠标点击焦点蓝框。只有强调动作（如“同步此模型”）和状态语义（等待橙/报错红）使用强调色。
-- 标题栏右侧图标顺序固定为搜索、指南、设置；设置使用传统齿轮 SVG。设置面板集中放同步设置、显示开关等，底部显示当前版本与运行方式。
+- 标题栏右侧顺序为搜索、指南、「编辑 / 完成编辑」切换、设置齿轮（设置使用传统齿轮 SVG）。设置面板集中放同步设置（仅编辑模式显示）与显示开关，底部显示当前版本与运行方式。
+- 工作台默认非编辑只读（`state.editMode` 每次打开均为 false、不持久化）、默认「相关 BOT」（`assistant-model-batch.bot-scope.v1` 持久化，可选 `all`）。非编辑隐藏模型配置行、批量/底部应用栏、卡片启停开关、模型同步按钮与拖动把手，只保留状态、待办就地处理和「刷新」。
+- 展开区域的运行会话（`running` 置顶、其次 `waiting`/`error`）排在待办列表之前；卡片内 `.run-sessions` 与 `.attention-panel` 全部展开、`max-height: none` 且不设内部纵向滚动条，由外层 `.scroll-area` 滚动（此为用户明确指定的工作台例外，其他长列表仍限制高度可滚动）。
+- 「待我处理会话自动展开」用独立键 `assistant-model-batch.attention-auto-expand.v1`，默认 true（未设置过的老用户也为 true），与运行自动展开分开；关闭时不强制展开并尊重手动折叠。
+- 图标用 `space.sessions.avatar(uid)`（传 `ai-` 前缀 uid）和桥接 `avatarUrl`（`chat/blobs/sha256/<前2>/<后62>` 读出的 data URL），失败兜底主程序 face 造型，不再自造配色假图标。
 - 每行按该会话实际可用的跳转目标显示入口，不渲染必然失败的入口；入口的可见文案与打开目标保持上节约定。
-- 新增按钮/提示必须说明副作用，尤其是“清除强度覆盖”。长列表限制高度并可滚动，不要把大列表一次性铺成不可滚动区域。
+- 新增按钮/提示必须说明副作用，尤其是“清除强度覆盖”。同步成功类 `runSyncStates` ok 提示 4 秒自动清除（`scheduleRunSyncOkDismiss`），失败提示保留到重试或下一次操作。
 - Bot 拖动顺序保存在 `space.storage` 的 `assistant-model-batch.bot-order.v1`；Mira 当前没有官方 Bot 排序接口，不要改宿主 Bot 顺序。预设同样只存插件自己的 storage，不写入 Bot 配置，不要随意重命名已有存储键。
 
 ## 任务流转动画与提示

@@ -73,6 +73,7 @@ export async function runRefreshCacheBrowserTest(page) {
     window.testState = {
       storage: {
         "assistant-model-batch.snapshot-cache.v1": ${JSON.stringify(cachedPayload)},
+        "assistant-model-batch.bot-scope.v1": { mode: "all" },
       },
       snapshot: ${JSON.stringify(snapshot)},
       snapshotMode: "defer",
@@ -130,9 +131,11 @@ export async function runRefreshCacheBrowserTest(page) {
   assert.equal(immediate.loadingHidden, true);
   assert.equal(immediate.cards, 3);
   assert.equal(immediate.snapshotCalls, 1);
-  assert.ok(immediate.summary.includes("3 个 Bot"), JSON.stringify(immediate));
+  assert.ok(!immediate.summary.includes("个 Bot"), JSON.stringify(immediate));
   assert.ok(immediate.summary.includes("更新中…"), JSON.stringify(immediate));
   assert.ok(!immediate.summary.includes("正在读取运行状态"), JSON.stringify(immediate));
+  await page.click("#edit-mode-toggle");
+  await page.waitForSelector('[data-bot-id="matrix"] .bot-line');
 
   await page.evaluate(() => {
     window.testState.snapshotMode = "sync";
@@ -182,7 +185,8 @@ export async function runRefreshCacheBrowserTest(page) {
   assert.equal(duringRefresh.cardSame, true);
   assert.equal(duringRefresh.cards, 3);
   assert.equal(duringRefresh.loadingHidden, true);
-  assert.ok(duringRefresh.summary.includes("3 个 Bot"), JSON.stringify(duringRefresh));
+  assert.ok(!duringRefresh.summary.includes("个 Bot"), JSON.stringify(duringRefresh));
+  assert.ok(duringRefresh.summary.includes("运行中会话"), JSON.stringify(duringRefresh));
 
   const updatedSnapshot = makeSnapshot(now, "gpt-6.3");
   await page.evaluate((response) => {
@@ -210,7 +214,8 @@ export async function runRefreshCacheBrowserTest(page) {
   assert.equal(afterRefresh.panelSame, true);
   assert.equal(afterRefresh.expanded, true);
   assert.equal(afterRefresh.loadingHidden, true);
-  assert.ok(afterRefresh.summary.includes("3 个 Bot"));
+  assert.ok(!afterRefresh.summary.includes("个 Bot"), afterRefresh.summary);
+  assert.ok(afterRefresh.summary.includes("运行中会话"), afterRefresh.summary);
   assert.ok(!afterRefresh.summary.includes("更新中…"));
   assert.ok(
     Math.abs(afterRefresh.scrollTop - afterRefresh.savedScrollTop) <= 1,

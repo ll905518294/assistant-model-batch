@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  actAttentionItem,
   applyUpdates,
   clientSnapshot,
   createCli,
@@ -13,6 +14,8 @@ import {
   readSessionItems,
   readSessionTargets,
   readSnapshot,
+  readSupersededSessionKeys,
+  replyAttentionItem,
   setAssistantEnabled,
   syncSessionModel,
 } from "./bridge-core.mjs";
@@ -145,10 +148,40 @@ const TOOLS = [
   {
     name: "get_attention",
     description:
-      "Read the items waiting for the user's reply or decision (Mira triage pending items) with the bot and session they belong to.",
+      "Read the items waiting for the user's reply or decision (Mira triage pending items) with the bot and session they belong to, plus superseded session keys.",
     inputSchema: {
       type: "object",
       properties: {},
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "reply_attention",
+    description:
+      "Reply inline to one pending triage item through Mira's official triageAct reply action, delivering to its original task thread as the local user.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        text: { type: "string" },
+      },
+      required: ["id", "text"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "act_attention",
+    description:
+      "Handle one pending triage item (dismiss / 知道了 or a verified non-high-risk choose action belonging to that item) through Mira triageAct.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        action: { type: "string", enum: ["dismiss", "choose"] },
+        actionId: { type: "string" },
+        reason: { type: "string" },
+      },
+      required: ["id", "action"],
       additionalProperties: false,
     },
   },
@@ -324,6 +357,7 @@ async function callTool(name, args) {
       targets: read.targets,
       flows: read.flows,
       models: read.models,
+      supersededSessionKeys: read.supersededSessionKeys || [],
     });
   }
   if (name === "get_session_items") {
@@ -340,8 +374,16 @@ async function callTool(name, args) {
   if (name === "get_attention") {
     try {
       const port = await cli.resolvePort();
-      const read = await readAttention(cli, port);
-      return toolResult({ ok: true, items: read.items, total: read.total });
+      const [read, superseded] = await Promise.all([
+        readAttention(cli, port),
+        readSupersededSessionKeys(cli, port).catch(() => []),
+      ]);
+      return toolResult({
+        ok: true,
+        items: read.items,
+        total: read.total,
+        supersededSessionKeys: superseded,
+      });
     } catch (error) {
       return toolResult({
         ok: false,
@@ -350,6 +392,26 @@ async function callTool(name, args) {
         message: error instanceof Error ? error.message : String(error),
       });
     }
+  }
+  if (name === "reply_attention") {
+    const value = asObject(args);
+    const port = await cli.resolvePort();
+    const result = await replyAttentionItem(cli, port, {
+      id: value.id,
+      text: value.text,
+    });
+    return toolResult(result, result.ok === false);
+  }
+  if (name === "act_attention") {
+    const value = asObject(args);
+    const port = await cli.resolvePort();
+    const result = await actAttentionItem(cli, port, {
+      id: value.id,
+      action: typeof value.action === "string" ? value.action : "dismiss",
+      actionId: value.actionId,
+      reason: value.reason,
+    });
+    return toolResult(result, result.ok === false);
   }
   if (name === "sync_session_model") {
     const value = asObject(args);
