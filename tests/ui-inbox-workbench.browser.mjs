@@ -9,7 +9,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     ok: true,
     canEdit: true,
     snapshotId: "ib-snap-1",
-    pluginVersion: "0.9.26",
+    pluginVersion: "0.9.28",
     pluginMode: "local",
     supersededSessionKeys: [],
     assistants: [
@@ -441,6 +441,59 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
   assert.ok(touch.replyBtnHeight <= 27, `reply button tall: ${touch.replyBtnHeight}`);
   assert.deepEqual(touch.iconBorderWidths, ["1px"]);
   if (screenshotDir) await page.screenshot({ path: path.join(screenshotDir, "mobile-touch-360.png") });
+
+  for (const coarse of [false, true]) {
+    await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: coarse, maxTouchPoints: 5 });
+    await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: coarse ? "coarse" : "fine" }, { name: "hover", value: coarse ? "none" : "hover" }] });
+    await page.cdp("Emulation.setDeviceMetricsOverride", { width: 360, height: 900, deviceScaleFactor: 2, mobile: coarse });
+    await page.goto("about:blank");
+    await page.cdp("Page.setDocumentContent", {
+      frameId: (await page.cdp("Page.getFrameTree")).frameTree.frame.id,
+      html: pageHtml,
+    });
+    await page.waitForFunction(() => document.querySelectorAll(".attention-row").length >= 2, undefined, { timeout: 8000 });
+    await page.click("#edit-mode-toggle");
+    await page.waitForFunction(() => document.querySelectorAll(".combo-button").length >= 3, undefined, { timeout: 5000 });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const frames = await page.evaluate(() => {
+      const hs = (els) => els.map((el) => Math.round(el.getBoundingClientRect().height * 10) / 10);
+      const spread = (arr) => (arr.length ? Math.max(...arr) - Math.min(...arr) : 0);
+      const attL1 = [...document.querySelectorAll(".attention-row")].map((row) =>
+        spread(hs([...row.querySelectorAll(".attention-row-top .id-chip-fixed, .attention-row-top .run-open-btn")])),
+      );
+      const attL2 = [...document.querySelectorAll(".attention-row")].map((row) =>
+        spread(hs([...row.querySelectorAll(".attention-doing .attention-state, .attention-doing .attention-btn, .attention-doing .attention-icon-btn")])),
+      );
+      const runL1 = [...document.querySelectorAll(".run-sessions-row")].map((row) =>
+        spread(hs([...row.querySelectorAll(".run-sessions-title .run-id-slot, .run-actions .run-open-btn")])),
+      );
+      const runL2 = [...document.querySelectorAll(".run-sessions-row")].map((row) =>
+        spread(hs([...row.querySelectorAll(".run-sessions-meta .run-status, .run-sessions-meta .run-queue-chip")])),
+      );
+      const chipHs = hs([...document.querySelectorAll(".inbox-view-chip, #inbox-ack-all-btn:not([hidden])")]);
+      const segHs = hs([...document.querySelectorAll(".list-toolbar .segmented-group button")]);
+      const comboHs = hs([...document.querySelectorAll(".action-pane .combo-button")]);
+      const bottomHs = hs([...document.querySelectorAll(".selection-actions button, #apply")]);
+      const manageBtn = document.querySelector("#preset-manage-toggle");
+      return {
+        maxSpread: Math.max(...attL1, ...attL2, ...runL1, ...runL2, ...chipHs.map((v) => v - 24), ...segHs.map((v) => v - 24)),
+        attL1, attL2, runL1, runL2, chipHs, segHs, comboHs, bottomHs,
+        presetRadius: manageBtn ? getComputedStyle(manageBtn).borderRadius : "4px",
+        comboHeight: comboHs[0] || 0,
+        bottomHeight: bottomHs[0] || 0,
+      };
+    });
+    assert.ok(Math.max(...frames.attL1) <= 0.5, `pointer=${coarse} attention line1 frame mismatch: ${JSON.stringify(frames)}`);
+    assert.ok(Math.max(...frames.attL2) <= 0.5, `pointer=${coarse} attention line2 frame mismatch: ${JSON.stringify(frames)}`);
+    assert.ok(Math.max(...frames.runL1) <= 0.5, `pointer=${coarse} run line1 frame mismatch: ${JSON.stringify(frames)}`);
+    assert.ok(Math.max(...frames.runL2) <= 0.5, `pointer=${coarse} run line2 frame mismatch: ${JSON.stringify(frames)}`);
+    assert.ok(Math.max(...frames.chipHs.map((v) => Math.abs(v - 24))) <= 0.5, `view chips mismatch: ${frames.chipHs}`);
+    assert.ok(Math.max(...frames.segHs.map((v) => Math.abs(v - 24))) <= 0.5, `seg buttons mismatch: ${frames.segHs}`);
+    assert.ok(Math.max(...frames.comboHs.map((v) => Math.abs(v - 32))) <= 0.5, `combo mismatch: ${frames.comboHs}`);
+    assert.ok(Math.max(...frames.bottomHs.map((v) => Math.abs(v - 30))) <= 0.5, `bottom buttons mismatch: ${frames.bottomHs}`);
+    assert.equal(frames.presetRadius, "4px");
+    if (screenshotDir && !coarse) await page.screenshot({ path: path.join(screenshotDir, "mobile-edit-uniform-360.png") });
+  }
 
   await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
   await page.cdp("Emulation.setEmulatedMedia", { features: [] });

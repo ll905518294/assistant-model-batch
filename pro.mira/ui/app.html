@@ -1765,15 +1765,8 @@
     @media (pointer: coarse) {
       select,
       .field-block input,
-      .filter-grid input,
-      .action-pane button,
-      .preset-manager button,
-      .selection-actions button {
+      .filter-grid input {
         min-height: 36px;
-      }
-
-      #apply {
-        min-height: 40px;
       }
 
       .selection-actions button {
@@ -5235,63 +5228,143 @@
         min-height: 32px;
       }
 
-      .run-id-slot,
-      .run-id-slot.run-item-chip,
-      .run-id-slot.run-task-chip {
-        height: 19px;
-        min-height: 19px;
+      .run-id-slot {
         width: 48px;
         min-width: 48px;
         max-width: 48px;
-        line-height: 1;
         padding: 0 2px;
-        align-self: center;
+      }
+    }
+
+    /* 外框高度统一规范：不依赖 pointer: coarse，所有指针类型下都保持同一套高度 */
+    .run-id-slot,
+    .run-id-slot.run-item-chip,
+    .run-id-slot.run-task-chip,
+    .id-chip-fixed,
+    .run-open-btn,
+    .run-sync-btn,
+    .run-status,
+    button.run-status,
+    .attention-state,
+    .run-queue-chip {
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      line-height: 1;
+      border-radius: 4px;
+    }
+
+    .run-status,
+    .attention-state,
+    .run-queue-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .attention-btn,
+    .attention-chip,
+    .attention-inline-ack {
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      line-height: 1;
+      padding: 0 7px;
+      border-radius: 4px;
+    }
+
+    .attention-reply-line .attention-btn {
+      height: 25px;
+      min-height: 25px;
+      max-height: 25px;
+      padding: 0 9px;
+    }
+
+    .attention-reply-input {
+      height: 25px;
+      min-height: 25px;
+      max-height: 25px;
+    }
+
+    .attention-icon-btn {
+      width: 20px;
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .attention-icon-btn.active {
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+    }
+
+    .inbox-view-chip,
+    #inbox-ack-all-btn,
+    .inbox-undo-btn,
+    .list-toolbar .segmented-group button,
+    .list-toolbar .bot-scope-row button {
+      height: 24px;
+      min-height: 24px;
+      max-height: 24px;
+    }
+
+    .preset-chip,
+    .preset-manage-btn {
+      height: 28px;
+      min-height: 28px;
+      max-height: 28px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    .preset-chip.active,
+    .preset-manage-btn.active {
+      border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+      background: color-mix(in srgb, var(--primary) 8%, var(--card));
+      box-shadow: none;
+    }
+
+    .combo,
+    .combo-button {
+      border-radius: 4px;
+    }
+
+    .combo-button {
+      height: 32px;
+      min-height: 32px;
+      max-height: 32px;
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    .selection-actions button,
+    #apply {
+      height: 30px;
+      min-height: 30px;
+      max-height: 30px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 520px) {
+      #apply {
+        min-width: 96px;
+        padding: 0 12px;
       }
 
-      .run-status,
-      button.run-status {
-        height: 18px;
-        min-height: 18px;
+      .preset-chip {
+        padding: 0 8px;
+        font-size: 11px;
       }
 
-      .run-open-btn,
-      .run-sync-btn {
-        height: 22px;
-        min-height: 22px;
+      .preset-manage-btn {
+        font-size: 11px;
       }
 
-      .run-queue-chip {
-        height: 16px;
-        min-height: 16px;
-      }
-
-      .attention-btn,
-      .attention-chip {
-        height: 22px;
-        min-height: 22px;
-      }
-
-      .attention-reply-line .attention-btn {
-        height: 26px;
-        min-height: 26px;
-      }
-
-      .attention-icon-btn {
-        width: 20px;
-        height: 20px;
-        min-height: 20px;
-      }
-
-      .inbox-view-chip {
-        height: 24px;
-        min-height: 24px;
-      }
-
-      #inbox-ack-all-btn,
-      .inbox-undo-btn,
-      .inbox-sub-panel .run-open-btn {
-        height: 22px;
-        min-height: 22px;
+      .combo-button {
+        padding: 0 7px;
       }
     }
   </style>
@@ -6030,6 +6103,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.28",
+          summary: "手机端外框高度全面统一，去掉高低不一的按钮与徽标框",
+          items: [
+            "根因：上一版把行内控件高度修正放在 pointer: coarse 媒体查询里，部分手机/窄屏窗口（非 coarse 指针）没有命中，退回 button 默认最小高度导致外框高低不一；本版把外框高度统一写成与指针类型无关的基础规则；",
+            "行内所有外框统一 20px 等高：T-xx / #xxxx 编号徽标、状态标签、排队 N、话题/会话、知道了、快捷回复短语按钮；置顶/延后图标框也统一 20×20 无边框轻图标；",
+            "回复输入框与发送按钮统一 25px 同行；「查看/编辑模式」「全部/相关 BOT」分段按钮与筛选条 chip（含「全部知道」）统一 24px；",
+            "编辑模式底部一并收敛：预设标签和「规则预设」统一 28px 并去掉 999px 胶囊圆角（改 4px 小圆角轻边框）、三个下拉框统一 32px、底部「全选 / 取消 / 应用」统一 30px，不再出现巨型深色大按钮。",
+          ],
+        },
         {
           version: "0.9.27",
           summary: "手机端触屏排版优化与实时进展工具名可读性修复",
