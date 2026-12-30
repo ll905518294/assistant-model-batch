@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.36</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.37</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「查看模式」只读工作台，显示「相关 BOT」（主 Bot 固定显示）与待办处理；在列表上方切到「编辑模式」可批量或单独改模型，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,11 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.37 更新
+
+- **卡片直接显示轮次（用户 #2096）**：会话行与未合并事项行第二行右侧常驻 `.row-turns-chip`「N 轮」小标签（软底 20px 高、`flex: none` 等宽数字），不必展开详情卡即可看到当前轮次。
+- 数据取桥接每次 `get_inbox_board` 实时读取宿主 `numTurns` 写入的 `sessionMeta.turns`；`syncAllRowTurnChips()` 挂在 `updateWorkbenchStatusWidgets()` 末尾，每次 `renderLiveState` 原位增删/改文字（不强制重建整行），轮次随轮询自动刷新。`turns` 为 `null` 未知时隐藏标签而非显示 0；位置在行尾图标组之前，不挤第一行标题也不拆开合并行双状态标签。
 
 ## 0.9.36 更新
 

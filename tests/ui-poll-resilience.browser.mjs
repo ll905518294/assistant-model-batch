@@ -25,7 +25,7 @@ export async function runPollResilienceBrowserTest(page) {
   ];
   const board = {
     ok: true, items: baseItems, kept: [], recent: [], p0: null, counts: { action: 1, fyi: 2 },
-    sessionMeta: { "s-run": { room: "r", model: "kimi/k3" }, "s-nonum": { room: "r2", model: "kimi/k3" } },
+    sessionMeta: { "s-run": { room: "r", model: "kimi/k3", turns: 3 }, "s-nonum": { room: "r2", model: "kimi/k3" }, "other-1": { room: "r", model: "kimi/k3", turns: 5 } },
     progressBySession: { "s-run": { doing: "第一版进展", state: "running" } },
     badgesBySession: {}, tasksBySession: {}, costsBySession: {}, unreadKeys: [], todaySessions: [],
   };
@@ -87,6 +87,41 @@ export async function runPollResilienceBrowserTest(page) {
   assert.ok(counts.summary.includes("等你处理 1") && counts.summary.includes("待你看 2"), `summary split: ${JSON.stringify(counts)}`);
   assert.ok(!counts.summary.includes("等你处理 3"), `summary must not merge counts: ${counts.summary}`);
   assert.equal(counts.pill, "待你处理 3", `mixed pill label: ${counts.pill}`);
+
+  // 1b) 轮次常驻显示、20px 等高、未知不显示、随轮询自动更新
+  await page.waitForSelector('.run-sessions-row[data-session-key="s-run"] .row-turns-chip', { timeout: 5000 });
+  const turnInit = await page.evaluate(() => {
+    const chip = document.querySelector('.run-sessions-row[data-session-key="s-run"] .row-turns-chip');
+    const status = document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-status');
+    const r = chip.getBoundingClientRect();
+    return {
+      text: chip.textContent,
+      h: Math.round(r.height),
+      sameTopAsStatus: Math.abs(r.top - status.getBoundingClientRect().top) <= 1,
+      nonumHasChip: Boolean(document.querySelector('.run-sessions-row[data-session-key="s-nonum"] .row-turns-chip')),
+      attText: document.querySelector('.attention-row .row-turns-chip')?.textContent || "",
+      docSW: document.documentElement.scrollWidth,
+    };
+  });
+  assert.equal(turnInit.text, "3 轮", `initial turns chip text: ${JSON.stringify(turnInit)}`);
+  assert.equal(turnInit.h, 20, "turns chip 20px height matching frame spec");
+  assert.equal(turnInit.sameTopAsStatus, true, "turns chip top-aligned with status chip");
+  assert.equal(turnInit.nonumHasChip, false, "unknown turns hide chip instead of fake 0");
+  assert.equal(turnInit.attText, "5 轮", "unmerged attention row also shows session turns");
+  assert.ok(turnInit.docSW <= 360);
+
+  await page.evaluate(() => {
+    window.testState.board.sessionMeta["s-run"].turns = 8;
+    window.testState.board.sessionMeta["other-1"].turns = 6;
+  });
+  await page.click('[data-inbox-view="action"]');
+  await page.click('[data-inbox-view="all"]');
+  await page.waitForFunction(
+    () => document.querySelector('.run-sessions-row[data-session-key="s-run"] .row-turns-chip')?.textContent === "8 轮"
+      && document.querySelector('.attention-row .row-turns-chip')?.textContent === "6 轮",
+    undefined,
+    { timeout: 6000 },
+  );
 
   // 2) 无编号行标题不被 48px 隐形占位推右
   const offsets = await page.evaluate(() => {

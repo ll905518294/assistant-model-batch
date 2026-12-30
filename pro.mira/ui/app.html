@@ -5710,6 +5710,24 @@
       min-width: 120px;
     }
 
+    .row-turns-chip {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      padding: 0 5px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--muted-foreground) 9%, transparent);
+      color: var(--muted-foreground);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
     .run-actions:empty {
       display: none;
     }
@@ -6480,6 +6498,15 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.37",
+          summary: "卡片直接常驻显示会话轮次，随轮询自动更新",
+          items: [
+            "不用展开详情卡，会话行和未合并事项行的第二行右侧就直接常驻显示小标签「N 轮」（如「12 轮」），一眼看清当前会话跑到第几轮；",
+            "轮次数据来自桥接每次看板轮询实时读取的会话 numTurns（sessionMeta.turns），每次轮询自动刷新标签数字——轮次增加不需要展开/收起或手动刷新页面；暂未取得轮次数据时不显示标签，不拿「0 轮」误导；",
+            "轮次标签固定 20px 高、不可收缩（flex: none），放在状态软标签/进展文字与行尾小图标之间：只让中间进展文字弹性伸缩，绝不挤第一行标题，也不插进合并行的「执行状态 + 事项状态」两个软标签中间；360px 手机下实测无横向溢出。",
+          ],
+        },
         {
           version: "0.9.36",
           summary: "去掉卡片分组标题行，事项直接跟在 Bot 名称后",
@@ -12063,6 +12090,54 @@
         if (panel) panel.remove();
       }
 
+      function turnCountForSessionKey(key) {
+        if (!key) return null;
+        const raw = state.sessionMeta?.[key]?.turns;
+        if (raw !== null && raw !== undefined && raw !== "" && Number.isFinite(Number(raw))) {
+          return Math.max(0, Math.floor(Number(raw)));
+        }
+        const live = (state.liveSessions || []).find((item) => item?.sessionKey === key);
+        const lv = live?.numTurns ?? live?.turns;
+        if (live && lv !== null && lv !== undefined && Number.isFinite(Number(lv))) {
+          return Math.max(0, Math.floor(Number(lv)));
+        }
+        return null;
+      }
+
+      function syncOneTurnChip(container, key, beforeNode) {
+        if (!container) return;
+        const turns = turnCountForSessionKey(key);
+        let chip = container.querySelector(":scope > .row-turns-chip");
+        if (turns === null) {
+          if (chip) chip.remove();
+          return;
+        }
+        if (!chip) {
+          chip = document.createElement("span");
+          chip.className = "row-turns-chip";
+        }
+        const label = `${turns} 轮`;
+        if (chip.textContent !== label) chip.textContent = label;
+        chip.dataset.turns = String(turns);
+        chip.title = `当前会话已进行 ${turns} 轮（随会话轮询自动更新）`;
+        const anchor = beforeNode && beforeNode.parentNode === container ? beforeNode : null;
+        if (chip.parentNode !== container || chip.nextElementSibling !== anchor) {
+          container.insertBefore(chip, anchor);
+        }
+      }
+
+      function syncAllRowTurnChips() {
+        for (const row of document.querySelectorAll(".run-sessions-row[data-session-key]")) {
+          const meta = row.querySelector(".run-sessions-meta");
+          syncOneTurnChip(meta, row.dataset.sessionKey, meta?.querySelector(".run-extra-actions") || null);
+        }
+        for (const row of document.querySelectorAll(".attention-row")) {
+          const item = state.attentionItems.find((entry) => entry.id === row.dataset.attentionId);
+          const doing = row.querySelector(".attention-doing");
+          syncOneTurnChip(doing, item?.sessionKey || "", doing?.querySelector('[data-inbox-icon-act="pin"]') || null);
+        }
+      }
+
       function updateWorkbenchStatusWidgets() {
         const refreshButton = $("refresh");
         if (refreshButton) {
@@ -12100,6 +12175,7 @@
               : `显示全部 ${state.assistants.length} 个 BOT`;
           }
         }
+        syncAllRowTurnChips();
       }
 
       function renderLiveState() {
