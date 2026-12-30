@@ -217,7 +217,10 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
       sRunPlan: sRun.querySelector(".run-plan-chip")?.textContent || "",
       sRunPlanTitle: sRun.querySelector(".run-plan-chip")?.title || "",
       sRunBadge: sRun.querySelector(".run-id-slot")?.textContent || "",
+      sRunRef: sRun.querySelector(".run-id-slot")?.dataset.ref || "",
+      barWidths: [sRun, sLookup].map((r) => Math.round(rect(r.querySelector(".run-id-slot")).width)),
       lookupBadge: sLookup.querySelector(".run-id-slot")?.textContent || "",
+      lookupRef: sLookup.querySelector(".run-id-slot")?.dataset.ref || "",
       lookupStatus: sLookup.querySelector(".run-status")?.textContent || "",
       lookupDoing: sLookup.querySelector(".run-doing-text")?.textContent || "",
       runTitleLefts: [sRun, sLookup].map((r) => rect(r.querySelector(".run-sessions-title-text")).left),
@@ -233,8 +236,11 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
   assert.equal(twoLine.sRunDoing, "npm test");
   assert.equal(twoLine.sRunPlan, "2/5 步");
   assert.equal(twoLine.sRunPlanTitle, "第 2/5 步：跑测试");
-  assert.equal(twoLine.sRunBadge, "T-57");
-  assert.equal(twoLine.lookupBadge, "#1930");
+  assert.equal(twoLine.sRunBadge, "", "no number text shown in row bar");
+  assert.equal(twoLine.sRunRef, "T-57");
+  assert.equal(twoLine.lookupBadge, "");
+  assert.equal(twoLine.lookupRef, "#1930");
+  assert.deepEqual(twoLine.barWidths, [8, 8], `tree bar slot width 8px: ${twoLine.barWidths}`);
   assert.equal(twoLine.lookupStatus, "排队中");
   assert.ok(twoLine.lookupDoing.includes("前面还有 1 个任务"));
   assert.ok(Math.abs(twoLine.refLefts[0] - twoLine.refLefts[1]) < 0.5, "run badges left aligned");
@@ -431,7 +437,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
   assert.equal(touch.coarse, true);
   assert.ok(touch.docSW <= touch.innerW, JSON.stringify(touch));
   assert.ok(touch.iconHeights.length === 4 && touch.iconHeights.every((h) => Math.abs(h - touch.iconHeights[0]) <= 1 && h <= 32), `icon heights not uniform: ${JSON.stringify(touch.iconHeights)}`);
-  assert.ok(touch.badgeSizes.every((b) => b.w === 48 && b.h <= 20), `badges stretched: ${JSON.stringify(touch.badgeSizes)}`);
+  assert.ok(touch.badgeSizes.every((b) => b.w === 8 && b.h <= 20), `badges stretched: ${JSON.stringify(touch.badgeSizes)}`);
   assert.ok(touch.runBtnHeights.every((h) => h <= 23), `run buttons too tall on touch: ${touch.runBtnHeights}`);
   assert.ok(touch.titleInfo.every((t) => !t.text.startsWith("↪") && t.w >= 70), `titles crushed: ${JSON.stringify(touch.titleInfo)}`);
   assert.equal(touch.queueInMeta, true);

@@ -405,7 +405,7 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
     "点击排队小标后侧边栏工作台保持常驻",
   );
 
-  // 编号对齐：#任务记录号 与 T-xx 事项编号同为固定宽度，且左边界对齐
+  // 0.9.39 彩色竖线：替代编号文字，宽度统一 8px 左对齐，颜色区分会话与事项，编号入 title
   await page.waitForSelector('.run-sessions-row[data-session-key="s-run"] .run-task-chip', { timeout: 6000 });
   await page.waitForSelector('.run-sessions-row[data-session-key="s-wait"] .run-item-chip', { timeout: 6000 });
   const idAlign = await page.evaluate(() => {
@@ -413,12 +413,27 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
     const tChip = document.querySelector('.run-sessions-row[data-session-key="s-wait"] .run-item-chip');
     const a = taskChip.getBoundingClientRect();
     const b = tChip.getBoundingClientRect();
-    return { taskText: taskChip.textContent, tText: tChip.textContent, taskW: a.width, tW: b.width, taskLeft: a.left, tLeft: b.left };
+    const taskLine = taskChip.querySelector(".tree-bar-line");
+    const tLine = tChip.querySelector(".tree-bar-line");
+    return {
+      taskText: taskChip.textContent, tText: tChip.textContent,
+      taskRef: taskChip.dataset.ref, tRef: tChip.dataset.ref,
+      taskAria: taskChip.getAttribute("aria-label"), tAria: tChip.getAttribute("aria-label"),
+      taskColor: taskLine ? getComputedStyle(taskLine).backgroundColor : "",
+      tColor: tLine ? getComputedStyle(tLine).backgroundColor : "",
+      taskRunAction: taskChip.dataset.runAction, tRunAction: tChip.dataset.runAction,
+      taskW: a.width, tW: b.width, taskLeft: a.left, tLeft: b.left,
+    };
   });
-  assert.equal(idAlign.taskText, "#1930");
-  assert.equal(idAlign.tText, "T-57");
-  assert.equal(Math.round(idAlign.taskW), 48, JSON.stringify(idAlign));
-  assert.equal(Math.round(idAlign.tW), 48, JSON.stringify(idAlign));
+  assert.equal(idAlign.taskText, "", `no visible number text on task bar: ${JSON.stringify(idAlign)}`);
+  assert.equal(idAlign.tText, "", `no visible number text on item bar: ${JSON.stringify(idAlign)}`);
+  assert.equal(idAlign.taskRef, "#1930");
+  assert.equal(idAlign.tRef, "T-57");
+  assert.ok(idAlign.taskAria.includes("#1930") && idAlign.tAria.includes("T-57"), "numbers preserved in aria labels");
+  assert.notEqual(idAlign.taskColor, idAlign.tColor, `session vs item bar colors differ: ${JSON.stringify(idAlign)}`);
+  assert.ok(idAlign.taskRunAction && idAlign.tRunAction, "color bars stay clickable");
+  assert.equal(Math.round(idAlign.taskW), 8, JSON.stringify(idAlign));
+  assert.equal(Math.round(idAlign.tW), 8, JSON.stringify(idAlign));
   assert.ok(Math.abs(idAlign.taskLeft - idAlign.tLeft) <= 1, JSON.stringify(idAlign));
 
   // 1) 就地回复：快捷短语 + 防重复点击 loading + 失败重试

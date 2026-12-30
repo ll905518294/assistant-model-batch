@@ -2811,6 +2811,63 @@
         min-height: 38px;
       }
     }
+    /* 0.9.39：编号徽标改为精简彩色树状竖线（事项蓝 / 会话青绿），编号入 title/aria/详情卡 */
+    .run-id-slot.tree-bar-chip,
+    .tree-bar-chip.id-chip-fixed {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 8px;
+      min-width: 8px;
+      max-width: 8px;
+      flex: 0 0 8px;
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 2px;
+      background: transparent;
+      box-shadow: none;
+      color: inherit;
+      font-size: 0;
+      line-height: 0;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .tree-bar-line {
+      display: block;
+      width: 4px;
+      height: 18px;
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    .tree-bar-chip.kind-item .tree-bar-line {
+      background: #5b8def;
+    }
+
+    .tree-bar-chip.kind-session .tree-bar-line {
+      background: #3fb39a;
+    }
+
+    .tree-bar-chip:hover:not(:disabled) .tree-bar-line {
+      filter: brightness(1.08);
+    }
+
+    .tree-bar-chip:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+
+    .tree-bar-chip .run-unread-dot {
+      right: -1px;
+      top: 0;
+      width: 5px;
+      height: 5px;
+    }
   </style>
   <style>
     body {
@@ -6169,7 +6226,7 @@
                   <rect x="366" y="204" width="360" height="84" rx="6" fill="color-mix(in srgb, var(--muted) 38%, var(--card))" stroke="var(--border)"/>
                   <text x="378" y="224" font-size="10.8" font-weight="650" fill="var(--foreground)">为什么收件箱里有 T 号也有没 T 号的？</text>
                   <text x="378" y="243" font-size="10.3" fill="var(--muted-foreground)">· 登记成了事项 → 前面挂 T-57（事项编号）；只派了任务没登记 → 没有 T 号。</text>
-                  <text x="378" y="260" font-size="10.3" fill="var(--muted-foreground)">· 插件里没 T 号的任务用 #任务记录号 显示，两者一样宽，标题对齐不错动。</text>
+                  <text x="378" y="260" font-size="10.3" fill="var(--muted-foreground)">· 蓝竖线＝事项(T号)，青绿竖线＝会话；编号看详情/悬停。</text>
                   <text x="378" y="277" font-size="10.3" fill="var(--muted-foreground)">· 换模型/重试产生的新会话会接替旧会话，插件只保留当前有效会话。</text>
                 </svg>
                 <figcaption>图：一个 Bot 可以先后或同时有多个会话；任务记录号和事项编号是两套编号体系。</figcaption>
@@ -6184,7 +6241,7 @@
                 <section class="concept-card">
                   <h3><span class="concept-badge task">#编号</span>任务（Task）要做的一件事</h3>
                   <p>你或 Mira Bot 派给某个 Bot 的一次具体工作，在聊天里会留下一条「任务记录」，编号就是这条记录的序号（如 <strong>#1930</strong>）。任务本身不一定登记成事项。</p>
-                  <p class="concept-muted">没有 T 号 ≠ 没有编号：它有任务记录号 #xxxx。插件在会话行和待办行前会显示 #xxxx 灰色标签，与蓝色 T-xx 标签同为 48px 固定宽。</p>
+                  <p class="concept-muted">没有 T 号 ≠ 没有编号：它有任务记录号 #xxxx。卡片行首用竖线颜色区分类型：蓝色竖线代表登记了事项（有 T 号），青绿竖线代表会话或未登记事项的任务；完整编号悬停竖线或在详情卡里查看，点竖条可直接打开。</p>
                 </section>
                 <section class="concept-card">
                   <h3><span class="concept-badge">T-xx</span>事项（Item）正式工作项</h3>
@@ -6528,6 +6585,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.39",
+          summary: "编号徽标改为彩色竖线区分事项与会话，省宽对齐",
+          items: [
+            "卡片行首不再常驻显示「T-xx / #记录号」数字块，改成精简的彩色树状竖线：8px 宽透明点击槽里嵌一根 4×18px、2px 小圆角细竖条，轻巧干净不占空间，行首所有标题统一左对齐；",
+            "颜色区分两类：柔和蓝色竖线代表正式事项（有 T-xx 编号），柔和青绿竖线代表会话或未登记事项的任务记录，无编号的普通会话行也用同款青绿竖线保持整齐，只去掉数字、保留类型区分；",
+            "横向空间释放约 40px：标题和进展文字能多显示约 5–6 个汉字，竖线外框仍保持 20px 等高不拉高行；编号本身不丢——鼠标悬停竖线有无障碍说明（含完整编号），展开「详情」卡标签区也会显示对应 T-xx 或 #记录号；",
+            "竖线本身可点击：点蓝色竖线直接打开对应事项/话题，点青绿竖线打开对应会话；未读小蓝点照旧标在竖线右上角，颜色逻辑（蓝＝事项、青绿＝会话）在会话行和待办行保持一致。",
+          ],
+        },
         {
           version: "0.9.38",
           summary: "运行行第二行进展文字铺满整行宽度，不再右侧留白截断",
@@ -7532,6 +7599,14 @@
         const meta = state.sessionMeta?.[key] || {};
         const cost = state.sessionCosts?.[key] || null;
         const model = session.model || meta.model || "";
+        const refTagLabel = () => {
+          const it = state.sessionItems?.[key];
+          if (it?.key) return it.key;
+          const bb = state.sessionBadges?.[key];
+          if (bb?.kind === "item" && Number(bb.no) > 0) return bb.text || `T-${bb.no}`;
+          const tr = taskRecordForSession(session);
+          return tr > 0 ? `#${tr}` : "";
+        };
         const sig = JSON.stringify({
           meta,
           cost,
@@ -7542,6 +7617,7 @@
           archived: isSessionArchived(key),
           unread: isSessionUnread(key),
           toolBusy: state.sessionToolBusy[key] || "",
+          refTag: refTagLabel(),
         });
         let card = existing;
         if (!card) {
@@ -7567,6 +7643,7 @@
           tags.append(span);
         };
         addTag(meta.kindLabel || "会话", "primary");
+        if (refTagLabel()) addTag(refTagLabel());
         if (isSessionArchived(key)) addTag("已归档");
         if (cost?.hasOwnRoute) addTag("自有账号", "own");
         tags.lastElementChild && (tags.lastElementChild.title = cost?.hasOwnRoute
@@ -10805,42 +10882,48 @@
           title.textContent = item.title || item.summary || item.id;
           title.title = item.summary || item.title || "";
           const tItem = item.sessionKey ? state.sessionItems?.[item.sessionKey] : null;
-          let idSlot = null;
-          if (tItem || Number(item.taskRecord) > 0) {
-            idSlot = document.createElement("button");
-            idSlot.type = "button";
-            idSlot.disabled = busy;
-            if (tItem) {
-              idSlot.className = "id-chip-fixed run-item-chip";
-              idSlot.textContent = tItem.key;
-              idSlot.title = `${tItem.key} 事项编号${tItem.title ? ` · ${tItem.title}` : ""}（点击打开事项）`;
-              idSlot.dataset.mode = "chat";
-              idSlot.dataset.room = tItem.room || item.room || "";
-              idSlot.dataset.seq = String(tItem.seq || item.seq || "");
-            } else {
-              idSlot.className = "id-chip-fixed run-task-chip";
-              idSlot.textContent = `#${item.taskRecord}`;
-              idSlot.title = `任务记录 #${item.taskRecord}（任务记录编号，非事项编号，点击打开对应消息）`;
-              idSlot.dataset.mode = item.room ? "chat" : "session";
-              idSlot.dataset.room = item.room || "";
-              idSlot.dataset.seq = String(item.taskRecord);
-            }
-            idSlot.dataset.sessionKey = item.sessionKey || "";
-            idSlot.setAttribute("aria-label", idSlot.title);
-            idSlot.addEventListener("click", (event) => {
-              event.stopPropagation();
-              if (idSlot.disabled) return;
-              if (idSlot.dataset.mode === "chat" && idSlot.dataset.room && Number(idSlot.dataset.seq) > 0) {
-                void openTaskChat(idSlot.dataset.room, Number(idSlot.dataset.seq));
-              } else if (idSlot.dataset.sessionKey) {
-                void openSessionByKey(idSlot.dataset.sessionKey);
-              }
-            });
+          const itemNo = Number(tItem?.no || item.itemNo || 0);
+          const isAttItem = Boolean(tItem || itemNo > 0);
+          const idSlot = document.createElement("button");
+          idSlot.type = "button";
+          idSlot.className = `tree-bar-chip kind-${isAttItem ? "item" : "session"} id-chip-fixed${isAttItem ? " run-item-chip" : Number(item.taskRecord) > 0 ? " run-task-chip" : ""}`;
+          idSlot.dataset.kind = isAttItem ? "item" : "session";
+          const barSpan = document.createElement("span");
+          barSpan.className = "tree-bar-line";
+          barSpan.setAttribute("aria-hidden", "true");
+          idSlot.append(barSpan);
+          idSlot.dataset.sessionKey = item.sessionKey || "";
+          if (isAttItem) {
+            const keyLabel = tItem?.key || `T-${itemNo}`;
+            idSlot.dataset.ref = keyLabel;
+            idSlot.title = `事项 ${keyLabel}${tItem?.title ? ` · ${tItem.title}` : ""}（蓝色竖线代表事项，点击打开）`;
+            idSlot.dataset.mode = "chat";
+            idSlot.dataset.room = tItem?.room || item.room || "";
+            idSlot.dataset.seq = String(tItem?.seq || item.seq || "");
+          } else if (Number(item.taskRecord) > 0) {
+            idSlot.dataset.ref = `#${item.taskRecord}`;
+            idSlot.title = `会话任务 #${item.taskRecord}（青绿竖线代表会话/任务记录，点击打开）`;
+            idSlot.dataset.mode = item.room ? "chat" : "session";
+            idSlot.dataset.room = item.room || "";
+            idSlot.dataset.seq = String(item.taskRecord);
           } else {
-            idSlot = document.createElement("span");
-            idSlot.className = "id-chip-placeholder id-chip-fixed";
-            idSlot.setAttribute("aria-hidden", "true");
+            idSlot.dataset.ref = "";
+            idSlot.title = `事项会话（青绿竖线代表会话）：${item.title || item.id}（点击打开会话）`;
+            idSlot.dataset.mode = "session";
+            idSlot.dataset.room = item.room || "";
+            idSlot.dataset.seq = String(item.seq || "");
           }
+          idSlot.disabled = busy || !(idSlot.dataset.sessionKey || (idSlot.dataset.room && Number(idSlot.dataset.seq) > 0));
+          idSlot.setAttribute("aria-label", idSlot.title);
+          idSlot.addEventListener("click", (event) => {
+            event.stopPropagation();
+            if (idSlot.disabled) return;
+            if (idSlot.dataset.mode === "chat" && idSlot.dataset.room && Number(idSlot.dataset.seq) > 0) {
+              void openTaskChat(idSlot.dataset.room, Number(idSlot.dataset.seq));
+            } else if (idSlot.dataset.sessionKey) {
+              void openSessionByKey(idSlot.dataset.sessionKey);
+            }
+          });
           info.append(idSlot, title);
           const actions = document.createElement("div");
           actions.className = "run-actions";
@@ -11443,38 +11526,43 @@
           slot.dataset.runAction = "";
           title.prepend(slot);
         }
-        slot.classList.add("run-id-slot", "id-chip-fixed");
-        if (item) {
-          slot.className = "run-id-slot run-item-chip id-chip-fixed";
-          slot.textContent = item.key;
-          slot.title = item.title
-            ? `${item.key} · ${item.title}（打开事项）`
-            : `${item.key}（打开事项）`;
-          slot.setAttribute("aria-label", slot.title);
+        const isItemBar = Boolean(item);
+        const barKind = isItemBar ? "item" : "session";
+        const legacyCls = isItemBar ? " run-item-chip" : taskRecord > 0 ? " run-task-chip" : "";
+        slot.className = `run-id-slot tree-bar-chip kind-${barKind} id-chip-fixed${legacyCls}`;
+        slot.dataset.kind = barKind;
+        for (const child of [...slot.childNodes]) {
+          if (child.nodeType === Node.TEXT_NODE) child.remove();
+        }
+        if (!slot.querySelector(":scope > .tree-bar-line")) {
+          const line = document.createElement("span");
+          line.className = "tree-bar-line";
+          line.setAttribute("aria-hidden", "true");
+          slot.prepend(line);
+        }
+        if (isItemBar) {
+          slot.dataset.ref = item.key;
+          slot.title = `事项 ${item.key}${item.title ? ` · ${item.title}` : ""}（蓝色竖线代表事项，点击打开）`;
           slot.dataset.room = item.room || "";
           slot.dataset.seq = String(item.seq || "");
           slot.dataset.runAction = slot.dataset.room ? "open-chat" : "open-session";
-          slot.dataset.sessionKey = session.sessionKey;
-          slot.disabled = false;
-          slot.style.visibility = "visible";
         } else if (taskRecord > 0) {
-          slot.className = "run-id-slot run-task-chip id-chip-fixed";
-          slot.textContent = `#${taskRecord}`;
-          slot.title = `任务记录 #${taskRecord}（未登记为独立事项，点击打开对应位置）`;
-          slot.setAttribute("aria-label", slot.title);
+          slot.dataset.ref = `#${taskRecord}`;
+          slot.title = `会话任务 #${taskRecord}（青绿竖线代表会话/任务记录，点击打开）`;
           slot.dataset.runAction = session.chatRoom ? "open-chat" : "open-session";
           slot.dataset.room = session.chatRoom || "";
           slot.dataset.seq = String(taskRecord || session.chatSeq || "");
-          slot.dataset.sessionKey = session.sessionKey;
-          slot.disabled = false;
-          slot.style.visibility = "visible";
         } else {
-          slot.className = "run-id-slot id-chip-placeholder id-chip-fixed";
-          slot.textContent = "";
-          slot.dataset.runAction = "";
-          slot.disabled = true;
-          slot.style.visibility = "hidden";
+          slot.dataset.ref = "";
+          slot.title = `会话（青绿竖线代表会话）：${session.title || session.sessionKey}（点击打开会话）`;
+          slot.dataset.runAction = "open-session";
+          slot.dataset.room = "";
+          slot.dataset.seq = "";
         }
+        slot.dataset.sessionKey = session.sessionKey;
+        slot.setAttribute("aria-label", slot.title);
+        slot.disabled = false;
+        slot.style.visibility = "visible";
         if (title.firstElementChild !== slot) title.prepend(slot);
         const titleText = title.querySelector(".run-sessions-title-text");
         if (titleText) {

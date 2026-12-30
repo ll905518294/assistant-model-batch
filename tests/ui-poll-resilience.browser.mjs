@@ -27,7 +27,7 @@ export async function runPollResilienceBrowserTest(page) {
     ok: true, items: baseItems, kept: [], recent: [], p0: null, counts: { action: 1, fyi: 2 },
     sessionMeta: { "s-run": { room: "r", model: "kimi/k3", turns: 3 }, "s-nonum": { room: "r2", model: "kimi/k3" }, "other-1": { room: "r", model: "kimi/k3", turns: 5 } },
     progressBySession: { "s-run": { doing: "第一版进展", state: "running" } },
-    badgesBySession: {}, tasksBySession: {}, costsBySession: {}, unreadKeys: [], todaySessions: [],
+    badgesBySession: { "s-run": { kind: "item", no: 57, text: "T-57", room: "r-item", seq: 777 } }, tasksBySession: {}, costsBySession: {}, unreadKeys: [], todaySessions: [],
   };
   const mock = `
     window.testState = {
@@ -35,12 +35,14 @@ export async function runPollResilienceBrowserTest(page) {
       liveFail: false, boardFail: false, boardCalls: 0,
       live: ${JSON.stringify(baseLive)},
       board: ${JSON.stringify(board)},
+      serviceCalls: [],
+      openedSessions: [],
       items: ${JSON.stringify(baseItems)},
     };
     window.space = {
       me: async () => ({ id: "usr_test", role: "owner", canWrite: true }),
       storage: { get: async (k) => window.testState.storage[k] ?? null, set: async (k, v) => { window.testState.storage[k] = v; return true; }, watch: () => {} },
-      ui: { title: () => {}, toast: () => {}, openSession: async () => {} },
+      ui: { title: () => {}, toast: () => {}, openSession: async (k) => { window.testState.openedSessions.push(k); } },
       sessions: {
         watch: (cb) => { window.testState.watchCb = cb; }, avatar: async () => null,
         list: async () => {
@@ -51,6 +53,7 @@ export async function runPollResilienceBrowserTest(page) {
       service: {
         call: async (svc, tool, args) => {
           const st = window.testState;
+          st.serviceCalls.push({ tool, args });
           if (tool === "get_snapshot") return structuredClone(${JSON.stringify(snapshot)});
           if (tool === "get_inbox_board") {
             st.boardCalls += 1;
@@ -133,7 +136,7 @@ export async function runPollResilienceBrowserTest(page) {
     };
     return { num: info("s-run"), noNum: info("s-nonum") };
   });
-  assert.ok(offsets.num >= 40 && offsets.noNum <= 14, `unnumbered title flush-left: ${JSON.stringify(offsets)}`);
+  assert.ok(offsets.num >= 8 && offsets.num <= 20 && Math.abs(offsets.num - offsets.noNum) <= 3, `uniform color-bar title alignment: ${JSON.stringify(offsets)}`);
 
   // 3) 会话列表偶发失败保留运行现场 + 顶部提示可重试恢复
   await page.evaluate(() => { window.testState.liveFail = true; window.testState.watchCb?.(); });
@@ -183,6 +186,20 @@ export async function runPollResilienceBrowserTest(page) {
     undefined,
     { timeout: 15000 },
   );
+
+  // 4a-2) 彩色竖条点击打开正确目标，详情卡内保留具体编号
+  const sRunKind = await page.evaluate(() => document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-id-slot')?.dataset.kind);
+  assert.equal(sRunKind, "item", "s-run with T-57 badge gets item blue bar");
+  await page.click('.run-sessions-row[data-session-key="s-run"] .run-id-slot');
+  await page.waitForFunction(() => window.testState.serviceCalls.some((c) => c.tool === "open_chat" && c.args.room === "r-item" && c.args.seq === 777), undefined, { timeout: 5000 });
+  await page.click('.run-sessions-row[data-session-key="s-nonum"] .run-id-slot');
+  await page.waitForFunction(() => window.testState.openedSessions.includes("s-nonum"), undefined, { timeout: 5000 });
+  await page.click('.run-sessions-row[data-session-key="s-run"] .detail-toggle');
+  await page.waitForSelector('.run-sessions-row[data-session-key="s-run"] .run-detail-card');
+  const detailTagText = await page.evaluate(() => document.querySelector('.run-sessions-row[data-session-key="s-run"] .detail-tags')?.textContent || "");
+  assert.ok(detailTagText.includes("T-57"), `detail card keeps concrete item number: ${detailTagText}`);
+  await page.click('.run-sessions-row[data-session-key="s-run"] .detail-toggle');
+  await page.waitForFunction(() => !document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-detail-card'));
 
   // 4b) 第二行 meta 跨满整行宽度（长文本延伸到话题按钮下方），320/360 多种宽度不溢出
   await page.evaluate(() => {
