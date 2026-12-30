@@ -8,6 +8,7 @@ import {
   applyUpdates,
   clientSnapshot,
   createCli,
+  createSessionQueueMonitor,
   openBotChat,
   openChatCard,
   readChatTargets,
@@ -24,6 +25,7 @@ import {
 } from "./bridge-core.mjs";
 
 const cli = createCli();
+const queueMonitor = createSessionQueueMonitor();
 const snapshots = new Map();
 const SNAPSHOT_TTL_MS = 10 * 60 * 1000;
 const PLUGIN_ROOT = path.resolve(
@@ -152,10 +154,16 @@ const TOOLS = [
   {
     name: "get_attention",
     description:
-      "Read the items waiting for the user's reply or decision (Mira triage pending items) with the bot and session they belong to, plus superseded session keys.",
+      "Read the items waiting for the user's reply or decision (Mira triage pending items) with the bot and session they belong to, superseded session keys, and live queued prompt counts for the given sessionKeys via persistent outbox subscriptions.",
     inputSchema: {
       type: "object",
-      properties: {},
+      properties: {
+        sessionKeys: {
+          type: "array",
+          maxItems: 100,
+          items: { type: "string" },
+        },
+      },
       additionalProperties: false,
     },
   },
@@ -418,16 +426,25 @@ async function callTool(name, args) {
   }
   if (name === "get_attention") {
     try {
+      const value = asObject(args);
+      const queueKeys = (Array.isArray(value.sessionKeys) ? value.sessionKeys : [])
+        .map((key) => (typeof key === "string" ? key.trim() : ""))
+        .filter(Boolean)
+        .slice(0, 100);
       const port = await cli.resolvePort();
-      const [read, superseded] = await Promise.all([
+      const [read, superseded, queues] = await Promise.all([
         readAttention(cli, port),
         readSupersededSessionKeys(cli, port).catch(() => []),
+        queueKeys.length
+          ? queueMonitor.readQueues(port, queueKeys).catch(() => ({}))
+          : Promise.resolve({}),
       ]);
       return toolResult({
         ok: true,
         items: read.items,
         total: read.total,
         supersededSessionKeys: superseded,
+        sessionQueues: queues,
       });
     } catch (error) {
       return toolResult({
@@ -446,8 +463,13 @@ async function callTool(name, args) {
         .filter(Boolean)
         .slice(0, 60);
       const port = await cli.resolvePort();
-      const board = await readInboxBoard(cli, port, { sessionKeys: keys });
-      return toolResult(board);
+      const [board, queues] = await Promise.all([
+        readInboxBoard(cli, port, { sessionKeys: keys }),
+        keys.length
+          ? queueMonitor.readQueues(port, keys).catch(() => ({}))
+          : Promise.resolve({}),
+      ]);
+      return toolResult({ ...board, sessionQueues: queues });
     } catch (error) {
       return toolResult({
         ok: false,
@@ -664,5 +686,11 @@ process.stdin.on("data", (chunk) => {
 });
 
 process.stdin.on("end", () => {
+  queueMonitor.close();
+  process.exit(0);
+});
+
+process.on("SIGTERM", () => {
+  queueMonitor.close();
   process.exit(0);
 });

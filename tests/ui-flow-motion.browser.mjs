@@ -197,6 +197,20 @@ export async function runFlowMotionBrowserTest(page) {
     undefined,
     { timeout: 5000 },
   );
+
+  const planeLook = await page.evaluate(() => {
+    const el = document.querySelector(".plane-token");
+    const tag = document.querySelector(".plane-route-tag");
+    return {
+      bg: el ? getComputedStyle(el).backgroundColor : "",
+      facets: el ? el.querySelectorAll("svg.plane-svg path").length : 0,
+      tagText: tag?.textContent || "",
+      tagVisible: Boolean(tag && parseFloat(getComputedStyle(tag).opacity) > 0.3),
+    };
+  });
+  assert.equal(planeLook.bg, "rgba(0, 0, 0, 0)", JSON.stringify(planeLook));
+  assert.ok(planeLook.facets >= 3, JSON.stringify(planeLook));
+  assert.ok(planeLook.tagText.includes("→") && planeLook.tagVisible, JSON.stringify(planeLook));
   const toastState = await page.evaluate(() => {
     const toast = document.querySelector("#flow-toast");
     const rect = toast.getBoundingClientRect();

@@ -10,6 +10,7 @@ const CASES = [
   ["ui-flow-motion.browser.mjs", "runFlowMotionBrowserTest"],
   ["ui-layout-look.browser.mjs", "runLayoutLookBrowserTest"],
   ["ui-workbench.browser.mjs", "runWorkbenchBrowserTest"],
+  ["ui-inbox-workbench.browser.mjs", "runInboxWorkbenchBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {

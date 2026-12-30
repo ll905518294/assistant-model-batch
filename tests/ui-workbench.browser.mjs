@@ -10,13 +10,13 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
     ok: true,
     canEdit: true,
     snapshotId: "wb-test-snap",
-    pluginVersion: "0.9.21",
+    pluginVersion: "0.9.23",
     pluginMode: "local",
     supersededSessionKeys: ["s-replaced"],
     assistants: [
       {
         id: "dev", name: "研发", agent: "codex", model: "m1", effort: "high",
-        runnable: true, credit: "account", uid: "ai-dev", face: "house",
+        runnable: true, credit: "account", uid: "ai-dev", avatar: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", avatarUrl: png1,
       },
       {
         id: "idle", name: "空闲助手", agent: "codex", model: "m1", effort: "high",
@@ -30,6 +30,14 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
         id: "olderr", name: "旧报错助手", agent: "codex", model: "m1", effort: "high",
         runnable: true, credit: "account", uid: "ai-olderr", face: "star",
       },
+      {
+        id: "matrix", name: "Mira Bot", agent: "codex", model: "m1", effort: "high",
+        runnable: true, credit: "account", uid: "ai-matrix",
+      },
+      {
+        id: "design-sr8rur", name: "设计", agent: "codex", model: "m1", effort: "high",
+        runnable: true, credit: "account", uid: "ai-design-sr8rur",
+      },
     ],
     agents: [{ id: "codex", label: "Codex" }],
     optionsByAgent: {
@@ -41,8 +49,8 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       },
     },
     sessions: [
-      { sessionKey: "s-run", botId: "dev", title: "正在思考的会话", model: "m0", status: "running", updatedAt: now - 50000 },
-      { sessionKey: "s-wait", botId: "dev", title: "等你确认的会话", model: "m1", status: "waiting", updatedAt: now - 1000 },
+      { sessionKey: "s-run", botId: "dev", title: "正在思考的会话", model: "m0", status: "running", updatedAt: now - 50000, taskRecord: 1930 },
+      { sessionKey: "s-wait", botId: "dev", title: "等你确认的会话", model: "m1", status: "waiting", updatedAt: now - 1000, taskRecord: 1931 },
     ],
   };
   const liveSessions = [
@@ -82,6 +90,7 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       sessionKey: "s-wait",
       room: "room-dev",
       seq: 21,
+      oneLineSummary: "正在等你确认模型方案 A/B",
       bucket: "must_decide",
       waitState: "asking",
       canReplyInline: true,
@@ -101,6 +110,7 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       sessionKey: "s-run",
       room: "room-dev",
       seq: 22,
+      oneLineSummary: "周报结果已生成，可直接查看",
       bucket: "fyi",
       waitState: "done",
       canReplyInline: true,
@@ -120,6 +130,8 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       releaseReply: null,
       failDismiss: false,
       failReply: false,
+      sessionQueues: { "s-run": { count: 3, previews: ["方案 A 先跑", "补充测试截图", "发布到社区"] } },
+      items: { "s-wait": { no: 57, key: "T-57", title: "测试事项", room: "room-dev", seq: 22 } },
       attentionFail: false,
       keepLagged: false,
       laggedItems: [],
@@ -158,6 +170,7 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
               items: structuredClone([...window.testState.attention, ...extra]),
               total: window.testState.attention.length,
               supersededSessionKeys: ["s-replaced"],
+              sessionQueues: structuredClone(window.testState.sessionQueues || {}),
             };
           }
           if (tool === "reply_attention") {
@@ -182,7 +195,7 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
             return { ok: true, message: "已知道了" };
           }
           if (tool === "get_session_targets") return { ok: true, targets: {}, flows: {}, models: {} };
-          if (tool === "get_session_items") return { ok: true, items: {} };
+          if (tool === "get_session_items") return { ok: true, items: structuredClone(window.testState.items || {}) };
           if (tool === "sync_session_model") return { ok: true, model: args.model, effortCleared: true };
           return { ok: true };
         },
@@ -263,7 +276,7 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       supersededTextPresent: devCard.textContent.includes("已被接替的旧会话")
         || devCard.textContent.includes("20分钟前的旧报错"),
       actionRowDisplay: getComputedStyle(document.querySelector(".action-row")).display,
-      refreshInToolbar: Boolean(document.querySelector(".list-toolbar")?.contains(document.querySelector("#refresh"))),
+      refreshInHeader: Boolean(document.querySelector(".pane-actions")?.contains(document.querySelector("#refresh"))),
       refreshBorder: getComputedStyle(document.querySelector("#refresh")).borderTopWidth,
       sectionLabels: [...devCard.querySelectorAll(".panel-section-label")].map((el) => el.textContent),
       labelsOrderOk: (() => {
@@ -297,15 +310,40 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       tailNoteText: document.querySelector("#related-tail-note")?.hidden
         ? ""
         : document.querySelector("#related-tail-text")?.textContent || "",
+      viewPressed: document.querySelector("#view-mode-toggle")?.getAttribute("aria-pressed"),
+      allLeftOfRelated: document.querySelector("#bot-scope-all").getBoundingClientRect().left < document.querySelector("#bot-scope-related").getBoundingClientRect().left,
+      modeLeftOfScopeSameRow: (() => {
+        const m = document.querySelector("#mode-switch").getBoundingClientRect();
+        const s = document.querySelector("#bot-scope-row").getBoundingClientRect();
+        return m.left < s.left && Math.abs(m.top - s.top) <= 2;
+      })(),
+      editInModeGroup: Boolean(document.querySelector("#mode-switch")?.contains(document.querySelector("#edit-mode-toggle"))) && !document.querySelector(".pane-actions")?.contains(document.querySelector("#edit-mode-toggle")),
+      brandHasRect: Boolean(document.querySelector("#brand-mark rect")),
+      miraIconType: document.querySelector('[data-bot-id="matrix"] .bot-avatar')?.dataset.iconType,
+      replyDoingText: document.querySelector('.attention-row[data-attention-id="tr_reply"] .attention-doing-text')?.textContent,
+      fyiTwoLinesOnly: Boolean(
+        document.querySelector('.attention-row[data-attention-id="tr_fyi"] .attention-doing')
+        && !document.querySelector('.attention-row[data-attention-id="tr_fyi"] .attention-handle')
+        && document.querySelector('.attention-row[data-attention-id="tr_fyi"] .attention-inline-ack'),
+      ),
+      compactButtons: (() => {
+        const sendH = document.querySelector(".attention-reply-line .attention-btn.primary")?.getBoundingClientRect().height || 99;
+        const chipH = document.querySelector(".attention-chip")?.getBoundingClientRect().height || 99;
+        const ackH = document.querySelector(".attention-inline-ack")?.getBoundingClientRect().height || 99;
+        return sendH <= 26 && chipH <= 22 && ackH <= 22;
+      })(),
+      queueChipText: devCard.querySelector('.run-sessions-row[data-session-key="s-run"] .run-queue-chip')?.textContent || "",
+      queueChipTitle: devCard.querySelector('.run-sessions-row[data-session-key="s-run"] .run-queue-chip')?.title || "",
     };
   });
 
   assert.equal(initial.editPressed, "false");
-  assert.equal(initial.editText, "编辑");
+  assert.equal(initial.editText, "编辑模式");
+  assert.equal(initial.viewPressed, "true");
   assert.equal(initial.bodyEdit, false);
   assert.equal(initial.relatedPressed, "true");
   assert.equal(initial.autoExpandChecked, "true");
-  assert.deepEqual([...initial.visibleBotIds].sort(), ["dev", "waitbot"]);
+  assert.deepEqual([...initial.visibleBotIds].sort(), ["dev", "matrix", "waitbot"]);
   assert.equal(initial.cardSwitches, 0);
   assert.equal(initial.botLines, 0);
   assert.equal(initial.runSyncButtons, 0);
@@ -319,7 +357,17 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
     { title: "等你确认的会话", status: "等待你处理" },
   ], JSON.stringify(initial.runRows));
   assert.equal(initial.actionRowDisplay, "none");
-  assert.equal(initial.refreshInToolbar, true);
+  assert.equal(initial.refreshInHeader, true);
+  assert.equal(initial.allLeftOfRelated, true);
+  assert.equal(initial.modeLeftOfScopeSameRow, true);
+  assert.equal(initial.editInModeGroup, true);
+  assert.equal(initial.brandHasRect, true);
+  assert.equal(initial.miraIconType, "mira");
+  assert.equal(initial.replyDoingText, "正在等你确认模型方案 A/B");
+  assert.equal(initial.fyiTwoLinesOnly, true);
+  assert.equal(initial.compactButtons, true);
+  assert.equal(initial.queueChipText, "排队 3");
+  assert.ok(initial.queueChipTitle.includes("方案 A 先跑"), initial.queueChipTitle);
   assert.notEqual(initial.refreshBorder, "0px");
   assert.deepEqual(initial.sectionLabels, ["会话状态 · 2", "待办事项 · 2"]);
   assert.equal(initial.labelsOrderOk, true);
@@ -334,12 +382,38 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
   assert.equal(initial.attCss.maxHeight, "none");
   assert.equal(initial.runBeforeAttention, true);
   assert.ok(initial.devAvatarImgSrc.startsWith("data:image/png;base64,"), initial.devAvatarImgSrc);
-  assert.ok(initial.avatarCalls.includes("ai-dev"), JSON.stringify(initial.avatarCalls));
+  assert.equal(initial.avatarCalls.length, 0, JSON.stringify(initial.avatarCalls));
   assert.equal(initial.supersededTextPresent, false);
   assert.equal(initial.attentionTitles.length, 2);
   if (screenshotPath) {
     await page.screenshot({ path: screenshotPath });
   }
+  await page.click('.run-sessions-row[data-session-key="s-run"] .run-queue-chip');
+  await page.waitForFunction(
+    () => window.testCalls.some((c) => c.tool === "openSession" && c.key === "s-run"),
+    undefined,
+    { timeout: 3000 },
+  );
+  assert.ok(
+    await page.evaluate(() => document.querySelectorAll(".attention-row").length > 0),
+    "点击排队小标后侧边栏工作台保持常驻",
+  );
+
+  // 编号对齐：#任务记录号 与 T-xx 事项编号同为固定宽度，且左边界对齐
+  await page.waitForSelector('.run-sessions-row[data-session-key="s-run"] .run-task-chip', { timeout: 6000 });
+  await page.waitForSelector('.run-sessions-row[data-session-key="s-wait"] .run-item-chip', { timeout: 6000 });
+  const idAlign = await page.evaluate(() => {
+    const taskChip = document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-task-chip');
+    const tChip = document.querySelector('.run-sessions-row[data-session-key="s-wait"] .run-item-chip');
+    const a = taskChip.getBoundingClientRect();
+    const b = tChip.getBoundingClientRect();
+    return { taskText: taskChip.textContent, tText: tChip.textContent, taskW: a.width, tW: b.width, taskLeft: a.left, tLeft: b.left };
+  });
+  assert.equal(idAlign.taskText, "#1930");
+  assert.equal(idAlign.tText, "T-57");
+  assert.equal(Math.round(idAlign.taskW), 48, JSON.stringify(idAlign));
+  assert.equal(Math.round(idAlign.tW), 48, JSON.stringify(idAlign));
+  assert.ok(Math.abs(idAlign.taskLeft - idAlign.tLeft) <= 1, JSON.stringify(idAlign));
 
   // 1) 就地回复：快捷短语 + 防重复点击 loading + 失败重试
   const replyRowSel = '.attention-row[data-attention-id="tr_reply"]';
@@ -431,11 +505,13 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
     hasIdle: Boolean(document.querySelector('[data-bot-id="idle"]')),
     hasOldErr: Boolean(document.querySelector('[data-bot-id="olderr"]')),
     idleImg: document.querySelector('[data-bot-id="idle"] .bot-avatar img')?.getAttribute("src"),
+    designFace: document.querySelector('[data-bot-id="design-sr8rur"] .bot-avatar')?.dataset.face || "",
   }));
   assert.equal(allState.stored, "all");
   assert.equal(allState.hasIdle, true);
   assert.equal(allState.hasOldErr, true);
   assert.equal(allState.idleImg, png2);
+  assert.equal(allState.designFace, "bunny");
   await page.click("#bot-scope-related");
   await page.waitForFunction(
     () => !document.querySelector('[data-bot-id="idle"]'),
@@ -515,7 +591,8 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
     });
     await page.screenshot({ path: screenshotPath.replace(/\.png$/i, "-edit.png") });
   }
-  await page.click("#edit-mode-toggle");
+  assert.equal(await page.evaluate(() => document.querySelector("#edit-mode-toggle").getAttribute("aria-pressed")), "true");
+  await page.click("#view-mode-toggle");
   await page.waitForFunction(
     () => !document.querySelector(".bot-card .bot-switch")
       && !document.querySelector(".bot-line")
@@ -524,6 +601,7 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
     { timeout: 3000 },
   );
 
+  assert.equal(await page.evaluate(() => document.querySelector('#view-mode-toggle').getAttribute('aria-pressed')), 'true');
   // 6) 窄屏 390px 下：无横向溢出、头部不重叠、输入与发送仍同行、分区标签清晰
   await page.evaluate(() => {
     window.testState.attention.push({
@@ -563,15 +641,25 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       cardOverflow: cards.some((c) => c.scrollWidth > c.clientWidth + 1),
       labels: [...document.querySelectorAll(".panel-section-label")].map((n) => n.textContent),
       replyRows,
+      toolbarNoOverflow: (() => {
+        const t = document.querySelector(".list-toolbar");
+        return t.scrollWidth <= t.clientWidth + 1;
+      })(),
+      modeScopeSameRow: Math.abs(
+        document.querySelector("#mode-switch").getBoundingClientRect().top
+        - document.querySelector("#bot-scope-row").getBoundingClientRect().top,
+      ) <= 2,
     };
   });
   assert.ok(narrow.docScrollW <= narrow.innerWidth, JSON.stringify(narrow));
   assert.equal(narrow.headOverlap, false, JSON.stringify(narrow));
   assert.equal(narrow.cardOverflow, false, JSON.stringify(narrow));
+  assert.equal(narrow.toolbarNoOverflow, true, JSON.stringify(narrow));
+  assert.equal(narrow.modeScopeSameRow, true, JSON.stringify(narrow));
   assert.ok(narrow.replyRows.length > 0, JSON.stringify(narrow));
   for (const row of narrow.replyRows) {
     assert.equal(row.sameLine, true, JSON.stringify(row));
-    assert.ok(row.inputW >= 50 && row.btnW >= 40, JSON.stringify(row));
+    assert.ok(row.inputW >= 50 && row.btnW >= 32 && row.btnW <= 50, JSON.stringify(row));
   }
 
   // 7) 待办读取失败：顶部轻量提示条出现、已有待办保留、点「重试」恢复后提示消失
@@ -608,9 +696,47 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
     hasIdle: Boolean(document.querySelector('[data-bot-id="idle"]')),
   }));
   assert.equal(remount.editPressed, "false");
+  assert.equal(await page.evaluate(() => document.querySelector("#view-mode-toggle").getAttribute("aria-pressed")), "true");
   assert.equal(remount.switches, 0);
   assert.equal(remount.relatedPressed, "true");
   assert.equal(remount.hasIdle, false);
+
+  // 8) 指南默认展示关系图解页，支持切换标签
+  await page.click("#guide-toggle");
+  await page.waitForSelector("#guide-overlay:not([hidden])");
+  const guideConcepts = await page.evaluate(() => ({
+    conceptsVisible: !document.querySelector("#guide-pane-concepts").hidden,
+    modelHidden: document.querySelector("#guide-pane-model").hidden,
+    svgs: document.querySelectorAll("#guide-pane-concepts svg").length,
+    text: document.querySelector("#guide-pane-concepts").textContent,
+  }));
+  assert.equal(guideConcepts.conceptsVisible, true);
+  assert.equal(guideConcepts.modelHidden, true);
+  assert.ok(guideConcepts.svgs >= 1);
+  for (const word of ["Bot", "任务", "事项", "会话", "T-57", "#1930", "任务记录"]) {
+    assert.ok(guideConcepts.text.includes(word), `guide missing word: ${word}`);
+  }
+  if (screenshotPath) {
+    await page.screenshot({ path: screenshotPath.replace(/\.png$/i, "-guide.png") });
+  }
+  await page.click("#guide-tab-model");
+  await page.waitForFunction(
+    () => !document.querySelector("#guide-pane-model").hidden && document.querySelector("#guide-pane-concepts").hidden,
+    undefined,
+    { timeout: 3000 },
+  );
+  await page.click("#guide-tab-concepts");
+  await page.waitForFunction(
+    () => !document.querySelector("#guide-pane-concepts").hidden,
+    undefined,
+    { timeout: 3000 },
+  );
+  await page.click("#guide-close");
+  await page.waitForFunction(
+    () => document.querySelector("#guide-overlay").hidden,
+    undefined,
+    { timeout: 3000 },
+  );
 
   console.log("workbench browser test passed");
 }

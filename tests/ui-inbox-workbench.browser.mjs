@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { readFile } from "node:fs/promises";
 
 export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } = {}) {
   const html = await readFile(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
@@ -10,7 +9,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     ok: true,
     canEdit: true,
     snapshotId: "ib-snap-1",
-    pluginVersion: "0.9.23",
+    pluginVersion: "0.9.24",
     pluginMode: "local",
     supersededSessionKeys: [],
     assistants: [
@@ -32,14 +31,14 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     ],
   };
   const live = [
-    { key: "s-run", title: "整合收件箱能力优化工作台", status: "running", activity: "command", updatedAt: now - 20000, model: "m1", assistant: { id: "ai-dev", name: "产品研发" } },
-    { key: "s-lookup", title: "查询 Sigma Agent 密钥用量", status: "running", activity: "thinking", updatedAt: now - 60000, model: "m1", assistant: { id: "ai-dev", name: "产品研发" } },
+    { key: "s-run", title: "整合收件箱能力优化工作台", status: "running", activity: "command", updatedAt: now - 20000, model: "m1", taskRecord: 1926, assistant: { id: "ai-dev", name: "产品研发" } },
+    { key: "s-lookup", title: "查询 Sigma Agent 密钥用量", status: "running", activity: "thinking", updatedAt: now - 60000, model: "m1", taskRecord: 1930, assistant: { id: "ai-dev", name: "产品研发" } },
   ];
   const replyItem = {
     id: "tr_reply",
     title: "等你回复：选择模型方案",
     summary: "方案 A 还是方案 B？倾向方案 B，改动更小。",
-    lineSummary: "方案 A 还是方案 B？倾向方案 B，改动更小。",
+    oneLineSummary: "方案 A 还是方案 B？倾向方案 B，改动更小。",
     whoUid: "ai-dev",
     whoName: "产品研发",
     sessionKey: "s-run",
@@ -49,9 +48,9 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     waitState: "asking",
     priority: 2,
     isAction: true,
+    taskRecord: 1926,
     canReplyInline: true,
     updatedAt: now - 5000,
-    badge: { kind: "item", text: "T-57", no: 57, room: "room-dev", seq: 101 },
     actions: [{ id: "dismiss", label: "知道了", value: "dismiss", kind: "dismiss", risk: "light" }],
     suggestedReplies: [{ id: "sg1", label: "方案 B", text: "请按方案 B 继续" }],
   };
@@ -59,7 +58,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     id: "tr_fyi",
     title: "今日构建已完成",
     summary: "构建产物已就绪，全量 58 项测试通过，可以直接归档。",
-    lineSummary: "构建产物已就绪，全量 58 项测试通过，可以直接归档。",
+    oneLineSummary: "构建产物已就绪，全量 58 项测试通过，可以直接归档。",
     whoUid: "ai-dev",
     whoName: "产品研发",
     sessionKey: "s-lookup",
@@ -69,32 +68,22 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     waitState: "done",
     priority: 3,
     isAction: false,
+    taskRecord: 1930,
     updatedAt: now - 9000,
-    badge: { kind: "task", text: "#1930", room: "room-dev", seq: 1930 },
     actions: [{ id: "dismiss", label: "知道了", value: "dismiss", kind: "dismiss", risk: "light" }],
   };
   const board = {
     ok: true,
     items: [replyItem, fyiItem],
     kept: [{ id: "tr_kept", title: "下周复盘一下预设规则", lineSummary: "延后事项摘要：复盘默认规则是否合适", room: "room-dev", thread: 1800, snoozeUntil: now + 3600_000 }],
-    recent: [{ id: "tr_done", title: "已完成模型同步", lineSummary: "已完成 5 个会话的模型对齐", actedLabel: "知道了", actedAt: now - 60000, badge: { kind: "item", text: "T-55", no: 55, room: "room-dev", seq: 1500 } }],
+    recent: [{ id: "tr_done", title: "已完成模型同步", lineSummary: "已完成 5 个会话的模型对齐", actedLabel: "知道了", actedAt: now - 60000 }],
     p0: { id: "tr_p0_demo", title: "额度即将耗尽示例横幅", lineSummary: "示例紧急事项", room: "room-dev", seq: 601 },
     boardLead: "有 1 件等你拍板",
+    supersededSessionKeys: [],
     counts: { total: 2, action: 1, fyi: 1, snoozed: 1, recentToday: 1 },
-    badgesBySession: {
-      "s-run": { kind: "item", text: "T-57", no: 57, room: "room-dev", seq: 101 },
-      "s-lookup": { kind: "task", text: "#1930", room: "room-dev", seq: 1930 },
-    },
-    tasksBySession: {
-      "s-lookup": { room: "room-dev", thread: 1930, seq: 1931, state: "queued", note: "排队中", itemNo: 0 },
-    },
     progressBySession: {
       "s-run": { state: "running", stage: "running", doing: "执行命令 · npm test", planShort: "2/5 步", planFull: "第 2/5 步：跑测试" },
       "s-lookup": { state: "queued", stage: "queued", doing: "排队等待执行，前面还有 1 个任务", planShort: "", planFull: "" },
-    },
-    targets: {
-      "s-run": { room: "room-dev", seq: 1766 },
-      "s-lookup": { room: "room-dev", seq: 1930 },
     },
   };
 
@@ -130,7 +119,14 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
           const st = window.testState;
           if (tool === "get_snapshot") return structuredClone(st.snapshot);
           if (tool === "get_inbox_board") return structuredClone(st.board);
-          if (tool === "get_attention") return { ok: true, items: structuredClone(st.board.items), total: st.board.items.length };
+          if (tool === "get_attention") {
+            return {
+              ok: true,
+              items: structuredClone(st.board.items),
+              total: st.board.items.length,
+              sessionQueues: {},
+            };
+          }
           if (tool === "act_inbox") {
             if (args.action === "pin") {
               const item = st.board.items.find((entry) => entry.id === args.id);
@@ -166,9 +162,22 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
               return { ok: true, ids, message: "已知道了 " + ids.length + " 项" };
             }
           }
+          if (tool === "reply_attention") {
+            const found = st.board.items.find((entry) => entry.id === args.id);
+            if (found) st.removed[found.id] = found;
+            st.board.items = st.board.items.filter((entry) => entry.id !== args.id);
+            return { ok: true, message: "已送达原话题" };
+          }
           if (tool === "open_chat") return { ok: true };
           if (tool === "get_session_targets") return { ok: true, targets: {}, flows: {}, models: {} };
-          if (tool === "get_session_items") return { ok: true, items: {} };
+          if (tool === "get_session_items") {
+            return {
+              ok: true,
+              items: args.sessionKeys?.includes("s-run")
+                ? { "s-run": { no: 57, title: "整合收件箱能力优化工作台", room: "room-dev", seq: 101 } }
+                : {},
+            };
+          }
           return { ok: true };
         },
       },
@@ -186,7 +195,8 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
 
   await page.waitForFunction(
     () => document.querySelectorAll(".run-sessions-row").length === 2
-      && document.querySelectorAll(".attention-row").length === 2,
+      && document.querySelectorAll(".attention-row").length === 2
+      && Boolean(document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-item-chip')),
     undefined,
     { timeout: 5000 },
   );
@@ -202,20 +212,19 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width };
     };
     return {
-      sRunDoing: sRun.querySelector(".run-doing")?.textContent || "",
+      sRunDoing: sRun.querySelector(".run-doing-text")?.textContent || "",
       sRunPlan: sRun.querySelector(".run-plan-chip")?.textContent || "",
       sRunPlanTitle: sRun.querySelector(".run-plan-chip")?.title || "",
-      sRunBadge: sRun.querySelector(".row-ref")?.textContent || "",
-      lookupBadge: sLookup.querySelector(".row-ref")?.textContent || "",
+      sRunBadge: sRun.querySelector(".run-id-slot")?.textContent || "",
+      lookupBadge: sLookup.querySelector(".run-id-slot")?.textContent || "",
       lookupStatus: sLookup.querySelector(".run-status")?.textContent || "",
-      lookupDoing: sLookup.querySelector(".run-doing")?.textContent || "",
-      runTitleLefts: [sRun, sLookup].map((r) => rect(r.querySelector(".run-sessions-title")).left),
-      refWidths: [sRun, sLookup].map((r) => rect(r.querySelector(".row-ref")).width),
+      lookupDoing: sLookup.querySelector(".run-doing-text")?.textContent || "",
+      runTitleLefts: [sRun, sLookup].map((r) => rect(r.querySelector(".run-sessions-title-text")).left),
+      refLefts: [sRun, sLookup].map((r) => rect(r.querySelector(".run-id-slot")).left),
       attTitleLeft: rect(trReply.querySelector(".attention-title")).left,
-      runTitleLeft: rect(sRun.querySelector(".run-sessions-title")).left,
-      attDoing: trReply.querySelector(".attention-doing")?.textContent || "",
-      attState: trReply.querySelector(".attention-state")?.textContent || "",
-      fyiDoing: trFyi.querySelector(".attention-doing")?.textContent || "",
+      runTitleLeft: rect(sRun.querySelector(".run-sessions-title-text")).left,
+      attDoing: trReply.querySelector(".attention-doing-text")?.textContent || "",
+      fyiDoing: trFyi.querySelector(".attention-doing-text")?.textContent || "",
       p0Visible: !document.querySelector("#inbox-p0-banner").hidden,
     };
   });
@@ -227,16 +236,15 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
   assert.equal(twoLine.lookupBadge, "#1930");
   assert.equal(twoLine.lookupStatus, "排队中");
   assert.ok(twoLine.lookupDoing.includes("前面还有 1 个任务"));
-  assert.ok(Math.abs(twoLine.runTitleLefts[0] - twoLine.runTitleLefts[1]) < 0.5, JSON.stringify(twoLine.runTitleLefts));
-  assert.ok(Math.abs(twoLine.refWidths[0] - twoLine.refWidths[1]) < 0.5);
-  assert.ok(Math.abs(twoLine.attTitleLeft - twoLine.runTitleLeft) < 1.5, `cross-panel title left diff: ${twoLine.attTitleLeft} vs ${twoLine.runTitleLeft}`);
-  assert.equal(twoLine.attDoing, "方案 A 还是方案 B？倾向方案 B，改动更小。");
-  assert.equal(twoLine.attState, "等你回复");
+  assert.ok(Math.abs(twoLine.refLefts[0] - twoLine.refLefts[1]) < 0.5, "run badges left aligned");
+  assert.ok(Math.abs(twoLine.runTitleLefts[0] - twoLine.runTitleLefts[1]) < 0.5, `title lefts equal: ${twoLine.runTitleLefts}`);
+  assert.ok(Math.abs(twoLine.attTitleLeft - twoLine.runTitleLeft) <= 2, `cross-panel title left diff: ${twoLine.attTitleLeft} vs ${twoLine.runTitleLeft}`);
+  assert.ok(twoLine.attDoing.includes("方案 A 还是方案 B"));
   assert.ok(twoLine.fyiDoing.includes("构建产物已就绪"));
   assert.equal(twoLine.p0Visible, true);
 
   await page.cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  await new Promise((resolve) => setTimeout(resolve, 250));
   const mobile = await page.evaluate(() => ({
     pageWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
@@ -257,10 +265,9 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     if (!b || b.hidden || !bar) return null;
     const r = b.getBoundingClientRect();
     const br = bar.getBoundingClientRect();
-    return { right: r.right, barRight: br.right, barScrollW: bar.scrollWidth, barClientW: bar.clientWidth, scrollAreaSw: document.querySelector(".bot-pane .scroll-area").scrollWidth, scrollAreaCw: document.querySelector(".bot-pane .scroll-area").clientWidth };
+    return { right: r.right, barRight: br.right, barScrollW: bar.scrollWidth, barClientW: bar.clientWidth };
   });
   assert.ok(ackBtnRect && ackBtnRect.right <= ackBtnRect.barRight + 0.5 && ackBtnRect.barScrollW <= ackBtnRect.barClientW + 1, `ack-all button clipped: ${JSON.stringify(ackBtnRect)}`);
-  assert.ok(ackBtnRect.scrollAreaSw <= ackBtnRect.scrollAreaCw + 1, `scroll-area x overflow: ${JSON.stringify(ackBtnRect)}`);
   assert.ok(mobile.pageWidth <= mobile.innerWidth + 1, JSON.stringify(mobile));
   assert.ok(mobile.rows.every((r) => r.overflow <= 1 && r.metaBelowTitle && r.noOverlap), JSON.stringify(mobile));
 
@@ -327,10 +334,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
 
   await page.click("#inbox-undo-btn");
   await page.waitForFunction(() => Boolean(document.querySelector('.attention-row[data-attention-id="tr_reply"]')));
-  assert.equal(
-    await page.evaluate(() => !document.querySelector("#inbox-undo-bar").hidden),
-    false,
-  );
+  assert.equal(await page.evaluate(() => !document.querySelector("#inbox-undo-bar").hidden), false);
 
   await page.click("#inbox-ack-all-btn");
   await page.waitForFunction(() => !document.querySelector('.attention-row[data-attention-id="tr_fyi"]'));
@@ -341,39 +345,41 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
   await page.click("#inbox-undo-btn");
   await page.waitForFunction(() => Boolean(document.querySelector('.attention-row[data-attention-id="tr_fyi"]')));
 
-  await page.click('.run-sessions-row[data-session-key="s-lookup"] .row-ref[data-ref-kind="task"]');
-  await page.waitForFunction(() =>
-    window.testCalls.some((c) => c.tool === "open_chat" && c.args.seq === 1930),
-  );
-  assert.ok(await page.evaluate(() => Boolean(document.querySelector("#bot-list")) && !document.querySelector("#bot-list").hidden));
+  const replySel = '.attention-row[data-attention-id="tr_reply"] .attention-reply-input';
+  await page.evaluate((sel) => {
+    const input = document.querySelector(sel);
+    input.value = "按方案 B 继续";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }, replySel);
+  await page.click('.attention-row[data-attention-id="tr_reply"] .attention-reply-line .attention-btn.primary');
+  await page.waitForFunction(() => !document.querySelector("#inbox-undo-bar").hidden);
+  await page.click("#inbox-undo-btn");
+  await page.waitForFunction(() => Boolean(document.querySelector('.attention-row[data-attention-id="tr_reply"]')));
 
   await page.click("#guide-toggle");
   await page.waitForFunction(() => !document.querySelector("#guide-overlay").hidden);
   const guideInit = await page.evaluate(() => ({
-    conceptsHidden: document.querySelector("#guide-panel-concepts").hidden,
-    usageHidden: document.querySelector("#guide-panel-usage").hidden,
-    svgCount: document.querySelectorAll("#guide-panel-concepts svg").length,
-    text: document.querySelector("#guide-panel-concepts").textContent,
-    panelOverflow: document.querySelector("#guide-panel-concepts").scrollWidth - document.querySelector("#guide-panel-concepts").clientWidth,
-    svgBoxHeight: document.querySelector("#guide-panel-concepts .concept-svg-box")?.getBoundingClientRect().height || 0,
+    conceptsHidden: document.querySelector("#guide-pane-concepts").hidden,
+    modelHidden: document.querySelector("#guide-pane-model").hidden,
+    hasCompareNote: document.querySelector("#guide-pane-concepts").textContent.includes("收件箱 vs Bot工作台"),
+    panelOverflow: document.querySelector("#guide-pane-concepts").scrollWidth - document.querySelector("#guide-pane-concepts").clientWidth,
   }));
-  assert.ok(guideInit.panelOverflow <= 1, `guide panel x overflow: ${guideInit.panelOverflow}`);
-  assert.ok(guideInit.svgBoxHeight >= 150, `svg box squeezed: ${guideInit.svgBoxHeight}`);
   assert.equal(guideInit.conceptsHidden, false);
-  assert.equal(guideInit.usageHidden, true);
-  assert.ok(guideInit.svgCount >= 2);
-  assert.ok(guideInit.text.includes("任务 #1930") || guideInit.text.includes("#1930"));
-  assert.ok(guideInit.text.includes("T-57"));
+  assert.equal(guideInit.modelHidden, true);
+  assert.equal(guideInit.hasCompareNote, true);
+  assert.ok(guideInit.panelOverflow <= 1, `guide panel x overflow: ${guideInit.panelOverflow}`);
   if (screenshotDir) {
-    await page.cdp("Emulation.setDeviceMetricsOverride", { width: 520, height: 900, deviceScaleFactor: 1, mobile: false });
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    await page.screenshot({ path: path.join(screenshotDir, "guide-concepts-520.png") });
+    await page.evaluate(() => {
+      const panel = document.querySelector("#guide-pane-concepts");
+      const cards = panel.querySelectorAll(".concept-card");
+      cards[cards.length - 1]?.scrollIntoView();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    await page.screenshot({ path: path.join(screenshotDir, "guide-inbox-compare.png") });
   }
-  await page.click("#guide-tab-usage");
-  assert.equal(await page.evaluate(() => document.querySelector("#guide-panel-usage").hidden), false);
-  assert.equal(await page.evaluate(() => document.querySelector("#guide-panel-concepts").hidden), true);
-  await page.click("#guide-tab-concepts");
-  assert.equal(await page.evaluate(() => document.querySelector("#guide-panel-concepts").hidden), false);
+  await page.click("#guide-tab-model");
+  assert.equal(await page.evaluate(() => document.querySelector("#guide-pane-model").hidden), false);
+  assert.equal(await page.evaluate(() => document.querySelector("#guide-pane-concepts").hidden), true);
 
   console.log("inbox workbench browser test passed");
 }

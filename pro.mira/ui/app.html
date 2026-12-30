@@ -3918,9 +3918,15 @@
       flex: none;
     }
 
+    .bot-head {
+      flex-wrap: wrap;
+    }
+
     .bot-head-right {
-      flex-wrap: nowrap;
-      max-width: 72%;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .run-pill,
@@ -4232,14 +4238,54 @@
       flex: none;
     }
 
-    @media (max-width: 420px) {
-      .run-model {
-        max-width: 64px;
+    @media (max-width: 520px) {
+      .run-sessions-row {
+        min-height: 24px;
+        padding: 1px 0;
+        gap: 4px;
       }
 
-      .run-open-btn {
+      .run-sessions-info {
+        flex-wrap: nowrap;
+      }
+
+      .run-actions {
+        flex-wrap: nowrap;
+        gap: 3px;
+      }
+
+      .run-open-btn,
+      .run-sync-btn {
+        min-height: 21px;
+        height: 21px;
         padding: 0 5px;
-        font-size: 10.5px;
+        font-size: 10px;
+      }
+
+      .run-status {
+        height: 19px;
+        min-height: 19px;
+        font-size: 10px;
+      }
+
+      .run-model {
+        max-width: 52px;
+        font-size: 10px;
+      }
+
+      .run-sessions-meta {
+        gap: 3px;
+      }
+
+      .run-queue-chip {
+        height: 16px;
+        font-size: 9px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .run-model {
+        max-width: 48px;
       }
 
       .attention-chip {
@@ -4247,8 +4293,451 @@
       }
     }
 
-    :root {
-      --ref-badge-w: 44px;
+    /* 0.9.23 查看/编辑双模式、紧凑事项按钮、纸飞机关系动画 */
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      display: block;
+      overflow: hidden;
+    }
+
+    .pane-actions {
+      flex: none;
+    }
+
+    .refresh-icon-btn,
+    .icon-btn.refresh-icon-btn {
+      display: inline-grid;
+      width: 30px;
+      height: 30px;
+      min-height: 30px;
+      padding: 0;
+      place-items: center;
+      border: 1px solid color-mix(in srgb, var(--border) 72%, var(--primary));
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--card) 82%, var(--background));
+      color: var(--foreground);
+      cursor: pointer;
+    }
+
+    .refresh-icon-btn svg {
+      display: block;
+      width: 16px;
+      height: 16px;
+    }
+
+    .refresh-icon-btn.refreshing svg {
+      animation: refresh-icon-spin 0.9s linear infinite;
+    }
+
+    .refresh-icon-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    @keyframes refresh-icon-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .list-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 2px 0 4px;
+    }
+
+    .list-toolbar .segmented-group {
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+      margin: 0;
+      padding: 2px;
+      gap: 2px;
+      border: 1px solid color-mix(in srgb, var(--border) 92%, var(--muted-foreground));
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--muted-foreground) 11%, var(--card));
+    }
+
+    .list-toolbar .segmented-group button,
+    .list-toolbar .bot-scope-row button {
+      min-height: 24px;
+      height: 24px;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.2;
+      box-shadow: none;
+      cursor: pointer;
+    }
+
+    .list-toolbar .segmented-group button.active,
+    .list-toolbar .bot-scope-row button.active {
+      background: color-mix(in srgb, var(--primary) 12%, var(--card));
+      border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+    }
+
+    .attention-title {
+      flex: 1;
+    }
+
+    .attention-state {
+      flex: none;
+      font-size: 9.5px;
+      padding: 1px 4px;
+      line-height: 1.25;
+    }
+
+    .attention-doing {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      line-height: 1.3;
+    }
+
+    .attention-doing-text {
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow: hidden;
+      color: var(--muted-foreground);
+      font-size: 10.5px;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .attention-doing-actions {
+      flex: none;
+      margin-left: auto;
+    }
+
+    .attention-btn,
+    .attention-chip {
+      height: 21px;
+      min-height: 21px;
+      padding: 0 6px;
+      font-size: 10px;
+      font-weight: 550;
+      line-height: 1.2;
+      border-radius: 4px;
+    }
+
+    .attention-chip {
+      max-width: 100px;
+      font-size: 10px;
+    }
+
+    .attention-reply-input {
+      height: 25px;
+      min-height: 25px;
+      padding: 0 6px;
+      font-size: 11px;
+    }
+
+    .attention-reply-line .attention-btn {
+      height: 25px;
+      min-height: 25px;
+      padding: 0 8px;
+      font-size: 10.5px;
+    }
+
+    .attention-inline-ack {
+      height: 21px;
+      min-height: 21px;
+      padding: 0 7px;
+      font-size: 10px;
+    }
+
+    .attention-handle {
+      gap: 4px;
+      padding-top: 3px;
+    }
+
+    .attention-feedback {
+      font-size: 10px;
+    }
+
+    .run-queue-chip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+      min-height: 0;
+      height: 18px;
+      margin-left: 2px;
+      padding: 0 5px;
+      border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--primary) 10%, var(--card));
+      color: var(--primary);
+      font-size: 9.5px;
+      font-weight: 650;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .run-queue-chip:hover {
+      background: color-mix(in srgb, var(--primary) 16%, var(--card));
+    }
+
+    .plane-token {
+      display: block;
+      width: 40px;
+      height: 40px;
+      background: transparent;
+      border-radius: 0;
+      box-shadow: none;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .plane-token .plane-flip {
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform-origin: center;
+    }
+
+    .plane-token svg.plane-svg {
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 40px;
+      height: 24px;
+      overflow: visible;
+      filter: drop-shadow(0 5px 6px rgb(37 99 235 / 28%));
+    }
+
+    .plane-route-tag {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 59;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: calc(100vw - 16px);
+      padding: 2px 7px;
+      border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--card) 96%, transparent);
+      color: var(--foreground);
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgb(15 23 42 / 12%);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .plane-route-tag .route-kind {
+      padding: 0 4px;
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--primary) 11%, transparent);
+      color: var(--primary);
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+
+    .plane-landing-ring {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 58;
+      width: 40px;
+      height: 40px;
+      border: 2px solid var(--primary);
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--primary) 8%, transparent);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    .id-chip-fixed {
+      width: 48px;
+      min-width: 48px;
+      max-width: 48px;
+      margin-right: 0;
+      padding: 0 2px;
+      justify-content: center;
+      text-align: center;
+      flex: none;
+      border-radius: 4px;
+      font-size: 9.5px;
+    }
+
+    .run-task-chip {
+      border: 1px solid color-mix(in srgb, var(--muted-foreground) 22%, transparent);
+      background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+      color: var(--foreground);
+      font-weight: 650;
+    }
+
+    .run-task-chip:hover {
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      color: var(--primary);
+    }
+
+    .id-chip-placeholder {
+      display: inline-block;
+      height: 17px;
+      flex: none;
+      visibility: hidden;
+    }
+
+    .guide-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 16px 8px;
+      border-bottom: 1px solid var(--border);
+      flex: none;
+    }
+
+    .guide-tabs button {
+      min-height: 28px;
+      height: 28px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--card);
+      color: var(--muted-foreground);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .guide-tabs button.active {
+      background: color-mix(in srgb, var(--primary) 11%, var(--card));
+      border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+      color: var(--primary);
+    }
+
+    #guide-pane-concepts {
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+
+    .concept-diagram {
+      margin: 0;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--background);
+    }
+
+    .concept-diagram svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .concept-diagram figcaption {
+      margin-top: 4px;
+      color: var(--muted-foreground);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 8px;
+    }
+
+    .concept-card {
+      padding: 10px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--card);
+    }
+
+    .concept-card h3 {
+      margin: 0 0 5px;
+      font-size: 12.5px;
+      line-height: 1.35;
+    }
+
+    .concept-card p {
+      margin: 0 0 4px;
+      color: var(--foreground);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .concept-card p.concept-muted {
+      color: var(--muted-foreground);
+      font-size: 11px;
+    }
+
+    .concept-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      margin-right: 5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--primary) 11%, transparent);
+      color: var(--primary);
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .concept-badge.task {
+      background: color-mix(in srgb, var(--muted-foreground) 13%, transparent);
+      color: var(--foreground);
+    }
+
+    .concept-badge.warn {
+      background: color-mix(in srgb, var(--warn) 13%, transparent);
+      color: var(--warn);
+    }
+
+    .concept-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .concept-table {
+      width: 100%;
+      min-width: 520px;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+
+    .concept-table th,
+    .concept-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.4;
+    }
+
+    .concept-table th {
+      background: color-mix(in srgb, var(--muted) 45%, var(--card));
+      color: var(--muted-foreground);
+      font-weight: 650;
+    }
+
+    .concept-table tr:last-child td {
+      border-bottom: 0;
     }
 
     .inbox-view-bar {
@@ -4256,10 +4745,9 @@
       align-items: center;
       flex-wrap: nowrap;
       gap: 3px;
-      padding: 5px 4px 6px;
+      padding: 4px 4px 2px;
       overflow-x: auto;
       scrollbar-width: none;
-      border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
     }
 
     .inbox-view-bar::-webkit-scrollbar {
@@ -4280,7 +4768,7 @@
       line-height: 1;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       cursor: pointer;
     }
 
@@ -4308,7 +4796,7 @@
       flex: none;
       height: 22px;
       min-height: 22px;
-      padding: 0 7px;
+      padding: 0 6px;
       border-radius: 4px;
       border: 1px solid var(--border);
       background: var(--card);
@@ -4321,6 +4809,20 @@
     #inbox-ack-all-btn:hover:not(:disabled) {
       color: var(--foreground);
       border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+    }
+
+    .bot-pane .scroll-area {
+      overflow-x: hidden;
+    }
+
+    #guide-pane-concepts {
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: max-content;
+      align-content: start;
+    }
+
+    #guide-pane-concepts > * {
+      min-width: 0;
     }
 
     .inbox-banner,
@@ -4351,6 +4853,31 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .inbox-undo-btn {
+      flex: none;
+      height: 22px;
+      min-height: 22px;
+      padding: 0 8px;
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--primary) 10%, var(--card));
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .inbox-undo-close {
+      flex: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 4px;
     }
 
     .inbox-banner {
@@ -4448,80 +4975,30 @@
       white-space: nowrap;
     }
 
-    .row-ref {
-      grid-column: 1;
-      grid-row: 1 / span 2;
-      width: 100%;
-      min-width: 0;
-      max-width: 100%;
-      height: 19px;
-      min-height: 19px;
-      margin: 0;
-      padding: 0 3px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
-      border-radius: 4px;
-      background: color-mix(in srgb, var(--primary) 8%, var(--card));
-      color: var(--primary);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 10px;
-      font-weight: 650;
-      font-variant-numeric: tabular-nums;
-      line-height: 1;
-      white-space: nowrap;
-      overflow: hidden;
-      cursor: pointer;
-      flex: none;
-      text-align: center;
-    }
-
-    button.row-ref:hover {
-      background: color-mix(in srgb, var(--primary) 15%, var(--card));
-    }
-
-    .row-ref.is-task {
-      border-color: var(--border);
-      background: color-mix(in srgb, var(--border) 24%, var(--card));
-      color: var(--muted-foreground);
-    }
-
-    .row-ref.is-empty {
-      visibility: hidden;
-      pointer-events: none;
-    }
-
     .run-sessions-row {
-      grid-template-columns: minmax(0, 1fr) auto;
       align-items: start;
       column-gap: 6px;
-      row-gap: 0;
       min-height: 0;
       padding: 5px 0 6px;
     }
 
     .run-sessions-info {
       display: grid;
-      grid-template-columns: var(--ref-badge-w) minmax(0, 1fr);
-      column-gap: 6px;
-      row-gap: 2px;
-      align-items: start;
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 3px;
       min-width: 0;
     }
 
     .run-sessions-title {
-      grid-column: 2;
-      grid-row: 1;
       display: flex;
       align-items: center;
       gap: 5px;
       width: 100%;
       min-width: 0;
-      overflow: hidden;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 550;
-      line-height: 1.4;
+      line-height: 1.35;
+      overflow: hidden;
     }
 
     .run-sessions-title-text {
@@ -4546,19 +5023,7 @@
       white-space: nowrap;
     }
 
-    .row-time {
-      flex: none;
-      font-size: 10px;
-      font-weight: 400;
-      color: var(--muted-foreground);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      opacity: 0.88;
-    }
-
     .run-sessions-meta {
-      grid-column: 2;
-      grid-row: 2;
       display: flex;
       align-items: center;
       flex-wrap: nowrap;
@@ -4566,35 +5031,9 @@
       min-width: 0;
       width: 100%;
       overflow: hidden;
-      margin: 0;
     }
 
-    .run-status {
-      flex: none;
-      height: 18px;
-      min-height: 18px;
-      padding: 0 5px;
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: 650;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      white-space: nowrap;
-      text-decoration: none;
-      cursor: default;
-    }
-
-    button.run-status {
-      cursor: pointer;
-    }
-
-    .run-status.queued {
-      background: color-mix(in srgb, var(--muted-foreground) 14%, transparent);
-      color: var(--muted-foreground);
-    }
-
-    .run-doing {
+    .run-doing-text {
       flex: 1 1 auto;
       min-width: 0;
       overflow: hidden;
@@ -4602,7 +5041,7 @@
       white-space: nowrap;
       font-size: 11px;
       color: var(--muted-foreground);
-      line-height: 1.4;
+      line-height: 1.35;
     }
 
     .run-sessions-row .run-actions {
@@ -4613,130 +5052,19 @@
       flex: none;
     }
 
-    .run-sessions-row .run-open-btn {
-      min-height: 22px;
-      height: 22px;
-      padding: 0 7px;
-      font-size: 10.5px;
-    }
-
-    .attention-row {
-      gap: 4px;
-      padding: 6px 0 7px;
-    }
-
-    .attention-row-top {
-      align-items: flex-start;
-      gap: 6px;
-    }
-
-    .attention-info {
-      display: grid;
-      grid-template-columns: var(--ref-badge-w) minmax(0, 1fr);
-      column-gap: 6px;
-      row-gap: 2px;
-      align-items: start;
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-
-    .attention-sub-line .attention-icon-btn {
-      width: 20px;
-      height: 20px;
-      min-height: 20px;
-      border-color: transparent;
-      background: transparent;
-    }
-
-    .attention-sub-line .attention-icon-btn:hover:not(:disabled) {
-      border-color: var(--border);
-      background: color-mix(in srgb, var(--border) 22%, var(--card));
-    }
-
-    .attention-sub-line .attention-icon-btn.active {
-      background: color-mix(in srgb, var(--primary) 12%, transparent);
-      border-color: transparent;
-      color: var(--primary);
-    }
-
-    .attention-line-1 {
-      grid-column: 2;
-      grid-row: 1;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-      width: 100%;
-    }
-
-    .attention-title {
-      flex: 1 1 auto;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      line-height: 1.4;
-    }
-
-    .attention-sub-line {
-      grid-column: 2;
-      grid-row: 2;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      min-width: 0;
-      width: 100%;
-      overflow: hidden;
-    }
-
-    .attention-state {
-      flex: none;
-      margin: 0;
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: 650;
-      line-height: 1.35;
-      white-space: nowrap;
-    }
-
-    .attention-state.tone-quiet {
-      background: color-mix(in srgb, var(--muted-foreground) 13%, transparent);
+    .run-status.queued {
+      background: color-mix(in srgb, var(--muted-foreground) 14%, transparent);
       color: var(--muted-foreground);
-    }
-
-    .attention-state.tone-ok {
-      background: color-mix(in srgb, var(--ok) 13%, transparent);
-      color: var(--ok);
-    }
-
-    .attention-state.tone-err {
-      background: color-mix(in srgb, var(--bad) 14%, transparent);
-      color: var(--bad);
-    }
-
-    .attention-doing {
-      flex: 1 1 auto;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: 11px;
-      color: var(--muted-foreground);
-      line-height: 1.4;
     }
 
     .attention-icon-btn {
-      width: 22px;
-      height: 22px;
-      min-height: 22px;
+      width: 20px;
+      height: 20px;
+      min-height: 20px;
       padding: 0;
-      border: 1px solid var(--border);
+      border: 1px solid transparent;
       border-radius: 4px;
-      background: var(--card);
+      background: transparent;
       color: var(--muted-foreground);
       display: inline-flex;
       align-items: center;
@@ -4747,18 +5075,18 @@
 
     .attention-icon-btn:hover:not(:disabled) {
       color: var(--foreground);
+      border-color: var(--border);
       background: color-mix(in srgb, var(--border) 22%, var(--card));
     }
 
     .attention-icon-btn.active {
       color: var(--primary);
-      border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
-      background: color-mix(in srgb, var(--primary) 10%, var(--card));
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
     }
 
     .attention-icon-btn svg {
-      width: 12px;
-      height: 12px;
+      width: 11.5px;
+      height: 11.5px;
       display: block;
     }
 
@@ -4789,165 +5117,6 @@
     .inbox-snooze-menu button:hover {
       background: color-mix(in srgb, var(--primary) 10%, var(--card));
     }
-
-    .inbox-busy-mask {
-      font-size: 10px;
-      color: var(--muted-foreground);
-    }
-
-    .guide-overlay {
-      grid-template-columns: minmax(0, 1fr);
-      justify-items: center;
-    }
-
-    .guide-sheet {
-      min-width: 0;
-      max-width: 100%;
-      border-radius: 6px;
-    }
-
-    @media (max-width: 680px) {
-      .guide-sheet {
-        width: 100%;
-        border-radius: 6px;
-      }
-    }
-
-    .guide-scroll {
-      grid-template-columns: minmax(0, 1fr);
-      grid-auto-rows: max-content;
-      align-content: start;
-      min-width: 0;
-    }
-
-    .guide-scroll > *,
-    .concept-guide .guide-section {
-      min-width: 0;
-    }
-
-    table.concept-table {
-      min-width: 0;
-      table-layout: fixed;
-      width: 100%;
-    }
-
-    .concept-table thead th {
-      position: static;
-      z-index: auto;
-      white-space: normal;
-      padding: 6px 7px;
-      font-size: 11px;
-      background: color-mix(in srgb, var(--border) 14%, transparent);
-    }
-
-    .concept-table tbody td {
-      padding: 6px 7px;
-      vertical-align: top;
-      font-size: 11px;
-    }
-
-    .concept-table th,
-    .concept-table td {
-      overflow-wrap: break-word;
-      word-break: break-word;
-    }
-
-    .bot-pane .scroll-area {
-      overflow-x: hidden;
-    }
-
-    .concept-guide .guide-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    @media (max-width: 680px) {
-      .concept-guide .guide-grid {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
-
-    .concept-svg-box {
-      overflow: hidden;
-    }
-
-    .guide-tabs {
-      display: flex;
-      gap: 6px;
-      padding: 8px 16px 0;
-      min-width: 0;
-      flex: none;
-    }
-
-    .guide-tab {
-      flex: 1 1 0;
-      min-height: 28px;
-      padding: 0 10px;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      background: var(--card);
-      color: var(--muted-foreground);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .guide-tab.active,
-    .guide-tab[aria-pressed="true"] {
-      border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
-      background: color-mix(in srgb, var(--primary) 9%, var(--card));
-      color: var(--primary);
-    }
-
-    .concept-guide .guide-section {
-      margin-bottom: 10px;
-    }
-
-    .concept-svg-box {
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: color-mix(in srgb, var(--border) 10%, var(--card));
-      padding: 6px;
-      margin: 6px 0 10px;
-    }
-
-    .concept-svg-box svg {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-
-    .concept-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 11.5px;
-      margin: 6px 0 4px;
-    }
-
-    .concept-table th,
-    .concept-table td {
-      text-align: left;
-      padding: 6px 7px;
-      border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
-      vertical-align: top;
-      line-height: 1.45;
-    }
-
-    .concept-table th {
-      font-weight: 650;
-      color: var(--muted-foreground);
-      background: color-mix(in srgb, var(--border) 14%, transparent);
-    }
-
-    .concept-pill {
-      display: inline-block;
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 10.5px;
-      padding: 1px 5px;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      margin-right: 4px;
-    }
   </style>
 </head>
 <body>
@@ -4955,9 +5124,31 @@
     <section class="card bot-pane" aria-label="Bot 列表">
       <div class="pane-head">
         <div class="pane-title">
-          <svg id="brand-mark" class="brand-mark" viewBox="0 0 100 100" aria-hidden="true">
-            <path d="M27 73H70C81 73 90 64 90 53C90 43 83 35 74 33C72 21 62 12 49 12C37 12 27 20 24 31C14 32 7 39 7 49C7 62 16 73 27 73Z" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="round"/>
-            <path d="M42 49V59M58 49V59" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+          <svg id="brand-mark" class="brand-mark" viewBox="0 0 1024 1024" aria-hidden="true">
+            <defs>
+              <linearGradient id="bm-frame-g" x1="110" y1="70" x2="900" y2="940" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#2f6bff"/>
+                <stop offset=".52" stop-color="#2563eb"/>
+                <stop offset="1" stop-color="#1d4ed8"/>
+              </linearGradient>
+              <linearGradient id="bm-paper-g" x1="160" y1="120" x2="860" y2="900" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#fffefb"/>
+                <stop offset="1" stop-color="#f4efe4"/>
+              </linearGradient>
+            </defs>
+            <rect x="54" y="54" width="916" height="916" rx="230" fill="url(#bm-frame-g)"/>
+            <rect x="66" y="66" width="892" height="892" rx="220" fill="none" stroke="#ffffff" stroke-opacity=".2" stroke-width="10"/>
+            <rect x="92" y="92" width="840" height="840" rx="186" fill="url(#bm-paper-g)"/>
+            <circle cx="816" cy="206" r="15" fill="#f4b13a"/>
+            <circle cx="854" cy="206" r="7" fill="#45bfa0"/>
+            <circle cx="196" cy="820" r="10" fill="#bfcaf2"/>
+            <g fill="#2563eb">
+              <rect x="256" y="572" width="512" height="256" rx="128"/>
+              <circle cx="416" cy="579" r="134"/>
+              <circle cx="576" cy="540" r="160"/>
+            </g>
+            <rect x="411" y="601" width="67" height="122" rx="33" fill="#ffffff"/>
+            <rect x="546" y="601" width="67" height="122" rx="33" fill="#ffffff"/>
           </svg>
           <div class="pane-heading">
             <div class="pane-title-line">
@@ -4976,7 +5167,9 @@
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5c2.4-.5 4.4 0 6.5 1.4v10c-2.1-1.4-4.1-1.9-6.5-1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16.5 4.5c-2.4-.5-4.4 0-6.5 1.4v10c2.1-1.4 4.1-1.9 6.5-1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
             <span>指南</span>
           </button>
-          <button id="edit-mode-toggle" class="edit-mode-btn" type="button" aria-pressed="false" title="默认只读工作台；点击进入编辑模式修改模型与启停 Bot">编辑</button>
+          <button id="refresh" class="icon-btn refresh-icon-btn" type="button" aria-label="刷新" title="刷新 Bot 配置、运行状态与待办事项">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.8 6.3A6.2 6.2 0 1 0 16.2 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M15.8 3.4v3.4h-3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
           <button id="sync-settings-toggle" class="icon-btn" type="button" aria-label="设置" title="设置（同步与显示）" aria-expanded="false" aria-controls="sync-settings-overlay">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.43 7.43 0 0 0 .05-.94 7.43 7.43 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7.3 7.3 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.43 7.43 0 0 0-.05.94 7.43 7.43 0 0 0 .05.94L2.86 14.52a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96a7.3 7.3 0 0 0 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7.3 7.3 0 0 0 1.62-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
           </button>
@@ -5004,11 +5197,14 @@
       </div>
 
       <div class="list-toolbar">
-        <div id="bot-scope-row" class="bot-scope-row" role="group" aria-label="Bot 显示范围">
-          <button id="bot-scope-related" type="button" class="active" aria-pressed="true" title="只显示有运行、等待、报错或待办事项的 Bot">相关 BOT</button>
-          <button id="bot-scope-all" type="button" aria-pressed="false" title="显示全部 Bot">全部 BOT</button>
+        <div id="mode-switch" class="segmented-group mode-switch" role="group" aria-label="工作台模式">
+          <button id="view-mode-toggle" type="button" class="active" aria-pressed="true" title="查看模式（默认）：只看运行状态并直接处理待办">查看模式</button>
+          <button id="edit-mode-toggle" type="button" aria-pressed="false" title="编辑模式：修改模型、同步会话与启停 Bot">编辑模式</button>
         </div>
-        <button id="refresh" class="toolbar-refresh-btn" type="button" title="刷新 Bot 配置、运行状态与待办事项">刷新</button>
+        <div id="bot-scope-row" class="segmented-group bot-scope-row" role="group" aria-label="Bot 显示范围">
+          <button id="bot-scope-all" type="button" aria-pressed="false" title="显示全部 Bot">全部 BOT</button>
+          <button id="bot-scope-related" type="button" class="active" aria-pressed="true" title="只显示有运行、等待、报错、待办事项的 Bot（主 Bot 始终显示）">相关 BOT</button>
+        </div>
       </div>
       <div id="inbox-view-bar" class="inbox-view-bar" role="group" aria-label="事项视图筛选">
         <button type="button" class="inbox-view-chip active" data-inbox-view="all" aria-pressed="true">全部</button>
@@ -5016,7 +5212,7 @@
         <button type="button" class="inbox-view-chip" data-inbox-view="running" aria-pressed="false">进行中<span id="inbox-count-running" class="ib-count"></span></button>
         <button type="button" class="inbox-view-chip" data-inbox-view="snoozed" aria-pressed="false">已延后<span id="inbox-count-snoozed" class="ib-count"></span></button>
         <button type="button" class="inbox-view-chip" data-inbox-view="recent" aria-pressed="false">已处理</button>
-        <button id="inbox-ack-all-btn" type="button" hidden title="把所有「待你看 / 知会」事项标为知道了（不会动需要回复的事项，可在 8 秒内撤销）">知会全知道</button>
+        <button id="inbox-ack-all-btn" type="button" hidden title="把所有「待你看 / 知会」事项标为知道了（不会动需要回复的事项，可在 8 秒内撤销）">全部知道</button>
       </div>
       <div id="status-inline-alert" class="status-inline-alert" role="status" hidden>
         <span id="status-inline-alert-text"></span>
@@ -5026,8 +5222,8 @@
       <div class="scroll-area">
         <div id="inbox-undo-bar" class="inbox-undo-bar" role="status" hidden>
           <span id="inbox-undo-text" class="undo-text"></span>
-          <button id="inbox-undo-btn" type="button" class="attention-btn">撤销</button>
-          <button id="inbox-undo-close" class="guide-close" type="button" aria-label="关闭撤销提示" title="关闭">×</button>
+          <button id="inbox-undo-btn" type="button" class="inbox-undo-btn">撤销</button>
+          <button id="inbox-undo-close" class="inbox-undo-close" type="button" aria-label="关闭撤销提示" title="关闭">×</button>
         </div>
         <div id="inbox-p0-banner" class="inbox-banner" role="alert" hidden>
           <span class="p0-tag">紧急</span>
@@ -5142,6 +5338,7 @@
         <button id="select-all" type="button">全选</button>
         <button id="clear-selection" type="button">取消</button>
       </div>
+
       <span class="spacer"></span>
       <button id="apply" type="button" class="primary" disabled>应用</button>
     </section>
@@ -5255,130 +5452,122 @@
       <header class="guide-head">
         <div>
           <span class="guide-kicker">图文使用指南</span>
-          <h2 id="guide-title">Bot、事项、任务、会话关系图解</h2>
+          <h2 id="guide-title">Bot 工作台使用指南</h2>
         </div>
         <button id="guide-close" class="guide-close" type="button" aria-label="关闭使用指南" title="关闭">×</button>
       </header>
-      <div class="guide-tabs" role="group" aria-label="指南内容切换">
-        <button id="guide-tab-concepts" class="guide-tab active" type="button" aria-pressed="true" aria-controls="guide-panel-concepts">概念关系图解</button>
-        <button id="guide-tab-usage" class="guide-tab" type="button" aria-pressed="false" aria-controls="guide-panel-usage">模型与预设指南</button>
-      </div>
-      <div id="guide-panel-concepts" class="guide-scroll concept-guide" aria-label="概念关系图解">
-        <div class="guide-grid">
-          <section class="guide-section">
-            <h3>一句话先记住</h3>
-            <p><strong>Bot</strong> 是「谁来做」；<strong>任务</strong> 是你交办的一次具体工作（编号 <code>#1930</code>）；<strong>事项</strong> 是登记上墙、方便长期跟踪的工单（编号 <code>T-57</code>）；<strong>会话</strong> 是 Bot 干活的那条执行线程（session）。</p>
-          </section>
-        </div>
+          <div class="guide-tabs" role="tablist" aria-label="指南内容">
+            <button id="guide-tab-concepts" type="button" role="tab" aria-selected="true" class="active" aria-controls="guide-pane-concepts">Bot / 任务 / 事项 / 会话关系</button>
+            <button id="guide-tab-model" type="button" role="tab" aria-selected="false" aria-controls="guide-pane-model">换模型与规则预设</button>
+          </div>
+          <div id="guide-pane-concepts" class="guide-scroll" role="tabpanel" aria-labelledby="guide-tab-concepts">
+            <div class="concept-wrap">
+              <figure class="concept-diagram">
+                <svg viewBox="0 0 740 316" role="img" aria-label="Bot、任务、事项、会话与收件箱待办的关系图">
+                  <defs>
+                    <marker id="c-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="#3b82f6"/>
+                    </marker>
+                  </defs>
+                  <text x="18" y="24" font-size="12.5" font-weight="700" fill="currentColor">一句话记住：Bot 是「谁来做」，任务 是「要做哪件事」，会话 是「这一次怎么跑」，事项 是「登记了 T 号的正式工作项」。</text>
 
-        <div class="concept-svg-box" role="img" aria-label="Bot、任务、会话、事项关系示意图">
-          <svg viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <marker id="cg-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 9 5 L 0 9 z" fill="#7c8aa5"></path>
-              </marker>
-            </defs>
-            <rect x="18" y="92" width="104" height="64" rx="6" fill="#eef3ff" stroke="#b8c7f0"></rect>
-            <text x="70" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#243a7a">你</text>
-            <text x="70" y="138" text-anchor="middle" font-size="11" fill="#55638a">提需求 / 派活</text>
+                  <g style="color:var(--primary)">
+                    <line x1="144" y1="96" x2="184" y2="96" stroke="currentColor" stroke-width="1.6" marker-end="url(#c-arrow)"/>
+                    <line x1="328" y1="96" x2="368" y2="96" stroke="currentColor" stroke-width="1.6" marker-end="url(#c-arrow)"/>
+                    <line x1="518" y1="96" x2="558" y2="96" stroke="currentColor" stroke-width="1.6" marker-end="url(#c-arrow)"/>
+                  </g>
+                  <text x="164" y="85" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">派发</text>
+                  <text x="348" y="85" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">执行</text>
+                  <text x="538" y="85" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">汇报</text>
 
-            <rect x="176" y="24" width="126" height="58" rx="6" fill="#f3f0ff" stroke="#c9bdf2"></rect>
-            <text x="239" y="47" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4b2f9e">Bot（助手）</text>
-            <text x="239" y="66" text-anchor="middle" font-size="10.5" fill="#6d5ba6">角色与人格 · 默认模型</text>
+                  <rect x="16" y="56" width="128" height="80" rx="6" fill="color-mix(in srgb, var(--primary) 9%, var(--card))" stroke="color-mix(in srgb, var(--primary) 32%, var(--border))"/>
+                  <text x="80" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="var(--primary)">Bot 助手</text>
+                  <text x="80" y="104" text-anchor="middle" font-size="10.5" fill="var(--foreground)">长期角色与默认模型</text>
+                  <text x="80" y="122" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">例如：Mira Bot、研发</text>
 
-            <rect x="176" y="168" width="126" height="58" rx="6" fill="#eef8f1" stroke="#b6dfc2"></rect>
-            <text x="239" y="191" text-anchor="middle" font-size="13.5" font-weight="700" fill="#216b3b">会话 Session</text>
-            <text x="239" y="210" text-anchor="middle" font-size="10.5" fill="#4b8060">具体执行线程 · 可排队</text>
+                  <rect x="186" y="56" width="142" height="80" rx="6" fill="var(--card)" stroke="var(--border)"/>
+                  <text x="257" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">任务 #记录号</text>
+                  <text x="257" y="104" text-anchor="middle" font-size="10.5" fill="var(--foreground)">一件具体要做的事</text>
+                  <text x="257" y="122" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">如 #1930（任务记录号）</text>
 
-            <rect x="362" y="24" width="180" height="58" rx="6" fill="#fff7e8" stroke="#edd09a"></rect>
-            <text x="452" y="47" text-anchor="middle" font-size="13.5" font-weight="700" fill="#8a5512">任务 #1930</text>
-            <text x="452" y="66" text-anchor="middle" font-size="10.5" fill="#8c6b3a">一次交办的工作记录</text>
+                  <rect x="370" y="56" width="148" height="80" rx="6" fill="color-mix(in srgb, var(--ok) 8%, var(--card))" stroke="color-mix(in srgb, var(--ok) 28%, var(--border))"/>
+                  <text x="444" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">会话 Session</text>
+                  <text x="444" y="104" text-anchor="middle" font-size="10.5" fill="var(--foreground)">一次具体执行过程</text>
+                  <text x="444" y="122" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">运行 / 排队 N / 等待 / 报错</text>
 
-            <rect x="362" y="168" width="180" height="58" rx="6" fill="#fff0f1" stroke="#efb9c1"></rect>
-            <text x="452" y="191" text-anchor="middle" font-size="13.5" font-weight="700" fill="#9b263a">事项 T-57</text>
-            <text x="452" y="210" text-anchor="middle" font-size="10.5" fill="#96535d">长期跟踪的工单（可跨会话）</text>
+                  <rect x="560" y="56" width="166" height="80" rx="6" fill="color-mix(in srgb, var(--warn) 10%, var(--card))" stroke="color-mix(in srgb, var(--warn) 30%, var(--border))"/>
+                  <text x="643" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="var(--warn)">收件箱待办（triage）</text>
+                  <text x="643" y="104" text-anchor="middle" font-size="10.5" fill="var(--foreground)">等你回复 / 待你看</text>
+                  <text x="643" y="122" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">侧边栏常驻处理，不会被关掉</text>
 
-            <path d="M 122 106 C 150 106, 148 53, 176 53" fill="none" stroke="#7c8aa5" stroke-width="1.5" marker-end="url(#cg-arrow)"></path>
-            <path d="M 122 142 C 150 142, 148 197, 176 197" fill="none" stroke="#7c8aa5" stroke-width="1.5" marker-end="url(#cg-arrow)"></path>
-            <path d="M 302 53 L 362 53" fill="none" stroke="#7c8aa5" stroke-width="1.5" marker-end="url(#cg-arrow)"></path>
-            <path d="M 302 197 L 362 197" fill="none" stroke="#7c8aa5" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#cg-arrow)"></path>
-            <path d="M 240 82 L 240 168" fill="none" stroke="#7c8aa5" stroke-width="1.5" marker-end="url(#cg-arrow)"></path>
-            <path d="M 452 82 L 452 168" fill="none" stroke="#7c8aa5" stroke-width="1.5" marker-end="url(#cg-arrow)"></path>
-            <text x="332" y="44" text-anchor="middle" font-size="10" fill="#66728f">交办</text>
-            <text x="248" y="118" font-size="10" fill="#66728f">驱动会话执行</text>
-            <text x="248" y="136" font-size="10" fill="#66728f">1 个 Bot 可并行多路</text>
-            <text x="460" y="120" font-size="10" fill="#66728f">沉淀为</text>
-            <text x="328" y="190" text-anchor="middle" font-size="10" fill="#66728f">关联事项</text>
-          </svg>
-        </div>
+                  <rect x="186" y="206" width="142" height="80" rx="6" fill="color-mix(in srgb, var(--primary) 11%, var(--card))" stroke="color-mix(in srgb, var(--primary) 34%, var(--border))"/>
+                  <text x="257" y="234" text-anchor="middle" font-size="13" font-weight="700" fill="var(--primary)">事项 T-xx</text>
+                  <text x="257" y="254" text-anchor="middle" font-size="10.5" fill="var(--foreground)">正式登记到事项列表</text>
+                  <text x="257" y="272" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">如 T-57（事项编号）</text>
 
-        <div class="guide-grid">
-          <section class="guide-section">
-            <h3>Bot：谁来做</h3>
-            <p>Bot 是有名字、角色设定和默认模型的助手（如 Mira Bot、产品研发）。它自己有一个「默认模型」，同时可以被派很多活。</p>
-          </section>
-          <section class="guide-section">
-            <h3>任务 #xxxx：交办的一件活</h3>
-            <p>你每交办一次工作（包括只读查询 lookup）都会生成一条任务记录。未登记为事项的任务也有编号，就是话题根消息号，如 <span class="concept-pill">#1930</span>。</p>
-          </section>
-          <section class="guide-section">
-            <h3>事项 T-xx：贴墙上的工单</h3>
-            <p>需要跨轮次、跨会话长期跟踪或归档的工作会登记成事项，得到 <span class="concept-pill">T-57</span> 编号。一个事项下面可以接力多个任务和会话。</p>
-          </section>
-          <section class="guide-section">
-            <h3>会话：干活的线程</h3>
-            <p>Bot 实际思考、调用工具、产出结果的地方。每个会话有自己的模型覆盖和排队队列；改 Bot 默认模型不会自动改正在跑的旧会话。</p>
-          </section>
-        </div>
+                  <line x1="257" y1="206" x2="257" y2="140" stroke="var(--primary)" stroke-width="1.4" stroke-dasharray="4 3"/>
+                  <text x="267" y="176" font-size="10" fill="var(--primary)">登记关联</text>
 
-        <figure class="concept-svg-box" style="margin:0 0 10px">
-          <svg viewBox="0 0 560 178" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="为什么有的行挂 T-57 有的没有">
-            <rect x="12" y="12" width="536" height="70" rx="6" fill="#ffffff" fill-opacity="0.65" stroke="#d5dbe8"></rect>
-            <rect x="22" y="25" width="44" height="19" rx="4" fill="#eef3ff" stroke="#b8c7f0"></rect>
-            <text x="44" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3b5bdb">T-57</text>
-            <text x="76" y="38" font-size="12" font-weight="600" fill="#26304a">整合收件箱能力优化工作台</text>
-            <text x="22" y="64" font-size="11" fill="#5d6b87">已登记为正式事项 → 前面挂事项编号 T-57；行内同时显示第几步和正在做的内容。</text>
+                  <path d="M328 246 L444 246 L444 140" fill="none" stroke="var(--muted-foreground)" stroke-width="1.2" stroke-dasharray="4 3"/>
+                  <text x="452" y="190" font-size="10" fill="var(--muted-foreground)">事项关联会话</text>
 
-            <rect x="12" y="94" width="536" height="70" rx="6" fill="#ffffff" fill-opacity="0.65" stroke="#d5dbe8"></rect>
-            <rect x="22" y="107" width="44" height="19" rx="4" fill="#f1f3f7" stroke="#d3d8e3"></rect>
-            <text x="44" y="120" text-anchor="middle" font-size="10.5" font-weight="700" fill="#556070">#1930</text>
-            <text x="76" y="120" font-size="12" font-weight="600" fill="#26304a">查询 Sigma Agent 密钥用量</text>
-            <text x="22" y="146" font-size="11" fill="#5d6b87">未登记事项的查询任务（lookup）→ 挂任务编号 #1930；两种编号槽位等宽，标题不会左右错动。</text>
-          </svg>
-          <figcaption style="font-size:11px;color:var(--muted-foreground);margin-top:4px">为什么有的行挂 T-57、有的挂 #1930？现在两种都有编号，且宽度一致。</figcaption>
-        </figure>
+                  <rect x="366" y="204" width="360" height="84" rx="6" fill="color-mix(in srgb, var(--muted) 38%, var(--card))" stroke="var(--border)"/>
+                  <text x="378" y="224" font-size="10.8" font-weight="650" fill="var(--foreground)">为什么收件箱里有 T 号也有没 T 号的？</text>
+                  <text x="378" y="243" font-size="10.3" fill="var(--muted-foreground)">· 登记成了事项 → 前面挂 T-57（事项编号）；只派了任务没登记 → 没有 T 号。</text>
+                  <text x="378" y="260" font-size="10.3" fill="var(--muted-foreground)">· 插件里没 T 号的任务用 #任务记录号 显示，两者一样宽，标题对齐不错动。</text>
+                  <text x="378" y="277" font-size="10.3" fill="var(--muted-foreground)">· 换模型/重试产生的新会话会接替旧会话，插件只保留当前有效会话。</text>
+                </svg>
+                <figcaption>图：一个 Bot 可以先后或同时有多个会话；任务记录号和事项编号是两套编号体系。</figcaption>
+              </figure>
 
-        <div class="guide-section">
-          <h3>收件箱 vs Bot工作台（为什么点一下就关掉）</h3>
-          <table class="concept-table">
-            <colgroup><col style="width:22%"><col style="width:38%"><col style="width:40%"></colgroup>
-            <thead><tr><th>对比点</th><th>系统收件箱</th><th>Bot工作台（本插件）</th></tr></thead>
-            <tbody>
-              <tr><td>点击一条事项</td><td>默认「打开原话题」并关闭收件箱面板</td><td>工作台常驻侧边栏，点话题/会话只跳目标，不关工作台</td></tr>
-              <tr><td>第二行看什么</td><td>阶段词 + 最新进展 / 正在做的事</td><td>同样两行式：状态阶段词 + 实时正在做的事 / 摘要</td></tr>
-              <tr><td>进行到哪一步</td><td>计划步骤与实时活动流</td><td>额外常驻显示「n/m 步」计划位置、排队中状态与编号</td></tr>
-              <tr><td>处理后反悔</td><td>去「已归档」捞回</td><td>底部 8 秒「撤销」一键捞回，或到「今日已处理」随时捞回</td></tr>
-              <tr><td>临时不想看</td><td>稍后处理 / 置顶</td><td>同样支持延后（1h/3h/今晚/明早）与置顶，收进「已延后」</td></tr>
-            </tbody>
-          </table>
-        </div>
+              <div class="concept-grid">
+                <section class="concept-card">
+                  <h3><span class="concept-badge">Bot</span>长期干活的角色</h3>
+                  <p>Bot 是你的一个固定助手，有自己的名字、头像、岗位说明、技能与默认模型。比如「Mira Bot」负责协调沟通，「产品研发」负责把活干完。</p>
+                  <p class="concept-muted">在本插件里：每张 Bot 卡片代表一个 Bot。卡片右上角开关（编辑模式下）决定它能否接新活，不会杀掉它已经开始的会话。</p>
+                </section>
+                <section class="concept-card">
+                  <h3><span class="concept-badge task">#编号</span>任务（Task）要做的一件事</h3>
+                  <p>你或 Mira Bot 派给某个 Bot 的一次具体工作，在聊天里会留下一条「任务记录」，编号就是这条记录的序号（如 <strong>#1930</strong>）。任务本身不一定登记成事项。</p>
+                  <p class="concept-muted">没有 T 号 ≠ 没有编号：它有任务记录号 #xxxx。插件在会话行和待办行前会显示 #xxxx 灰色标签，与蓝色 T-xx 标签同为 48px 固定宽。</p>
+                </section>
+                <section class="concept-card">
+                  <h3><span class="concept-badge">T-xx</span>事项（Item）正式工作项</h3>
+                  <p>从消息或任务里正式登记到 Mira「事项」列表的工作项，才会有独立的 <strong>T-xx 编号</strong>（例如 T-57）。事项可以关联一个任务、负责人和后续状态。</p>
+                  <p class="concept-muted">所以同样出现在收件箱，登记了事项的挂 T-57，只派了任务没登记的就没有 T 号——两边来源不同，不是漏显示。</p>
+                </section>
+                <section class="concept-card">
+                  <h3><span class="concept-badge" style="background:color-mix(in srgb, var(--ok) 12%, transparent);color:var(--ok)">会话</span>一次具体的执行过程</h3>
+                  <p>Bot 接到任务后实际跑起来的那一轮对话就是「会话」，内部标识像 <code>agent:uuid</code>。它有运行中、等待你处理、报错、已完成等状态；你连续发消息时，后面的消息会排进它的队列（所以显示「排队 N」）。</p>
+                  <p class="concept-muted">一个 Bot 可以同时跑多个会话；一个任务因报错换模型/换 Agent 重试时，会产生新会话接替旧会话（本插件会自动隐藏被接替的旧会话）。</p>
+                </section>
+              </div>
 
-        <div class="guide-faq">
-          <details open>
-            <summary>「T-57」「#1930」和会话 ID 到底是什么关系？</summary>
-            <p><code>T-57</code> 是事项编号（对应事项卡片），<code>#1930</code> 是任务话题编号（对应任务话题根消息），内部执行时再用一个 sessionKey（如 <code>kimi:3ba70c5e-…</code>）定位会话。前两个给人看和点，最后一个给系统定位。</p>
-          </details>
-          <details>
-            <summary>点「话题」或「会话」后，这条待办会自动消失吗？</summary>
-            <p>不会。插件打开话题/会话不会替你点「知道了」，只有你自己点「知道了」、回复发送成功，或在别处处理掉，它才会离开待处理列表。</p>
-          </details>
-          <details>
-            <summary>模型改了为什么这条会话还没变？</summary>
-            <p>Bot 默认模型只管之后的新任务；已经在跑的会话读的是自己的模型覆盖。可在「编辑」模式下用「同步此模型」对齐，注意同步会清除该会话的强度覆盖。</p>
-          </details>
-        </div>
-      </div>
-      <div id="guide-panel-usage" class="guide-scroll" aria-label="模型与预设指南" hidden>
+              <section class="concept-card">
+                <h3>编号与标识速查表</h3>
+                <div class="concept-table-wrap">
+                  <table class="concept-table">
+                    <thead>
+                      <tr><th>看到的样子</th><th>它叫什么</th><th>代表什么</th><th>在哪里看 / 怎么用</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><strong>蓝色 T-57</strong></td><td>事项编号</td><td>已登记为 Mira 事项的编号</td><td>点击编号可打开对应事项</td></tr>
+                      <tr><td><strong>灰色 #1930</strong></td><td>任务记录编号</td><td>任务派发对应的消息记录号，未单独登记成事项</td><td>与 T 号等宽对齐，点击可跳到任务位置</td></tr>
+                      <tr><td><code>agent:uuid</code></td><td>会话 key</td><td>某一次执行会话的内部唯一标识</td><td>不用记，点行尾「会话」直接打开会话页</td></tr>
+                      <tr><td><strong>等你处理 N</strong></td><td>收件箱待办计数</td><td>Mira triage 正在等你回复或知会你的条目数</td><td>本工作台侧边栏常驻，就地回复或点「知道了」</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+              <section class="concept-card">
+                <h3>收件箱 vs Bot工作台：为什么点一条会关掉？</h3>
+                <p>系统收件箱默认「点开一条 = 跳到原话题」，而跳话题这个动作会顺手把收件箱面板关掉（可在收件箱设置把打开方式改成「精简详情」缓解）。</p>
+                <p>本工作台作为侧边栏插件常驻：点行上的编号、「话题」或「会话」只打开对应位置，<strong>不会关闭工作台，也不会替你点掉待办</strong>。只有你自己回复成功、点「知道了」或点「全部知道」，它才离开待处理；点错了可在 8 秒内点「撤销」或在「已处理」里捞回。</p>
+                <p class="concept-muted">运行中的任务行第二行显示「正在做的内容」（实时工具动作或最近进展），第一行右侧的「n/m 步」小标来自当前任务计划进度；切到「进行中」筛选页可只盯任务进度位置。</p>
+              </section>
+            </div>
+          </div>
+          <div id="guide-pane-model" class="guide-scroll" role="tabpanel" aria-labelledby="guide-tab-model" hidden>
         <figure class="guide-hero">
           <img id="guide-hero-img" src="hero.webp" alt="智能助手卡片与预设组合的插画">
           <figcaption>把常用模型组合整理成规则预设：点一下载入，再点右下角应用；双击预设可直接切换。</figcaption>
@@ -5496,16 +5685,19 @@
       const $ = (id) => document.getElementById(id);
 
       function setGuideTab(tab) {
-        const concepts = tab !== "usage";
-        $("guide-panel-concepts").hidden = !concepts;
-        $("guide-panel-usage").hidden = concepts;
-        $("guide-tab-concepts").classList.toggle("active", concepts);
-        $("guide-tab-concepts").setAttribute("aria-pressed", concepts ? "true" : "false");
-        $("guide-tab-usage").classList.toggle("active", !concepts);
-        $("guide-tab-usage").setAttribute("aria-pressed", concepts ? "false" : "true");
-        $("guide-title").textContent = concepts
-          ? "Bot、事项、任务、会话关系图解"
-          : "把 Bot 模型切换变成一件小事";
+        const concepts = tab === "concepts";
+        const tabConcepts = $("guide-tab-concepts");
+        const tabModel = $("guide-tab-model");
+        if (tabConcepts) {
+          tabConcepts.classList.toggle("active", concepts);
+          tabConcepts.setAttribute("aria-selected", concepts ? "true" : "false");
+        }
+        if (tabModel) {
+          tabModel.classList.toggle("active", !concepts);
+          tabModel.setAttribute("aria-selected", concepts ? "false" : "true");
+        }
+        $("guide-pane-concepts").hidden = !concepts;
+        $("guide-pane-model").hidden = concepts;
       }
 
       function setGuideOpen(open) {
@@ -5516,13 +5708,9 @@
         if (open) {
           setGuideTab("concepts");
           $("guide-close").focus();
-        } else {
-          $("guide-toggle").focus();
         }
+        else $("guide-toggle").focus();
       }
-
-      $("guide-tab-concepts")?.addEventListener("click", () => setGuideTab("concepts"));
-      $("guide-tab-usage")?.addEventListener("click", () => setGuideTab("usage"));
 
       function setSyncSettingsOpen(open) {
         const overlay = $("sync-settings-overlay");
@@ -5618,23 +5806,21 @@
         attentionAutoExpandedOnce: false,
         attentionSignature: "",
         attentionDrafts: {},
-        attentionActionStates: {},
         inboxView: "all",
         inboxBoardSupported: true,
-        inboxBoardLoading: false,
         inboxBoard: { kept: [], recent: [], p0: null, boardLead: "", counts: {} },
         sessionProgress: {},
-        sessionBadges: {},
-        sessionTasks: {},
         inboxUndo: null,
         inboxUndoTimer: null,
         inboxActionBusy: {},
         snoozeMenuFor: "",
+        attentionActionStates: {},
         handledAttentionAt: {},
         attentionPollQueued: false,
         botScope: "related",
         editMode: false,
         supersededSessionKeys: new Set(),
+        sessionQueues: {},
         multiColumn: false,
         flowDetails: {},
         knownFlowKeys: new Set(),
@@ -5667,6 +5853,21 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.23",
+          summary: "双模式标签与顺序调整、图标对齐主程序、排队数显示与纸飞机重构",
+          items: [
+            "工具栏左侧改为「查看模式 / 编辑模式」双标签切换，默认「查看模式」（每次打开都是查看模式）；右侧「全部 BOT / 相关 BOT」调换为「全部 BOT 在左、相关 BOT 在右」；「刷新」移到顶栏齿轮旁的图标按钮；",
+            "Bot 卡片图标严格按主程序规则与精确脸型数据渲染：模板 Bot 用模板默认脸型（如设计=兔子、内容=爱心、研发=星星），Mira Bot 用主程序专用蓝脸，自定义头像用主程序原图，显式 face 优先——不再自己哈希错脸型；",
+            "左上角图标换成插件自身的蓝底云朵品牌标，干净轻边框；",
+            "正在执行的任务后面显示「排队 N」小标（常驻 WebSocket 订阅主程序 outbox 实时推送），悬停查看排队消息预览，点击打开对应会话；",
+            "「相关 BOT」模式下主 Bot（Mira Bot）也固定显示——主 Bot 在任何模式下都常驻显示，沟通入口不消失；",
+            "参考 Mira 收件箱事项排版：待办标题一行、正在做的内容/进展摘要一行（优先 oneLineSummary），并把就地回复与确认按钮整体缩小成紧凑小按钮，点处理后侧边栏工作台保持常驻不关闭；",
+            "纸飞机流转动画整体重构：去掉实心圆球底，改立体折纸飞机沿弧线机头对准飞行方向飞行，带「发起 → 执行 / 完成回程」关系小标签、路径轨迹与落点涟漪，保留话题入口与减少动效设置。",
+            "没有 T 号的事项/任务前面改显任务记录编号（如 #1930 灰色标签），与 T-xx 事项编号统一 48px 固定占位宽度，标题不再左右错动；点击编号可跳到对应位置。",
+            "「指南」弹窗默认打开全新的「Bot / 任务 / 事项 / 会话关系」图解页：内嵌关系图、四张概念卡与编号速查表，专门讲清为什么有的有 T 号有的没有、任务记录号与会话 key 的区别；原换模型教程移到第二个标签。",
+          ],
+        },
         {
           version: "0.9.22",
           summary: "界面显示与工作台交互全面优化、桥接提速",
@@ -6028,7 +6229,8 @@
         });
       }
 
-      function botHasRelevantActivity(activeSessions, attentionCount) {
+      function botHasRelevantActivity(activeSessions, attentionCount, alwaysVisible = false) {
+        if (alwaysVisible) return true;
         const hasActive = (Array.isArray(activeSessions) ? activeSessions : [])
           .some((session) => sessionIsActiveForDisplay(session, null, Date.now(), 900000));
         return hasActive || Number(attentionCount) > 0;
@@ -6115,6 +6317,7 @@
               : existing?.model || "",
             botId: assistantId,
             botName: assistant?.name || existing?.botName || assistantId,
+            taskRecord: Number(raw?.taskRecord) || Number(existing?.taskRecord) || 0,
           });
         }
         return next;
@@ -6242,111 +6445,11 @@
         return [];
       }
 
-      function cleanRowLine(text, maxLen = 120) {
-        const value = String(text || "")
-          .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-          .replace(/[*`~]+/g, "")
-          .replace(/^#{1,6}\s+/gm, "")
-          .replace(/\s+/g, " ")
-          .trim();
-        const chars = Array.from(value);
-        return chars.length > maxLen ? `${chars.slice(0, maxLen).join("")}…` : value;
-      }
-
-      function relativeTimeLabel(ts, now = Date.now()) {
-        const at = Number(ts) || 0;
-        if (!at) return "";
-        const diff = Math.max(0, now - at);
-        if (diff < 60_000) return "刚刚";
-        if (diff < 10 * 60_000) return `${Math.floor(diff / 60_000)}分钟前`;
-        const d = new Date(at);
-        const current = new Date(now);
-        const pad = (n) => String(n).padStart(2, "0");
-        if (
-          d.getFullYear() === current.getFullYear()
-          && d.getMonth() === current.getMonth()
-          && d.getDate() === current.getDate()
-        ) {
-          return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-        }
-        return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-      }
-
       function clockTimeLabel(ts) {
         if (!(ts > 0)) return "";
         const d = new Date(ts);
         const pad = (n) => String(n).padStart(2, "0");
         return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-      }
-
-      function sessionBadgeFor(sessionKey) {
-        const fromBoard = state.sessionBadges?.[sessionKey];
-        if (fromBoard && fromBoard.text) return fromBoard;
-        const item = state.sessionItems?.[sessionKey];
-        if (item) {
-          return {
-            kind: "item",
-            text: item.key || `T-${item.no}`,
-            no: item.no,
-            room: item.room || "",
-            seq: item.seq || 0,
-          };
-        }
-        return { kind: "none", text: "", room: "", seq: 0 };
-      }
-
-      function makeRefBadgeNode(badge, onOpen) {
-        const value = badge && typeof badge === "object" ? badge : { kind: "none", text: "" };
-        if (!value.text || value.kind === "none") {
-          const span = document.createElement("span");
-          span.className = "row-ref is-empty";
-          span.setAttribute("aria-hidden", "true");
-          return span;
-        }
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `row-ref${value.kind === "task" ? " is-task" : " run-item-chip"}`;
-        btn.dataset.refKind = value.kind;
-        btn.textContent = value.text;
-        btn.title = value.kind === "item"
-          ? `事项 ${value.text} · 点击打开事项卡片（工作台保持打开）`
-          : `任务编号 ${value.text}（未登记为事项）· 点击打开任务话题`;
-        btn.setAttribute("aria-label", btn.title);
-        btn.addEventListener("click", (event) => {
-          event.stopPropagation();
-          if (typeof onOpen === "function") onOpen(value);
-        });
-        return btn;
-      }
-
-      let refMeasureCtx = null;
-      function updateRefBadgeWidth() {
-        try {
-          if (!refMeasureCtx) {
-            const canvas = document.createElement("canvas");
-            refMeasureCtx = canvas.getContext("2d");
-          }
-          if (!refMeasureCtx) return;
-          refMeasureCtx.font = '650 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-          const texts = new Set();
-          for (const badge of Object.values(state.sessionBadges || {})) {
-            if (badge?.text) texts.add(badge.text);
-          }
-          for (const item of state.attentionItems || []) {
-            if (item?.badge?.text) texts.add(item.badge.text);
-          }
-          for (const row of document.querySelectorAll(".row-ref:not(.is-empty)")) {
-            if (row.textContent) texts.add(row.textContent);
-          }
-          let maxTextWidth = 24;
-          for (const text of texts) {
-            maxTextWidth = Math.max(maxTextWidth, refMeasureCtx.measureText(text).width);
-          }
-          const target = Math.min(78, Math.max(38, Math.ceil(maxTextWidth) + 10));
-          const next = `${target}px`;
-          const current = document.documentElement.style.getPropertyValue("--ref-badge-w").trim();
-          if (current !== next) document.documentElement.style.setProperty("--ref-badge-w", next);
-        } catch {}
       }
 
       function showInboxUndo({ ids, label }) {
@@ -6408,7 +6511,7 @@
         const rect = anchorButton.getBoundingClientRect();
         const width = menu.offsetWidth || 156;
         const height = menu.offsetHeight || 130;
-        let left = Math.min(window.innerWidth - width - 8, Math.max(8, rect.right - width));
+        const left = Math.min(window.innerWidth - width - 8, Math.max(8, rect.right - width));
         let top = rect.bottom + 4;
         if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 4);
         menu.style.left = `${left}px`;
@@ -6420,18 +6523,15 @@
         const busyKey = payload.id || `batch:${payload.action}`;
         if (state.inboxActionBusy[busyKey]) return;
         state.inboxActionBusy[busyKey] = payload.action;
-        if (payload.id && meta.fromCard) {
-          state.attentionActionStates[payload.id] = { busy: true, mode: payload.action };
-        }
         renderLiveState();
         try {
           const got = await space.service.call("mirasim", "act_inbox", payload);
           const data = unwrapServiceResult(got);
           if (got?.isError || data?.ok === false) {
-            if (payload.id && meta.fromCard) {
+            if (payload.id) {
               state.attentionActionStates[payload.id] = {
                 busy: false,
-                mode: payload.action,
+                mode: "inbox-extra",
                 error: data?.message || "操作失败，请重试。",
               };
             } else {
@@ -6441,12 +6541,8 @@
           }
           if (payload.action === "pin") {
             const target = state.attentionItems.find((entry) => entry.id === payload.id);
-            if (target) {
-              target.pinned = payload.pinned !== false;
-              if (target.pinned) target.pinnedAt = Date.now();
-              else delete target.pinnedAt;
-            }
-            space.ui?.toast?.(data?.message || (target?.pinned ? "已置顶" : "已取消置顶"));
+            if (target) target.pinned = payload.pinned !== false;
+            space.ui?.toast?.(data?.message || (payload.pinned !== false ? "已置顶" : "已取消置顶"));
           } else if (meta.removeItemId) {
             state.handledAttentionAt[meta.removeItemId] = Date.now();
             state.attentionItems = state.attentionItems.filter((entry) => entry.id !== meta.removeItemId);
@@ -6462,10 +6558,7 @@
             const removeSet = new Set(meta.removeIds);
             state.attentionItems = state.attentionItems.filter((entry) => !removeSet.has(entry.id));
             if (!meta.silentUndo) {
-              showInboxUndo({
-                ids: meta.removeIds,
-                label: data?.message || meta.undoLabel || "已批量处理",
-              });
+              showInboxUndo({ ids: meta.removeIds, label: data?.message || meta.undoLabel || "已批量处理" });
             }
           } else if (meta.reopenIds?.length) {
             for (const id of meta.reopenIds) delete state.handledAttentionAt[id];
@@ -6473,36 +6566,21 @@
             state.inboxBoard.recent = (state.inboxBoard.recent || []).filter((row) => !reopenSet.has(row.id));
             state.inboxBoard.kept = (state.inboxBoard.kept || []).filter((row) => !reopenSet.has(row.id));
             space.ui?.toast?.(data?.message || "已恢复待处理");
-            state.attentionPollAt = 0;
-            void pollAttention(true);
           } else if (payload.action === "ack_many" && Array.isArray(data?.ids)) {
             for (const id of data.ids) state.handledAttentionAt[id] = Date.now();
             const idSet = new Set(data.ids);
             state.attentionItems = state.attentionItems.filter((entry) => !idSet.has(entry.id));
             showInboxUndo({
               ids: data.ids,
-              label: `${data?.message || `已收起 ${data.ids.length} 条知会`} · ${data.ids.length} 条`,
+              label: data?.message || `已收起 ${data.ids.length} 条知会`,
             });
           }
-          if (payload.action !== "ack_many" || Array.isArray(data?.ids)) {
-            state.attentionPollAt = 0;
-            void pollAttention(true);
-          }
+          state.attentionPollAt = 0;
+          void pollAttention(true);
         } catch (error) {
-          if (payload.id && meta.fromCard) {
-            state.attentionActionStates[payload.id] = {
-              busy: false,
-              mode: payload.action,
-              error: `操作失败：${serviceErrorText(error)}`,
-            };
-          } else {
-            space.ui?.toast?.(`操作失败：${serviceErrorText(error)}`);
-          }
+          space.ui?.toast?.(`操作失败：${serviceErrorText(error)}`);
         } finally {
           delete state.inboxActionBusy[busyKey];
-          if (payload.id && state.attentionActionStates[payload.id]?.mode === payload.action && state.attentionActionStates[payload.id]?.busy) {
-            delete state.attentionActionStates[payload.id];
-          }
           renderLiveState();
         }
       }
@@ -6518,32 +6596,6 @@
         state.sessionProgress = boardData.progressBySession && typeof boardData.progressBySession === "object"
           ? boardData.progressBySession
           : {};
-        state.sessionBadges = boardData.badgesBySession && typeof boardData.badgesBySession === "object"
-          ? boardData.badgesBySession
-          : {};
-        state.sessionTasks = boardData.tasksBySession && typeof boardData.tasksBySession === "object"
-          ? boardData.tasksBySession
-          : {};
-        if (boardData.targets && typeof boardData.targets === "object") {
-          for (const [key, target] of Object.entries(boardData.targets)) {
-            if (!state.chatTargets[key] && target?.room && target?.seq) {
-              state.chatTargets[key] = target;
-            }
-          }
-        }
-        for (const [key, badge] of Object.entries(state.sessionBadges)) {
-          if (badge?.kind === "item" && badge.no) {
-            state.sessionItems[key] = {
-              no: badge.no,
-              key: badge.text || `T-${badge.no}`,
-              title: state.sessionItems[key]?.title || badge.text || "",
-              room: badge.room || "",
-              seq: badge.seq || 0,
-            };
-          } else if (badge?.kind === "task") {
-            state.itemLookupDone.add(key);
-          }
-        }
       }
 
       function setInboxView(view) {
@@ -6565,6 +6617,50 @@
         renderLiveState();
       }
 
+      function makeInboxSubRow({ titleText, lineText, chatRoom, chatSeq, actionLabel, busyLabel, disabled, onClick }) {
+        const item = document.createElement("div");
+        item.className = "inbox-sub-row";
+        const top = document.createElement("div");
+        top.className = "inbox-sub-row-top";
+        const main = document.createElement("div");
+        main.className = "inbox-sub-main";
+        const title = document.createElement("div");
+        title.className = "inbox-sub-title";
+        title.textContent = titleText || "事项";
+        title.title = titleText || "";
+        const line = document.createElement("div");
+        line.className = "inbox-sub-line";
+        line.textContent = lineText || "";
+        line.title = line.textContent;
+        main.append(title, line);
+        const actions = document.createElement("div");
+        actions.className = "run-actions";
+        if (chatRoom && chatSeq) {
+          const chatBtn = document.createElement("button");
+          chatBtn.type = "button";
+          chatBtn.className = "run-open-btn";
+          chatBtn.textContent = "话题";
+          chatBtn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            void openTaskChat(chatRoom, chatSeq);
+          });
+          actions.append(chatBtn);
+        }
+        const actBtn = document.createElement("button");
+        actBtn.type = "button";
+        actBtn.className = "attention-btn";
+        actBtn.textContent = disabled ? busyLabel : actionLabel;
+        actBtn.disabled = disabled;
+        actBtn.addEventListener("click", (event) => {
+          event.stopPropagation();
+          onClick();
+        });
+        actions.append(actBtn);
+        top.append(main, actions);
+        item.append(top);
+        return item;
+      }
+
       function renderInboxBoardWidgets() {
         const view = state.inboxView || "all";
         const bar = $("inbox-view-bar");
@@ -6577,9 +6673,7 @@
         if (state.inboxBoard?.boardLead) bar.title = state.inboxBoard.boardLead;
         else bar.removeAttribute("title");
 
-        const actionCount = state.inboxBoardSupported
-          ? (state.inboxBoard.counts?.action ?? state.attentionItems.filter(attentionItemIsAction).length)
-          : state.attentionItems.filter(attentionItemIsAction).length;
+        const actionCount = state.attentionItems.filter(attentionItemIsAction).length;
         const runningCount = state.liveSessions.filter((session) => isActiveLiveSession(session)).length;
         const snoozedCount = state.inboxBoard.kept?.length || 0;
         const setCount = (id, n) => {
@@ -6637,48 +6731,16 @@
                 list.append(empty);
               }
               for (const row of kept) {
-                const item = document.createElement("div");
-                item.className = "inbox-sub-row";
-                const top = document.createElement("div");
-                top.className = "inbox-sub-row-top";
-                const main = document.createElement("div");
-                main.className = "inbox-sub-main";
-                const title = document.createElement("div");
-                title.className = "inbox-sub-title";
-                title.textContent = row.title || "稍后处理的事项";
-                title.title = row.title || "";
-                const line = document.createElement("div");
-                line.className = "inbox-sub-line";
-                const backText = row.snoozeUntil ? `${clockTimeLabel(row.snoozeUntil)} 回来` : "已保留";
-                line.textContent = row.lineSummary ? `${backText} · ${row.lineSummary}` : backText;
-                line.title = line.textContent;
-                main.append(title, line);
-                const actions = document.createElement("div");
-                actions.className = "run-actions";
-                if (row.room && (row.thread || row.seq)) {
-                  const chatBtn = document.createElement("button");
-                  chatBtn.type = "button";
-                  chatBtn.className = "run-open-btn";
-                  chatBtn.textContent = "话题";
-                  chatBtn.addEventListener("click", (event) => {
-                    event.stopPropagation();
-                    void openTaskChat(row.room, row.thread || row.seq);
-                  });
-                  actions.append(chatBtn);
-                }
-                const restoreBtn = document.createElement("button");
-                restoreBtn.type = "button";
-                restoreBtn.className = "attention-btn";
-                restoreBtn.textContent = state.inboxActionBusy[row.id] ? "恢复中…" : "恢复";
-                restoreBtn.disabled = Boolean(state.inboxActionBusy[row.id]);
-                restoreBtn.addEventListener("click", (event) => {
-                  event.stopPropagation();
-                  void submitInboxExtraAction({ action: "reopen", id: row.id }, { reopenIds: [row.id] });
-                });
-                actions.append(restoreBtn);
-                top.append(main, actions);
-                item.append(top);
-                list.append(item);
+                list.append(makeInboxSubRow({
+                  titleText: row.title,
+                  lineText: [row.snoozeUntil ? `${clockTimeLabel(row.snoozeUntil)} 回来` : "已保留", row.lineSummary].filter(Boolean).join(" · "),
+                  chatRoom: row.room,
+                  chatSeq: row.thread || row.seq,
+                  actionLabel: "恢复",
+                  busyLabel: "恢复中…",
+                  disabled: Boolean(state.inboxActionBusy[row.id]),
+                  onClick: () => void submitInboxExtraAction({ action: "reopen", id: row.id }, { reopenIds: [row.id] }),
+                }));
               }
             }
           }
@@ -6705,48 +6767,18 @@
                 list.append(empty);
               }
               for (const row of recent) {
-                const item = document.createElement("div");
-                item.className = "inbox-sub-row";
-                const top = document.createElement("div");
-                top.className = "inbox-sub-row-top";
-                const badgeNode = makeRefBadgeNode(row.badge, (value) => {
-                  if (value.room && value.seq) void openTaskChat(value.room, value.seq);
-                });
-                const main = document.createElement("div");
-                main.className = "inbox-sub-main";
-                const title = document.createElement("div");
-                title.className = "inbox-sub-title";
-                title.textContent = row.title || "事项";
-                title.title = row.title || "";
-                const line = document.createElement("div");
-                line.className = "inbox-sub-line";
-                line.textContent = [row.actedLabel, row.lineSummary].filter(Boolean).join(" · ");
-                line.title = line.textContent;
-                main.append(title, line);
-                const actions = document.createElement("div");
-                actions.className = "run-actions";
-                const reopenBtn = document.createElement("button");
-                reopenBtn.type = "button";
-                reopenBtn.className = "attention-btn";
-                reopenBtn.textContent = state.inboxActionBusy[row.id] ? "捞回中…" : "捞回";
-                reopenBtn.disabled = Boolean(state.inboxActionBusy[row.id]);
-                reopenBtn.addEventListener("click", (event) => {
-                  event.stopPropagation();
-                  void submitInboxExtraAction({ action: "reopen", id: row.id }, { reopenIds: [row.id] });
-                });
-                actions.append(reopenBtn);
-                top.append(badgeNode, main, actions);
-                // flex top uses badge width directly, keep alignment via row-ref style
-                badgeNode.style.width = "var(--ref-badge-w)";
-                badgeNode.style.gridColumn = "auto";
-                badgeNode.style.gridRow = "auto";
-                item.append(top);
-                list.append(item);
+                list.append(makeInboxSubRow({
+                  titleText: row.title,
+                  lineText: [row.actedLabel, row.lineSummary].filter(Boolean).join(" · "),
+                  actionLabel: "捞回",
+                  busyLabel: "捞回中…",
+                  disabled: Boolean(state.inboxActionBusy[row.id]),
+                  onClick: () => void submitInboxExtraAction({ action: "reopen", id: row.id }, { reopenIds: [row.id] }),
+                }));
               }
             }
           }
         }
-        updateRefBadgeWidth();
       }
 
       async function pollAttention(force = false) {
@@ -6760,12 +6792,16 @@
         state.attentionPollAt = now;
         state.attentionLoading = true;
         try {
+          const liveKeys = state.liveSessions
+            .map((session) => session?.sessionKey)
+            .filter(Boolean)
+            .slice(0, 100);
           let data = null;
           let got = null;
           if (state.inboxBoardSupported) {
             try {
               const boardGot = await space.service.call("mirasim", "get_inbox_board", {
-                sessionKeys: state.liveSessions.map((session) => session.sessionKey).filter(Boolean),
+                sessionKeys: liveKeys,
               });
               const boardData = unwrapServiceResult(boardGot);
               if (!boardGot?.isError && boardData?.ok !== false && Array.isArray(boardData?.items)) {
@@ -6779,13 +6815,19 @@
             }
           }
           if (!data) {
-            got = await space.service.call("mirasim", "get_attention", {});
+            got = await space.service.call("mirasim", "get_attention", { sessionKeys: liveKeys });
             data = unwrapServiceResult(got);
           }
           if (got?.isError || data?.ok === false) {
             state.attentionError = data?.message || "无法读取待处理事项";
           } else {
             state.attentionError = "";
+            state.sessionQueues = data.sessionQueues && typeof data.sessionQueues === "object"
+              ? data.sessionQueues
+              : state.sessionQueues;
+            if (Array.isArray(data?.supersededSessionKeys)) {
+              applySupersededSessionKeys(data.supersededSessionKeys);
+            }
             const serverItems = Array.isArray(data?.items) ? data.items : [];
             const nowMs = Date.now();
             for (const [id, at] of Object.entries(state.handledAttentionAt)) {
@@ -6798,9 +6840,6 @@
             state.attentionItems = serverItems.filter(
               (item) => item && !state.handledAttentionAt[item.id],
             );
-            if (Array.isArray(data?.supersededSessionKeys)) {
-              applySupersededSessionKeys(data.supersededSessionKeys);
-            }
             applyAttentionAutoExpand(false);
           }
         } catch (error) {
@@ -7017,9 +7056,10 @@
         return new Promise((resolve) => window.setTimeout(resolve, ms));
       }
 
-      function clearPlaneElements() {
-        for (const node of document.querySelectorAll(".plane-token")) node.remove();
-        for (const node of document.querySelectorAll("#flow-overlay path[data-plane-trail]")) {
+            function clearPlaneElements() {
+        for (const node of document.querySelectorAll(
+          ".plane-token, .plane-route-tag, .plane-landing-ring, #flow-overlay path[data-plane-trail], #flow-overlay path.plane-guide-path",
+        )) {
           node.remove();
         }
       }
@@ -7239,7 +7279,7 @@
           && fromRect.width > 0 && fromRect.height > 0
           && toRect.width > 0 && toRect.height > 0
         ) {
-          await flyFlowPlane(fromEl, toEl, token, isReturn);
+          await flyFlowPlane(fromEl, toEl, token, isReturn, meta);
         }
       }
 
@@ -7340,7 +7380,7 @@
         (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
       const flowEaseOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
-      async function flyFlowPlane(fromEl, toEl, tokenId, isReturn = false) {
+      async function flyFlowPlane(fromEl, toEl, tokenId, isReturn = false, meta = null) {
         const overlay = $("flow-overlay");
         if (!overlay || !fromEl || !toEl) return false;
         const from = flowCenterOf(fromEl);
@@ -7349,82 +7389,112 @@
           { x: from.x, y: from.y },
           { x: to.x, y: to.y },
           {
-            liftScale: isReturn ? 0.24 : 0.28,
-            liftMin: 72,
-            liftMax: 240,
+            liftScale: isReturn ? 0.22 : 0.26,
+            liftMin: 68,
+            liftMax: 210,
             isReturn,
           },
         );
+        const guide = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        guide.setAttribute("d", curve.d);
+        guide.setAttribute("fill", "none");
+        guide.setAttribute("stroke", "var(--primary)");
+        guide.setAttribute("stroke-width", "1");
+        guide.setAttribute("stroke-dasharray", "2 6");
+        guide.setAttribute("stroke-linecap", "round");
+        guide.setAttribute("opacity", "0.2");
+        guide.classList.add("plane-guide-path");
+        overlay.append(guide);
+
         const trail = document.createElementNS("http://www.w3.org/2000/svg", "path");
         trail.setAttribute("d", curve.d);
         trail.setAttribute("fill", "none");
         trail.setAttribute("stroke", "var(--primary)");
         trail.setAttribute("stroke-width", "1.6");
         trail.setAttribute("stroke-linecap", "round");
-        trail.setAttribute("stroke-dasharray", "4 8");
-        trail.setAttribute("opacity", "0.42");
+        trail.setAttribute("opacity", "0.45");
         trail.dataset.planeTrail = "1";
         overlay.append(trail);
         const trailLength = typeof trail.getTotalLength === "function"
           ? trail.getTotalLength()
           : 0;
-        if (trailLength) trail.style.strokeDasharray = `${trailLength}`;
 
         const plane = document.createElement("div");
         plane.className = "plane-token";
         plane.setAttribute("aria-hidden", "true");
-        plane.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 11.5 21 3l-7 18-3.2-7.2L3 11.5Z" fill="currentColor"></path></svg>';
+        plane.innerHTML = '<div class="plane-flip"><svg class="plane-svg" viewBox="0 0 40 24"><path d="M38 12 L10 3 L15 12 Z" fill="#dbe8ff" stroke="#6d9cf8" stroke-width="0.9" stroke-linejoin="round"/><path d="M38 12 L15 12 L10 21 Z" fill="#2563eb" stroke="#1d4ed8" stroke-width="0.9" stroke-linejoin="round"/><path d="M37 12 L15 12" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round"/><path d="M10.5 3.4 L15 11.4" stroke="#ffffff" stroke-width="0.7" opacity="0.85"/></svg></div>';
         plane.style.opacity = "0";
         document.body.append(plane);
 
-        const cleanup = () => {
+        const routeTag = document.createElement("div");
+        routeTag.className = "plane-route-tag";
+        routeTag.setAttribute("aria-hidden", "true");
+        const kindBadge = document.createElement("span");
+        kindBadge.className = "route-kind";
+        kindBadge.textContent = isReturn ? "完成回程" : "任务交接";
+        const routeText = document.createElement("span");
+        const fromName = flowBotName(isReturn ? meta?.executor : meta?.dispatcher);
+        const toName = flowBotName(isReturn ? meta?.dispatcher : meta?.executor);
+        routeText.textContent = fromName && toName
+          ? `${fromName} → ${toName}`
+          : isReturn ? "执行 → 发起" : "发起 → 执行";
+        routeTag.append(kindBadge, routeText);
+        routeTag.style.opacity = "0";
+        document.body.append(routeTag);
+
+        const cleanupNow = () => {
           plane.remove();
+          routeTag.remove();
+          guide.remove();
           trail.remove();
         };
         if (tokenId !== state.flowAnim.token) {
-          cleanup();
+          cleanupNow();
           return false;
         }
-        const duration = Math.max(1850, Math.min(2800, 1850 + curve.distance * 0.9));
+
+        const duration = Math.max(1900, Math.min(2750, 1900 + curve.distance * 0.8));
         const startTime = performance.now();
+        const viewportWidth = window.innerWidth || 1280;
+        const viewportHeight = window.innerHeight || 900;
+        let prevAngle = null;
         await new Promise((resolve) => {
           const frame = (now) => {
             if (tokenId !== state.flowAnim.token) {
-              cleanup();
+              cleanupNow();
               resolve();
               return;
             }
             const progress = Math.min(1, (now - startTime) / duration);
             const t = flowEaseInOutCubic(progress);
-            const x = flowCubicPoint(
-              curve.start.x, curve.ctrl1.x, curve.ctrl2.x, curve.end.x, t,
-            );
-            const y = flowCubicPoint(
-              curve.start.y, curve.ctrl1.y, curve.ctrl2.y, curve.end.y, t,
-            );
-            const tx = flowCubicTangent(
-              curve.start.x, curve.ctrl1.x, curve.ctrl2.x, curve.end.x, t,
-            );
-            const ty = flowCubicTangent(
-              curve.start.y, curve.ctrl1.y, curve.ctrl2.y, curve.end.y, t,
-            );
-            const glide = Math.sin(progress * Math.PI * 2.8)
-              * (isReturn ? 3.4 : 3.0)
-              * Math.sin(Math.PI * progress);
-            const bank = (
-              Math.sin(progress * Math.PI * 2.1) * 8
-              + Math.sin(progress * Math.PI * 4.2) * 2.4
-            ) * Math.sin(Math.PI * progress);
-            const angle = Math.atan2(ty, tx) * 180 / Math.PI + 45 + bank;
-            const takeoffScale = 0.62
-              + 0.38 * flowEaseOutCubic(Math.min(1, progress / 0.18));
-            const landingScale = 0.58
-              + 0.42 * flowEaseOutCubic(Math.min(1, (1 - progress) / 0.2));
+            const x = flowCubicPoint(curve.start.x, curve.ctrl1.x, curve.ctrl2.x, curve.end.x, t);
+            const y = flowCubicPoint(curve.start.y, curve.ctrl1.y, curve.ctrl2.y, curve.end.y, t);
+            const tx = flowCubicTangent(curve.start.x, curve.ctrl1.x, curve.ctrl2.x, curve.end.x, t);
+            const ty = flowCubicTangent(curve.start.y, curve.ctrl1.y, curve.ctrl2.y, curve.end.y, t);
+            let angle = Math.atan2(ty, tx) * 180 / Math.PI;
+            if (prevAngle !== null) {
+              while (angle - prevAngle > 180) angle -= 360;
+              while (angle - prevAngle < -180) angle += 360;
+            }
+            const baseAngle = angle;
+            if (prevAngle === null) prevAngle = baseAngle;
+            const bank = Math.sin(progress * Math.PI * 2.4) * 5 * Math.sin(Math.PI * progress);
+            const glide = Math.sin(progress * Math.PI * 2.6) * 2.2 * Math.sin(Math.PI * progress);
+            const takeoffScale = 0.62 + 0.38 * flowEaseOutCubic(Math.min(1, progress / 0.18));
+            const landingScale = 0.58 + 0.42 * flowEaseOutCubic(Math.min(1, (1 - progress) / 0.2));
             const scale = Math.min(takeoffScale, landingScale)
-              * (0.97 + 0.05 * Math.sin(Math.PI * progress));
+              * (0.97 + 0.04 * Math.sin(Math.PI * progress));
+            prevAngle = baseAngle;
             plane.style.transform =
-              `translate(${(x - 15).toFixed(1)}px, ${(y - 15 + glide).toFixed(1)}px) rotate(${angle.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
-            plane.style.opacity = String(Math.min(1, progress / 0.08));
+              `translate(${(x - 20).toFixed(1)}px, ${(y - 20 + glide).toFixed(1)}px) rotate(${(baseAngle + bank).toFixed(1)}deg) scale(${scale.toFixed(2)})`;
+            const alpha = Math.min(1, progress / 0.07);
+            plane.style.opacity = String(alpha);
+
+            const tagW = routeTag.offsetWidth || 140;
+            const tagX = Math.min(viewportWidth - tagW - 8, Math.max(8, x - tagW / 2));
+            const tagY = Math.min(viewportHeight - 36, Math.max(8, y + 25));
+            routeTag.style.transform = `translate(${tagX.toFixed(1)}px, ${tagY.toFixed(1)}px)`;
+            routeTag.style.opacity = String(alpha * 0.96);
             if (trailLength) {
               trail.style.strokeDasharray = `${trailLength}`;
               trail.style.strokeDashoffset = String(trailLength * (1 - progress));
@@ -7435,17 +7505,41 @@
           window.requestAnimationFrame(frame);
         });
         if (tokenId !== state.flowAnim.token) {
-          cleanup();
+          cleanupNow();
           return false;
         }
-        plane.style.transition = "opacity .16s ease, transform .16s ease";
+
+        const endX = curve.end.x;
+        const endY = curve.end.y;
+        const ring = document.createElement("div");
+        ring.className = "plane-landing-ring";
+        ring.setAttribute("aria-hidden", "true");
+        ring.style.transform = `translate(${endX - 20}px, ${endY - 20}px) scale(0.25)`;
+        ring.style.opacity = "0.6";
+        document.body.append(ring);
+        window.requestAnimationFrame(() => {
+          ring.style.transition = "transform .42s ease-out, opacity .42s ease-out";
+          ring.style.transform = `translate(${endX - 20}px, ${endY - 20}px) scale(1.45)`;
+          ring.style.opacity = "0";
+        });
+
+        plane.style.transition = "opacity .14s ease, transform .14s ease";
+        routeTag.style.transition = "opacity .14s ease";
         plane.style.opacity = "0";
-        window.setTimeout(() => plane.remove(), 180);
+        routeTag.style.opacity = "0";
+        guide.style.transition = "opacity .38s ease";
+        trail.style.transition = "opacity .38s ease";
+        guide.style.opacity = "0";
+        trail.style.opacity = "0";
         window.setTimeout(() => {
-          trail.style.transition = "opacity .5s ease";
-          trail.style.opacity = "0";
-          window.setTimeout(() => trail.remove(), 520);
-        }, 80);
+          plane.remove();
+          routeTag.remove();
+        }, 150);
+        window.setTimeout(() => {
+          guide.remove();
+          trail.remove();
+          ring.remove();
+        }, 440);
         return true;
       }
 
@@ -7477,12 +7571,14 @@
         const view = state.inboxView || "all";
         return orderedAssistants().filter((assistant) => {
           if (view === "snoozed" || view === "recent") return false;
+          const alwaysVisible = assistant?.id === "matrix" || assistant?.uid === "ai-matrix";
           if (
             scope === "related"
             && view === "all"
             && !botHasRelevantActivity(
               runningSessionsFor(assistant),
               attentionFor(assistant).length,
+              alwaysVisible,
             )
           ) {
             return false;
@@ -8368,98 +8464,96 @@
       }
 
       const MIRA_FACES = [{"id":"tri","color":"#f2545b","body":"<path d=\"M35.85 25.83 A16 16 0 0 1 64.15 25.83 L85.62 66.54 A16 16 0 0 1 71.47 90 L28.53 90 A16 16 0 0 1 14.38 66.54 Z\"/>","eyes":"<rect x=\"35.51\" y=\"55.26\" width=\"9.66\" height=\"17.48\" rx=\"4.83\" fill=\"#ffffff\"/><rect x=\"54.83\" y=\"55.26\" width=\"9.66\" height=\"17.48\" rx=\"4.83\" fill=\"#ffffff\"/>"},{"id":"dot","color":"#f47b2a","body":"<circle cx=\"50\" cy=\"52\" r=\"38\"/>","eyes":"<rect x=\"37.25\" y=\"37.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\" transform=\"rotate(14 42.5 47)\"/><rect x=\"58.25\" y=\"37.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\" transform=\"rotate(14 63.5 47)\"/>"},{"id":"arch","color":"#c8553c","body":"<path d=\"M14 86 V50 A36 36 0 0 1 86 50 V78 Q86 86 78 86 H22 Q14 86 14 78 Z\"/>","eyes":"<rect x=\"34.25\" y=\"42.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"42.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"star","color":"#f4b13a","body":"<path d=\"M42.36 18.48 A8.64 8.64 0 0 1 57.64 18.48 L64.14 30.79 A5 5 0 0 0 67.7 33.38 L81.42 35.76 A8.64 8.64 0 0 1 86.14 50.29 L76.44 60.27 A5 5 0 0 0 75.08 64.47 L77.06 78.24 A8.64 8.64 0 0 1 64.69 87.23 L52.21 81.08 A5 5 0 0 0 47.79 81.08 L35.31 87.23 A8.64 8.64 0 0 1 22.94 78.24 L24.92 64.47 A5 5 0 0 0 23.56 60.27 L13.86 50.29 A8.64 8.64 0 0 1 18.58 35.76 L32.3 33.38 A5 5 0 0 0 35.86 30.79 Z\"/>","eyes":"<rect x=\"37.4\" y=\"48.4\" width=\"8.4\" height=\"15.2\" rx=\"4.2\" fill=\"#24201c\"/><rect x=\"54.2\" y=\"48.4\" width=\"8.4\" height=\"15.2\" rx=\"4.2\" fill=\"#24201c\"/>"},{"id":"clover","color":"#9bcb47","body":"<path d=\"M17.59 47.43 A20 20 0 0 1 45.43 19.59 A8 8 0 0 0 54.57 19.59 A20 20 0 0 1 82.41 47.43 A8 8 0 0 0 82.41 56.57 A20 20 0 0 1 54.57 84.41 A8 8 0 0 0 45.43 84.41 A20 20 0 0 1 17.59 56.57 A8 8 0 0 0 17.59 47.43 Z\"/>","eyes":"<rect x=\"34.25\" y=\"42.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/><rect x=\"55.25\" y=\"42.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/>"},{"id":"pill","color":"#34b985","body":"<rect x=\"8\" y=\"29\" width=\"84\" height=\"48\" rx=\"24\"/>","eyes":"<rect x=\"34.25\" y=\"43.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"43.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"hex","color":"#13a39c","body":"<path d=\"M39.5 14.06 A21 21 0 0 1 60.5 14.06 L77.61 23.94 A21 21 0 0 1 88.11 42.12 L88.11 61.88 A21 21 0 0 1 77.61 80.06 L60.5 89.94 A21 21 0 0 1 39.5 89.94 L22.39 80.06 A21 21 0 0 1 11.89 61.88 L11.89 42.12 A21 21 0 0 1 22.39 23.94 Z\"/>","eyes":"<rect x=\"33.5\" y=\"45\" width=\"12\" height=\"12\" rx=\"6\" fill=\"#ffffff\"/><rect x=\"54.5\" y=\"45\" width=\"12\" height=\"12\" rx=\"6\" fill=\"#ffffff\"/>"},{"id":"cloud","color":"#3fa7f0","body":"<rect x=\"10\" y=\"46\" width=\"80\" height=\"40\" rx=\"20\"/><circle cx=\"35\" cy=\"47\" r=\"21\"/><circle cx=\"60\" cy=\"41\" r=\"25\"/>","eyes":"<rect x=\"34.25\" y=\"50.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"50.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"gem","color":"#9b4dca","body":"<rect x=\"21\" y=\"23\" width=\"58\" height=\"58\" rx=\"17\" transform=\"rotate(45 50 52)\"/>","eyes":"<rect x=\"35.82\" y=\"42.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/><rect x=\"54.73\" y=\"42.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/>"},{"id":"cone","color":"#7a5af8","body":"<path d=\"M64.15 74.17 A16 16 0 0 1 35.85 74.17 L14.38 33.46 A16 16 0 0 1 28.53 10 L71.47 10 A16 16 0 0 1 85.62 33.46 Z\"/>","eyes":"<rect x=\"34.36\" y=\"33.61\" width=\"11.96\" height=\"4.78\" rx=\"2.39\" fill=\"#ffffff\"/><rect x=\"53.68\" y=\"33.61\" width=\"11.96\" height=\"4.78\" rx=\"2.39\" fill=\"#ffffff\"/>"},{"id":"bloom","color":"#ee5f9e","body":"<path d=\"M31.55 21.29 A20 20 0 0 1 68.45 21.29 A6 6 0 0 0 73.5 24.96 A20 20 0 0 1 84.91 60.06 A6 6 0 0 0 82.98 66 A20 20 0 0 1 53.12 87.69 A6 6 0 0 0 46.88 87.69 A20 20 0 0 1 17.02 66 A6 6 0 0 0 15.09 60.06 A20 20 0 0 1 26.5 24.96 A6 6 0 0 0 31.55 21.29 Z\"/>","eyes":"<rect x=\"36.61\" y=\"44.93\" width=\"8.92\" height=\"16.15\" rx=\"4.46\" fill=\"#ffffff\"/><rect x=\"54.46\" y=\"44.93\" width=\"8.92\" height=\"16.15\" rx=\"4.46\" fill=\"#ffffff\"/>"},{"id":"egg","color":"#eadcc5","body":"<ellipse cx=\"50\" cy=\"52\" rx=\"32\" ry=\"39\"/>","eyes":"<rect x=\"34.5\" y=\"42\" width=\"12\" height=\"12\" rx=\"6\" fill=\"#24201c\"/><rect x=\"53.5\" y=\"42\" width=\"12\" height=\"12\" rx=\"6\" fill=\"#24201c\"/>"},{"id":"drop","color":"#8e95a2","body":"<path d=\"M42 21 Q50 9 58 21 C64 30 86 44 86 62 C86 80 70 92 50 92 C30 92 14 80 14 62 C14 44 36 30 42 21 Z\"/>","eyes":"<rect x=\"34.25\" y=\"53.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"53.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"blob","color":"#8b5b3c","body":"<path d=\"M30 18 C46 9 72 13 82 30 C93 47 89 71 73 83 C57 95 30 92 18 76 C6 60 13 28 30 18 Z\"/>","eyes":"<rect x=\"33\" y=\"47.4\" width=\"13\" height=\"5.2\" rx=\"2.6\" fill=\"#ffffff\"/><rect x=\"54\" y=\"47.4\" width=\"13\" height=\"5.2\" rx=\"2.6\" fill=\"#ffffff\"/>"},{"id":"bar","color":"#2c3d85","body":"<rect x=\"27\" y=\"8\" width=\"46\" height=\"88\" rx=\"23\"/>","eyes":"<rect x=\"35.51\" y=\"27.26\" width=\"9.66\" height=\"17.48\" rx=\"4.83\" fill=\"#ffffff\"/><rect x=\"54.83\" y=\"27.26\" width=\"9.66\" height=\"17.48\" rx=\"4.83\" fill=\"#ffffff\"/>"},{"id":"block","color":"#2f3036","body":"<rect x=\"13\" y=\"15\" width=\"74\" height=\"74\" rx=\"21\"/>","eyes":"<rect x=\"38.25\" y=\"40.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\" transform=\"rotate(14 43.5 50)\"/><rect x=\"59.25\" y=\"40.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\" transform=\"rotate(14 64.5 50)\"/>"},{"id":"tv","color":"#4f5bd5","body":"<rect x=\"10\" y=\"30\" width=\"80\" height=\"60\" rx=\"18\"/><rect x=\"47\" y=\"8\" width=\"6\" height=\"26\" rx=\"3\" transform=\"rotate(-28 50 32)\"/><rect x=\"47\" y=\"8\" width=\"6\" height=\"26\" rx=\"3\" transform=\"rotate(28 50 32)\"/>","eyes":"<rect x=\"34.25\" y=\"49.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"49.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"heart","color":"#c026d3","body":"<path d=\"M50 22 C53 16 58 12 65 12 C78 12 90 22 90 38 C90 60 64 80 55 87 Q50 91 45 87 C36 80 10 60 10 38 C10 22 22 12 35 12 C42 12 47 16 50 22 Z\"/>","eyes":"<rect x=\"35.82\" y=\"36.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/><rect x=\"54.73\" y=\"36.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/>"},{"id":"bunny","color":"#0f8a5f","body":"<circle cx=\"50\" cy=\"62\" r=\"30\"/><rect x=\"28\" y=\"6\" width=\"16\" height=\"46\" rx=\"8\"/><rect x=\"56\" y=\"6\" width=\"16\" height=\"46\" rx=\"8\"/>","eyes":"<rect x=\"35.82\" y=\"54.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/><rect x=\"54.73\" y=\"54.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/>"},{"id":"octa","color":"#d4a017","body":"<path d=\"M45.41 11.9 A12 12 0 0 1 54.59 11.9 L75.11 20.4 A12 12 0 0 1 81.6 26.89 L90.1 47.41 A12 12 0 0 1 90.1 56.59 L81.6 77.11 A12 12 0 0 1 75.11 83.6 L54.59 92.1 A12 12 0 0 1 45.41 92.1 L24.89 83.6 A12 12 0 0 1 18.4 77.11 L9.9 56.59 A12 12 0 0 1 9.9 47.41 L18.4 26.89 A12 12 0 0 1 24.89 20.4 Z\"/>","eyes":"<rect x=\"34.25\" y=\"42.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/><rect x=\"55.25\" y=\"42.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/>"},{"id":"pent","color":"#0b7fab","body":"<path d=\"M40.6 17.83 A16 16 0 0 1 59.4 17.83 L82.44 34.57 A16 16 0 0 1 88.25 52.46 L79.45 79.54 A16 16 0 0 1 64.24 90.6 L35.76 90.6 A16 16 0 0 1 20.55 79.54 L11.75 52.46 A16 16 0 0 1 17.56 34.57 Z\"/>","eyes":"<rect x=\"34.25\" y=\"46.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"46.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"house","color":"#6f8f2e","body":"<path d=\"M40.61 16.5 A14 14 0 0 1 59.39 16.5 L87.39 41.83 A14 14 0 0 1 92 52.21 L92 76 A14 14 0 0 1 78 90 L22 90 A14 14 0 0 1 8 76 L8 52.21 A14 14 0 0 1 12.61 41.83 Z\"/>","eyes":"<rect x=\"34.25\" y=\"53.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"53.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"shield","color":"#b8323f","body":"<path d=\"M50 8 C62 14 74 16 84 16 Q88 16 88 20 V48 C88 70 72 86 50 94 C28 86 12 70 12 48 V20 Q12 16 16 16 C26 16 38 14 50 8 Z\"/>","eyes":"<rect x=\"34.25\" y=\"37.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"37.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"cat","color":"#f08a63","body":"<rect x=\"12\" y=\"30\" width=\"76\" height=\"60\" rx=\"24\"/><path d=\"M24.49 41.68 A6 6 0 0 1 16.34 34.89 L19.82 18.34 A6 6 0 0 1 29.76 15.17 L41.09 25.62 A6 6 0 0 1 39.31 35.58 Z\"/><path d=\"M75.51 41.68 A6 6 0 0 0 83.66 34.89 L80.18 18.34 A6 6 0 0 0 70.24 15.17 L58.91 25.62 A6 6 0 0 0 60.69 35.58 Z\"/>","eyes":"<rect x=\"34.25\" y=\"50.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/><rect x=\"55.25\" y=\"50.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#ffffff\"/>"},{"id":"ghost","color":"#a9b6dc","body":"<path d=\"M18 50 C18 26 32 12 50 12 C68 12 82 26 82 50 V84 Q76 92 70 85 Q64 79 58 86 Q50 94 42 86 Q36 79 30 85 Q24 92 18 84 Z\"/>","eyes":"<rect x=\"34.25\" y=\"36.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/><rect x=\"55.25\" y=\"36.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/>"},{"id":"lens","color":"#14aec4","body":"<circle cx=\"44\" cy=\"44\" r=\"34\"/><rect x=\"66\" y=\"58\" width=\"17\" height=\"38\" rx=\"8.5\" transform=\"rotate(-45 74.5 77)\"/>","eyes":"<rect x=\"29.04\" y=\"34.98\" width=\"9.98\" height=\"18.05\" rx=\"4.99\" fill=\"#ffffff\"/><rect x=\"48.99\" y=\"34.98\" width=\"9.98\" height=\"18.05\" rx=\"4.99\" fill=\"#ffffff\"/>"},{"id":"duo","color":"#8a3b7a","body":"<circle cx=\"34\" cy=\"60\" r=\"26\"/><circle cx=\"62\" cy=\"46\" r=\"32\"/>","eyes":"<rect x=\"47.83\" y=\"37.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/><rect x=\"66.73\" y=\"37.45\" width=\"9.45\" height=\"17.1\" rx=\"4.73\" fill=\"#ffffff\"/>"},{"id":"box","color":"#c4955a","body":"<rect x=\"14\" y=\"36\" width=\"72\" height=\"54\" rx=\"12\"/><rect x=\"8\" y=\"20\" width=\"84\" height=\"22\" rx=\"9\"/>","eyes":"<rect x=\"34.25\" y=\"53.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/><rect x=\"55.25\" y=\"53.5\" width=\"10.5\" height=\"19\" rx=\"5.25\" fill=\"#24201c\"/>"}];
-      const MIRA_FALLBACK_FACES = MIRA_FACES.slice(0, 16);
       const MIRA_FACE_IDS = new Set(MIRA_FACES.map((face) => face.id));
 
-      function hashFace(id) {
-        const value = String(id || "");
-        let hash = 2166136261;
-        for (let index = 0; index < value.length; index += 1) {
-          hash ^= value.charCodeAt(index);
-          hash = Math.imul(hash, 16777619);
+      const MATRIX_FACE_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true" data-mira-matrix-face="1"><path d="M50 89 C24 89 9 82 9 65 C9 47 13 31 27 26 C35 23.5 43 25.5 47.5 31 C51.5 24.5 58.5 20.5 66.5 20.5 C81 20.5 91 35 91 56 C91 81 76 89 50 89 Z" fill="#2a58c0"/><rect x="33.75" y="46.25" width="10.5" height="17.5" rx="5.25" fill="#ffffff"/><rect x="55.75" y="46.25" width="10.5" height="17.5" rx="5.25" fill="#ffffff"/></svg>';
+
+      function resolveAssistantIconSpec(assistant) {
+        const validFaces = new Set([
+          "tri", "dot", "arch", "star", "clover", "pill", "hex", "cloud", "gem", "cone",
+          "bloom", "egg", "drop", "blob", "bar", "block", "tv", "heart", "bunny", "octa",
+          "pent", "house", "shield", "cat", "ghost", "lens", "duo", "box",
+        ]);
+        const templateFaces = {
+          developer: "star", scout: "egg", analyst: "block", content: "heart",
+          design: "bunny", support: "gem", legal: "bloom", finance: "clover",
+          research: "drop", hr: "arch", sales: "tri", scholar: "cloud",
+          ppt: "tv", ecom: "cat", ads: "octa", translator: "pent",
+          bid: "shield", course: "ghost", userops: "duo", trade: "box",
+        };
+        const fallbackFaceOf = (rawId) => {
+          const id = String(rawId || "");
+          const direct = templateFaces[id];
+          if (direct && validFaces.has(direct)) return direct;
+          const base = id.replace(/-[a-z0-9]{6}$/, "");
+          const byTemplate = templateFaces[base];
+          if (byTemplate && validFaces.has(byTemplate)) return byTemplate;
+          const pool = [
+            "tri", "dot", "arch", "star", "clover", "pill", "hex", "cloud",
+            "gem", "cone", "bloom", "egg", "drop", "blob", "bar", "block",
+          ];
+          let hash = 2166136261;
+          for (let i = 0; i < id.length; i += 1) {
+            hash ^= id.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+          }
+          return pool[Math.abs(hash) % pool.length] || "cloud";
+        };
+        const explicit = typeof assistant?.face === "string" ? assistant.face : "";
+        if (explicit && validFaces.has(explicit)) {
+          return { type: "face", faceId: explicit, fallbackFaceId: explicit };
         }
-        return MIRA_FALLBACK_FACES[Math.abs(hash) % MIRA_FALLBACK_FACES.length] || MIRA_FACES[0];
+        if (typeof assistant?.avatarUrl === "string" && assistant.avatarUrl.startsWith("data:image/")) {
+          return {
+            type: "image",
+            url: assistant.avatarUrl,
+            fallbackFaceId: fallbackFaceOf(assistant?.id),
+          };
+        }
+        const id = String(assistant?.id || "");
+        const uid = String(assistant?.uid || "");
+        if (id === "matrix" || uid === "ai-matrix") return { type: "mira" };
+        const faceId = fallbackFaceOf(id || uid);
+        return { type: "face", faceId, fallbackFaceId: faceId };
       }
 
-      function assistantFace(assistant) {
-        if (MIRA_FACE_IDS.has(assistant?.face)) {
-          return MIRA_FACES.find((face) => face.id === assistant.face);
-        }
-        if (assistant?.id === "matrix") {
-          return MIRA_FACES.find((face) => face.id === "cloud") || MIRA_FACES[0];
-        }
-        return hashFace(assistant?.id || assistant?.uid || assistant?.name);
-      }
-
-      const assistantIconCache = new Map();
-      const assistantIconInflight = new Map();
-
-      function assistantFaceMarkup(assistant) {
-        const face = assistantFace(assistant);
-        return `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${face?.color || "#8b8b8b"}">${face?.body || "<circle cx=\"50\" cy=\"52\" r=\"38\"/>"}</g>${face?.eyes || ""}</svg>`;
-      }
-
-      function renderAvatarContent(avatar, assistant, url) {
-        avatar.dataset.iconLoaded = url ? "1" : "0";
-        avatar.innerHTML = url
-          ? `<img src="${escapeXml(url)}" alt="" draggable="false">`
-          : assistantFaceMarkup(assistant);
-        const img = avatar.querySelector("img");
-        if (img) {
-          img.addEventListener("error", () => {
-            if (!avatar.isConnected || avatar.dataset.iconKey !== avatarKeyOf(assistant)) return;
-            assistantIconCache.set(avatarKeyOf(assistant), "");
-            renderAvatarContent(avatar, currentAssistant(assistant) || assistant, "");
-          }, { once: true });
-        }
+      function faceSvgMarkup(faceId) {
+        const face = MIRA_FACES.find((entry) => entry.id === faceId) || MIRA_FACES[0];
+        return `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${face.color}">${face.body}</g>${face.eyes}</svg>`;
       }
 
       function avatarKeyOf(assistant) {
         return [
           assistant?.uid || assistant?.id || "",
           assistant?.avatar || "",
+          assistant?.avatarUrl || "",
           assistant?.face || "",
         ].join("|");
-      }
-
-      async function loadAssistantIconUrl(assistant, key) {
-        if (assistantIconInflight.has(key)) return assistantIconInflight.get(key);
-        const promise = (async () => {
-          const target = String(assistant?.uid || assistant?.id || "").trim();
-          const uid = target.startsWith("ai-") ? target : target ? `ai-${target}` : "";
-          let url = "";
-          if (uid && typeof space.sessions?.avatar === "function") {
-            try {
-              const got = await space.sessions.avatar(uid);
-              if (typeof got === "string" && got.startsWith("data:image/")) url = got;
-            } catch {}
-          }
-          if (!url && typeof assistant?.avatarUrl === "string" && assistant.avatarUrl.startsWith("data:image/")) {
-            url = assistant.avatarUrl;
-          }
-          assistantIconCache.set(key, url);
-          return url;
-        })().finally(() => {
-          assistantIconInflight.delete(key);
-        });
-        assistantIconInflight.set(key, promise);
-        return promise;
       }
 
       function makeAvatar(assistant) {
         const avatar = document.createElement("span");
         avatar.className = "bot-avatar";
         avatar.title = assistant?.name || assistant?.id || "Bot";
-        const key = avatarKeyOf(assistant);
-        avatar.dataset.iconKey = key;
-        const cached = assistantIconCache.get(key);
-        renderAvatarContent(avatar, assistant, typeof cached === "string" ? cached : "");
-        if (cached === undefined && !assistantIconInflight.has(key)) {
-          void loadAssistantIconUrl(assistant, key).then((url) => {
-            if (avatar.isConnected && avatar.dataset.iconKey === key && url) {
-              renderAvatarContent(avatar, currentAssistant(assistant) || assistant, url);
-            }
-          }).catch(() => {});
+        const spec = resolveAssistantIconSpec(assistant);
+        avatar.dataset.iconKey = avatarKeyOf(assistant);
+        avatar.dataset.iconType = spec.type;
+        if (spec.faceId) avatar.dataset.face = spec.faceId;
+        if (spec.type === "mira") {
+          avatar.innerHTML = MATRIX_FACE_SVG;
+        } else if (spec.type === "image" && spec.url) {
+          avatar.innerHTML = `<img src="${escapeXml(spec.url)}" alt="" draggable="false">`;
+        } else {
+          avatar.innerHTML = faceSvgMarkup(spec.faceId);
+        }
+        const img = avatar.querySelector("img");
+        if (img) {
+          img.addEventListener("error", () => {
+            if (!avatar.isConnected || avatar.dataset.iconKey !== avatarKeyOf(assistant)) return;
+            avatar.dataset.iconType = "face";
+            avatar.dataset.face = spec.fallbackFaceId || "cloud";
+            avatar.innerHTML = faceSvgMarkup(spec.fallbackFaceId || "cloud");
+          }, { once: true });
         }
         return avatar;
       }
@@ -9308,6 +9402,23 @@
         return item?.bucket === "must_decide" || item?.waitState === "asking";
       }
 
+      function attentionDoingText(item) {
+        const clean = (value) => String(value || "")
+          .replace(/\*\*/g, "")
+          .replace(/\x60/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+        const oneLine = clean(item?.oneLineSummary);
+        if (oneLine && oneLine !== clean(item?.title)) return oneLine.slice(0, 200);
+        if (attentionNeedsReply(item)) {
+          const side = clean(item?.sideQuestion);
+          if (side) return side.slice(0, 200);
+        }
+        const summary = clean(item?.summary);
+        if (summary && summary !== clean(item?.title)) return summary.slice(0, 200);
+        return attentionNeedsReply(item) ? "正在等你补充意见后继续推进" : "正在等你查看这项结果";
+      }
+
       function attentionStateLabel(item) {
         return attentionNeedsReply(item) ? "等你回复" : "待你看";
       }
@@ -9447,38 +9558,30 @@
         }
       }
 
-      function syncAttentionPanel(panel, assistant, items) {
+            function syncAttentionPanel(panel, assistant, items) {
         const signature = JSON.stringify({
           rows: items.map((item) => [
             item.id,
             item.title || "",
+            item.oneLineSummary || "",
+            item.summary || "",
             item.sessionKey || "",
             item.room || "",
+            item.roomName || "",
+            item.taskRecord || 0,
+            state.sessionItems?.[item.sessionKey]?.key || "",
             item.seq || 0,
             item.bucket || "",
             item.waitState || "",
             item.canReplyInline === true,
             item.actions || [],
             item.suggestedReplies || [],
-            item.lineSummary || "",
-            item.summary || "",
             item.pinned === true,
-            item.badge?.text || "",
             state.inboxActionBusy[item.id] || "",
           ]),
           states: items.map((item) => state.attentionActionStates[item.id] || null),
         });
-        if (panel.dataset.signature === signature) {
-          for (const row of panel.querySelectorAll(".attention-row[data-attention-id]")) {
-            const item = items.find((entry) => entry.id === row.dataset.attentionId);
-            const timeEl = row.querySelector(".attention-row-time");
-            if (item && timeEl) {
-              const nextTime = relativeTimeLabel(item.updatedAt || item.waitingSince);
-              if (timeEl.textContent !== nextTime) timeEl.textContent = nextTime;
-            }
-          }
-          return;
-        }
+        if (panel.dataset.signature === signature) return;
         panel.dataset.signature = signature;
         panel.replaceChildren();
         for (const item of items) {
@@ -9489,45 +9592,110 @@
           row.className = "attention-row";
           row.dataset.attentionId = item.id;
 
-          const extraBusy = Boolean(state.inboxActionBusy[item.id]);
           const top = document.createElement("div");
           top.className = "attention-row-top";
           const info = document.createElement("div");
           info.className = "attention-info";
-          const badgeNode = makeRefBadgeNode(item.badge, (value) => {
-            if (value.room && value.seq) void openTaskChat(value.room, value.seq);
-            else if (item.sessionKey) void openSessionByKey(item.sessionKey);
-          });
-          const line1 = document.createElement("div");
-          line1.className = "attention-line-1";
           const title = document.createElement("span");
           title.className = "attention-title";
           title.textContent = item.title || item.summary || item.id;
           title.title = item.summary || item.title || "";
-          const timeSpan = document.createElement("span");
-          timeSpan.className = "row-time attention-row-time";
-          timeSpan.textContent = relativeTimeLabel(item.updatedAt || item.waitingSince);
-          line1.append(title, timeSpan);
-
-          const subLine = document.createElement("div");
-          subLine.className = "attention-sub-line";
-          const stateLabel = document.createElement("span");
-          const stageTone = item.waitState === "failed"
-            ? " tone-err"
-            : attentionNeedsReply(item)
-              ? ""
-              : " tone-quiet";
-          stateLabel.className = `attention-state${stageTone}`;
-          stateLabel.textContent = item.waitState === "failed" ? "执行失败" : attentionStateLabel(item);
-          const doingSpan = document.createElement("span");
-          doingSpan.className = "attention-doing";
-          doingSpan.textContent = item.lineSummary || cleanRowLine(item.summary, 120) || attentionStateLabel(item);
-          doingSpan.title = doingSpan.textContent;
-          subLine.append(stateLabel, doingSpan);
-          info.append(badgeNode, line1, subLine);
+          const tItem = item.sessionKey ? state.sessionItems?.[item.sessionKey] : null;
+          let idSlot = null;
+          if (tItem || Number(item.taskRecord) > 0) {
+            idSlot = document.createElement("button");
+            idSlot.type = "button";
+            idSlot.disabled = busy;
+            if (tItem) {
+              idSlot.className = "id-chip-fixed run-item-chip";
+              idSlot.textContent = tItem.key;
+              idSlot.title = `${tItem.key} 事项编号${tItem.title ? ` · ${tItem.title}` : ""}（点击打开事项）`;
+              idSlot.dataset.mode = "chat";
+              idSlot.dataset.room = tItem.room || item.room || "";
+              idSlot.dataset.seq = String(tItem.seq || item.seq || "");
+            } else {
+              idSlot.className = "id-chip-fixed run-task-chip";
+              idSlot.textContent = `#${item.taskRecord}`;
+              idSlot.title = `任务记录 #${item.taskRecord}（任务记录编号，非事项编号，点击打开对应消息）`;
+              idSlot.dataset.mode = item.room ? "chat" : "session";
+              idSlot.dataset.room = item.room || "";
+              idSlot.dataset.seq = String(item.taskRecord);
+            }
+            idSlot.dataset.sessionKey = item.sessionKey || "";
+            idSlot.setAttribute("aria-label", idSlot.title);
+            idSlot.addEventListener("click", (event) => {
+              event.stopPropagation();
+              if (idSlot.disabled) return;
+              if (idSlot.dataset.mode === "chat" && idSlot.dataset.room && Number(idSlot.dataset.seq) > 0) {
+                void openTaskChat(idSlot.dataset.room, Number(idSlot.dataset.seq));
+              } else if (idSlot.dataset.sessionKey) {
+                void openSessionByKey(idSlot.dataset.sessionKey);
+              }
+            });
+          } else {
+            idSlot = document.createElement("span");
+            idSlot.className = "id-chip-placeholder id-chip-fixed";
+            idSlot.setAttribute("aria-hidden", "true");
+          }
+          info.append(idSlot, title);
           const actions = document.createElement("div");
           actions.className = "run-actions";
+          if (item.room && item.seq) {
+            const chatButton = document.createElement("button");
+            chatButton.type = "button";
+            chatButton.className = "run-open-btn chat-action";
+            chatButton.textContent = "话题";
+            chatButton.title = item.roomName
+              ? `打开任务话题（${item.roomName}）`
+              : "打开任务话题";
+            chatButton.addEventListener("click", (event) => {
+              event.stopPropagation();
+              void openTaskChat(item.room, item.seq);
+            });
+            actions.append(chatButton);
+          }
+          if (item.sessionKey && typeof space.ui?.openSession === "function") {
+            const openButton = document.createElement("button");
+            openButton.type = "button";
+            openButton.className = "run-open-btn";
+            openButton.textContent = "会话";
+            openButton.title = "打开会话页面";
+            openButton.addEventListener("click", (event) => {
+              event.stopPropagation();
+              void openSessionByKey(item.sessionKey);
+            });
+            actions.append(openButton);
+          }
+          top.append(info, actions);
+          row.append(top);
 
+          const makeHandleButton = (className, label, onClick, titleText = "") => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = className;
+            button.textContent = label;
+            button.dataset.label = label;
+            button.disabled = busy;
+            if (titleText) button.title = titleText;
+            button.addEventListener("click", (event) => {
+              event.stopPropagation();
+              if (!button.disabled) onClick();
+            });
+            return button;
+          };
+
+          const doing = document.createElement("div");
+          doing.className = "attention-doing";
+          const stateLabel = document.createElement("span");
+          stateLabel.className = "attention-state";
+          stateLabel.textContent = attentionStateLabel(item);
+          const doingText = document.createElement("span");
+          doingText.className = "attention-doing-text";
+          doingText.textContent = attentionDoingText(item);
+          doingText.title = item.oneLineSummary || item.summary || doingText.textContent;
+          doing.append(stateLabel, doingText);
+
+          const extraBusy = Boolean(state.inboxActionBusy[item.id]);
           const pinBtn = document.createElement("button");
           pinBtn.type = "button";
           pinBtn.className = `attention-icon-btn${item.pinned ? " active" : ""}`;
@@ -9553,140 +9721,112 @@
             event.stopPropagation();
             openSnoozeMenu(item, snoozeBtn);
           });
-          subLine.append(pinBtn, snoozeBtn);
-          if (item.room && item.seq) {
-            const chatButton = document.createElement("button");
-            chatButton.type = "button";
-            chatButton.className = "run-open-btn chat-action";
-            chatButton.textContent = "话题";
-            chatButton.title = "打开任务话题";
-            chatButton.addEventListener("click", (event) => {
-              event.stopPropagation();
-              void openTaskChat(item.room, item.seq);
-            });
-            actions.append(chatButton);
-          }
-          if (item.sessionKey && typeof space.ui?.openSession === "function") {
-            const openButton = document.createElement("button");
-            openButton.type = "button";
-            openButton.className = "run-open-btn";
-            openButton.textContent = "会话";
-            openButton.title = "打开会话页面";
-            openButton.addEventListener("click", (event) => {
-              event.stopPropagation();
-              void openSessionByKey(item.sessionKey);
-            });
-            actions.append(openButton);
-          }
-          top.append(info, actions);
-          row.append(top);
+          doing.append(pinBtn, snoozeBtn);
 
-          const handle = document.createElement("div");
-          handle.className = "attention-handle";
-          handle.addEventListener("click", (event) => event.stopPropagation());
+          const chooseActions = (Array.isArray(item.actions) ? item.actions : [])
+            .filter((entry) =>
+              entry.kind !== "dismiss"
+              && entry.id !== "dismiss"
+              && entry.risk !== "high",
+            )
+            .slice(0, 2);
 
-          const makeHandleButton = (className, label, onClick, titleText = "") => {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = className;
-            button.textContent = label;
-            button.dataset.label = label;
-            button.disabled = busy;
-            if (titleText) button.title = titleText;
-            button.addEventListener("click", (event) => {
-              event.stopPropagation();
-              if (!button.disabled) onClick();
-            });
-            return button;
-          };
-
-          let replyInput = null;
-          if (needsReply) {
-            const replyLine = document.createElement("div");
-            replyLine.className = "attention-reply-line";
-            replyInput = document.createElement("input");
-            replyInput.type = "text";
-            replyInput.className = "attention-reply-input";
-            replyInput.placeholder = "输入回复内容…";
-            replyInput.setAttribute("aria-label", `回复：${item.title || item.id}`);
-            replyInput.maxLength = 8000;
-            replyInput.value = state.attentionDrafts[item.id] ?? "";
-            replyInput.disabled = busy;
-            replyInput.addEventListener("input", () => {
-              state.attentionDrafts[item.id] = replyInput.value;
-            });
-            replyInput.addEventListener("click", (event) => event.stopPropagation());
-            replyInput.addEventListener("keydown", (event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-                event.preventDefault();
-                void submitAttentionAction(item, "reply");
-              }
-            });
-            const sendLabel = busy && st?.mode === "reply"
-              ? "发送中…"
-              : st?.error && st?.mode === "reply"
-                ? "重试发送"
-                : "发送";
-            replyLine.append(replyInput, makeHandleButton(
-              "attention-btn primary",
-              sendLabel,
-              () => { void submitAttentionAction(item, "reply"); },
-            ));
-            handle.append(replyLine);
-          }
-
-          const extraLine = document.createElement("div");
-          extraLine.className = "attention-extra-line";
-          if (needsReply) {
-            const suggestions = (Array.isArray(item.suggestedReplies) ? item.suggestedReplies : []).slice(0, 3);
-            if (suggestions.length) {
-              const chipsWrap = document.createElement("span");
-              chipsWrap.className = "attention-chips";
-              for (const suggestion of suggestions) {
-                chipsWrap.append(makeHandleButton(
-                  "attention-chip",
-                  suggestion.label,
-                  () => {
-                    state.attentionDrafts[item.id] = suggestion.text;
-                    if (replyInput) {
-                      replyInput.value = suggestion.text;
-                      replyInput.focus();
-                    }
-                  },
-                  suggestion.text,
-                ));
-              }
-              extraLine.append(chipsWrap);
-            }
-            extraLine.append(makeHandleButton(
-              "attention-btn",
+          if (!needsReply && chooseActions.length === 0) {
+            const ackWrap = document.createElement("span");
+            ackWrap.className = "attention-doing-actions";
+            ackWrap.append(makeHandleButton(
+              "attention-btn primary attention-inline-ack",
               busy && st?.mode === "dismiss" ? "处理中…" : attentionDismissLabel(item),
               () => { void submitAttentionAction(item, "dismiss"); },
-              "关闭这条待办，不发送回复",
             ));
+            doing.append(ackWrap);
+            row.append(doing);
           } else {
-            const chooseActions = (Array.isArray(item.actions) ? item.actions : [])
-              .filter((entry) =>
-                entry.kind !== "dismiss"
-                && entry.id !== "dismiss"
-                && entry.risk !== "high",
-              )
-              .slice(0, 2);
-            for (const entry of chooseActions) {
+            row.append(doing);
+            const handle = document.createElement("div");
+            handle.className = "attention-handle";
+            handle.addEventListener("click", (event) => event.stopPropagation());
+            let replyInput = null;
+            if (needsReply) {
+              const replyLine = document.createElement("div");
+              replyLine.className = "attention-reply-line";
+              replyInput = document.createElement("input");
+              replyInput.type = "text";
+              replyInput.className = "attention-reply-input";
+              replyInput.placeholder = "输入回复内容…";
+              replyInput.setAttribute("aria-label", `回复：${item.title || item.id}`);
+              replyInput.maxLength = 8000;
+              replyInput.value = state.attentionDrafts[item.id] ?? "";
+              replyInput.disabled = busy;
+              replyInput.addEventListener("input", () => {
+                state.attentionDrafts[item.id] = replyInput.value;
+              });
+              replyInput.addEventListener("click", (event) => event.stopPropagation());
+              replyInput.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+                  event.preventDefault();
+                  void submitAttentionAction(item, "reply");
+                }
+              });
+              const sendLabel = busy && st?.mode === "reply"
+                ? "发送中…"
+                : st?.error && st?.mode === "reply"
+                  ? "重试"
+                  : "发送";
+              replyLine.append(replyInput, makeHandleButton(
+                "attention-btn primary",
+                sendLabel,
+                () => { void submitAttentionAction(item, "reply"); },
+              ));
+              handle.append(replyLine);
+            }
+
+            const extraLine = document.createElement("div");
+            extraLine.className = "attention-extra-line";
+            if (needsReply) {
+              const suggestions = (Array.isArray(item.suggestedReplies) ? item.suggestedReplies : []).slice(0, 3);
+              if (suggestions.length) {
+                const chipsWrap = document.createElement("span");
+                chipsWrap.className = "attention-chips";
+                for (const suggestion of suggestions) {
+                  chipsWrap.append(makeHandleButton(
+                    "attention-chip",
+                    suggestion.label,
+                    () => {
+                      state.attentionDrafts[item.id] = suggestion.text;
+                      if (replyInput) {
+                        replyInput.value = suggestion.text;
+                        replyInput.focus();
+                      }
+                    },
+                    suggestion.text,
+                  ));
+                }
+                extraLine.append(chipsWrap);
+              }
               extraLine.append(makeHandleButton(
                 "attention-btn",
-                busy && st?.mode === "choose" ? "处理中…" : entry.label,
-                () => { void submitAttentionAction(item, "choose", { actionId: entry.id }); },
+                busy && st?.mode === "dismiss" ? "处理中…" : attentionDismissLabel(item),
+                () => { void submitAttentionAction(item, "dismiss"); },
+                "关闭这条待办，不发送回复",
+              ));
+            } else {
+              for (const entry of chooseActions) {
+                extraLine.append(makeHandleButton(
+                  "attention-btn",
+                  busy && st?.mode === "choose" ? "处理中…" : entry.label,
+                  () => { void submitAttentionAction(item, "choose", { actionId: entry.id }); },
+                ));
+              }
+              extraLine.append(makeHandleButton(
+                "attention-btn primary",
+                busy && st?.mode === "dismiss" ? "处理中…" : attentionDismissLabel(item),
+                () => { void submitAttentionAction(item, "dismiss"); },
               ));
             }
-            extraLine.append(makeHandleButton(
-              "attention-btn primary",
-              busy && st?.mode === "dismiss" ? "处理中…" : attentionDismissLabel(item),
-              () => { void submitAttentionAction(item, "dismiss"); },
-            ));
+            handle.append(extraLine);
+            row.append(handle);
           }
-          handle.append(extraLine);
-          row.append(handle);
 
           if (busy || st?.error || st?.okText) {
             const feedback = document.createElement("span");
@@ -9803,12 +9943,6 @@
         if (!panel) return;
         event.stopPropagation();
         const action = button.dataset.runAction;
-        if (action === "open-ref") {
-          const room = button.dataset.room || "";
-          const seq = Number(button.dataset.seq) || 0;
-          if (room && seq) void openTaskChat(room, seq);
-          return;
-        }
         if (action === "open-chat") {
           openTaskChat(button.dataset.room, Number(button.dataset.seq));
           return;
@@ -9866,17 +10000,19 @@
             row.append(info, actions);
           }
           updateRunRow(row, assistant, session);
-          const rowTime = row.querySelector(".row-time");
-          if (rowTime) {
-            const progressStarted = state.sessionProgress?.[key]?.startedAt || 0;
-            rowTime.textContent = relativeTimeLabel(session.updatedAt || progressStarted);
-          }
           const current = panel.children[index] || null;
           if (current !== row) panel.insertBefore(row, current);
         });
         for (const row of existing.values()) row.remove();
         panel.dataset.runBot = assistant.id;
         panel.dataset.signature = runPanelSignature(assistant, runningForBot);
+      }
+
+      function taskRecordForSession(session) {
+        const own = Number(session?.taskRecord) || 0;
+        if (own > 0) return own;
+        const stored = state.sessions.find((entry) => entry.sessionKey === session?.sessionKey);
+        return Number(stored?.taskRecord) || 0;
       }
 
       function updateRunRow(row, assistant, session) {
@@ -9888,42 +10024,78 @@
         row.className = `run-sessions-row status-${tone}`;
         row.dataset.sessionKey = session.sessionKey;
 
-        const info = row.querySelector(".run-sessions-info");
         const title = row.querySelector(".run-sessions-title");
         const meta = row.querySelector(".run-sessions-meta");
         const actions = row.querySelector(".run-actions");
 
-        dropRunRowChild(title, ".run-item-chip");
-        const progress = state.sessionProgress?.[session.sessionKey] || null;
-        const badge = sessionBadgeFor(session.sessionKey);
-        const existingBadge = info?.querySelector(":scope > .row-ref");
-        const badgeSig = `${badge.kind}|${badge.text}|${badge.room}|${badge.seq}`;
-        if (info && (!existingBadge || existingBadge.dataset.sig !== badgeSig)) {
-          existingBadge?.remove();
-          let badgeNode;
-          if (badge.text && badge.kind !== "none") {
-            badgeNode = runRowButton(
-              `row-ref${badge.kind === "task" ? " is-task" : " run-item-chip"}`,
-              badge.text,
-              "open-ref",
-            );
-            badgeNode.dataset.sig = badgeSig;
-            badgeNode.dataset.refKind = badge.kind;
-            badgeNode.dataset.room = badge.room || "";
-            badgeNode.dataset.seq = String(badge.seq || "");
-            badgeNode.title = badge.kind === "item"
-              ? `事项 ${badge.text} · 点击打开事项卡片（工作台保持打开）`
-              : `任务编号 ${badge.text}（未登记为事项）· 点击打开任务话题`;
-            badgeNode.setAttribute("aria-label", badgeNode.title);
-          } else {
-            badgeNode = document.createElement("span");
-            badgeNode.className = "row-ref is-empty";
-            badgeNode.dataset.sig = badgeSig;
-            badgeNode.setAttribute("aria-hidden", "true");
+        const item = state.sessionItems?.[session.sessionKey];
+        const taskRecord = taskRecordForSession(session);
+        let slot = title.querySelector(".run-id-slot");
+        if (!slot) {
+          slot = document.createElement("button");
+          slot.type = "button";
+          slot.dataset.runAction = "";
+          title.prepend(slot);
+        }
+        slot.classList.add("run-id-slot", "id-chip-fixed");
+        if (item) {
+          slot.className = "run-id-slot run-item-chip id-chip-fixed";
+          slot.textContent = item.key;
+          slot.title = item.title
+            ? `${item.key} · ${item.title}（打开事项）`
+            : `${item.key}（打开事项）`;
+          slot.setAttribute("aria-label", slot.title);
+          slot.dataset.runAction = "open-chat";
+          slot.dataset.room = item.room || "";
+          slot.dataset.seq = String(item.seq || "");
+          slot.dataset.sessionKey = session.sessionKey;
+          slot.disabled = false;
+          slot.style.visibility = "visible";
+        } else if (taskRecord > 0) {
+          slot.className = "run-id-slot run-task-chip id-chip-fixed";
+          slot.textContent = `#${taskRecord}`;
+          slot.title = `任务记录 #${taskRecord}（未登记为独立事项，点击打开对应位置）`;
+          slot.setAttribute("aria-label", slot.title);
+          slot.dataset.runAction = session.chatRoom ? "open-chat" : "open-session";
+          slot.dataset.room = session.chatRoom || "";
+          slot.dataset.seq = String(taskRecord || session.chatSeq || "");
+          slot.dataset.sessionKey = session.sessionKey;
+          slot.disabled = false;
+          slot.style.visibility = "visible";
+        } else {
+          slot.className = "run-id-slot id-chip-placeholder id-chip-fixed";
+          slot.textContent = "";
+          slot.dataset.runAction = "";
+          slot.disabled = true;
+          slot.style.visibility = "hidden";
+        }
+        if (title.firstElementChild !== slot) title.prepend(slot);
+        const titleText = title.querySelector(".run-sessions-title-text");
+        if (titleText) {
+          titleText.textContent = session.title || session.sessionKey;
+        }
+        const queueInfo = state.sessionQueues?.[session.sessionKey];
+        const queueCount = Number(queueInfo?.count) || 0;
+        let queueChip = title.querySelector(".run-queue-chip");
+        if (queueCount > 0) {
+          if (!queueChip) {
+            queueChip = runRowButton("run-queue-chip", "", "open-session");
+            title.append(queueChip);
           }
-          info.prepend(badgeNode);
+          queueChip.textContent = `排队 ${queueCount}`;
+          const previews = Array.isArray(queueInfo?.previews)
+            ? queueInfo.previews.filter(Boolean).slice(0, 5)
+            : [];
+          const previewLines = previews.map((p, i) => `${i + 1}. ${p}`).join("\n");
+          queueChip.title = `有 ${queueCount} 条消息正在排队${previews.length ? `：\n${previewLines}` : "，点击打开会话"}`;
+          queueChip.setAttribute("aria-label", `排队 ${queueCount} 条消息，点击打开会话`);
+          queueChip.dataset.sessionKey = session.sessionKey;
+          if (queueChip !== title.lastElementChild) title.append(queueChip);
+        } else if (queueChip) {
+          queueChip.remove();
         }
 
+        const progress = state.sessionProgress?.[session.sessionKey] || null;
         let planChip = title.querySelector(".run-plan-chip");
         if (progress?.planShort) {
           if (!planChip) {
@@ -9932,29 +10104,14 @@
           }
           planChip.textContent = progress.planShort;
           planChip.title = progress.planFull || progress.planShort;
-          const titleTextEl = title.querySelector(".run-sessions-title-text");
-          if (titleTextEl && planChip.nextSibling !== title.querySelector(".row-time")) {
-            titleTextEl.after(planChip);
-          }
+          if (titleText && planChip.previousSibling !== titleText) titleText.after(planChip);
         } else if (planChip) {
           planChip.remove();
         }
-        let rowTime = title.querySelector(".row-time");
-        if (!rowTime) {
-          rowTime = document.createElement("span");
-          rowTime.className = "row-time";
-          title.append(rowTime);
-        }
-        rowTime.textContent = relativeTimeLabel(session.updatedAt || progress?.startedAt || 0);
-
-        const titleText = title.querySelector(".run-sessions-title-text");
-        if (titleText) {
-          titleText.textContent = session.title || session.sessionKey;
-        }
 
         const activity = RUN_ACTIVITY_TEXT[session.activity] || session.activity || "运行中";
-        const isQueued = progress?.stage === "queued" || state.sessionTasks?.[session.sessionKey]?.state === "queued";
-        const statusLabel = isQueued && tone === "running"
+        const isQueuedStage = progress?.stage === "queued" && tone === "running";
+        const statusLabel = isQueuedStage
           ? "排队中"
           : tone === "waiting"
             ? "等待你处理"
@@ -9968,11 +10125,8 @@
             status = document.createElement("span");
             meta.prepend(status);
           }
-          status.className = `run-status ${isQueued ? "queued" : "running"}`;
+          status.className = `run-status ${isQueuedStage ? "queued" : "running"}`;
           status.textContent = statusLabel;
-          status.removeAttribute("data-run-action");
-          status.removeAttribute("data-session-key");
-          status.title = progress?.planFull || "点击右侧「会话」打开";
         } else {
           if (!status || status.tagName.toLowerCase() !== "button") {
             if (status) status.remove();
@@ -9989,33 +10143,33 @@
           status.dataset.sessionKey = session.sessionKey;
         }
 
-        let doingEl = meta.querySelector(".run-doing");
-        if (!doingEl) {
-          doingEl = document.createElement("span");
-          doingEl.className = "run-doing";
-          status.after(doingEl);
+        let doingTextNode = meta.querySelector(".run-doing-text");
+        if (!doingTextNode) {
+          doingTextNode = document.createElement("span");
+          doingTextNode.className = "run-doing-text";
+          status.after(doingTextNode);
         }
         let doingText = "";
         if (progress?.doing) {
           doingText = progress.doing;
+          if (activity === "执行命令" && doingText.startsWith("执行命令 · ")) {
+            doingText = doingText.slice("执行命令 · ".length);
+          } else if (activity === "读文件" && doingText.startsWith("读取文件 · ")) {
+            doingText = doingText.slice("读取文件 · ".length);
+          }
         } else if (tone === "waiting") {
           doingText = "正在等你确认或输入，点右侧「会话」直达";
         } else if (tone === "error") {
           doingText = "会话报错或已中断，点右侧「会话」查看详情";
         } else {
-          doingText = `${activity} · 点右侧「会话」查看实时进展`;
+          doingText = `${activity}中，点右侧「会话」查看实时进展`;
         }
-        if (activity === "执行命令" && doingText.startsWith("执行命令 · ")) {
-          doingText = doingText.slice("执行命令 · ".length);
-        } else if (activity === "读文件" && doingText.startsWith("读取文件 · ")) {
-          doingText = doingText.slice("读取文件 · ".length);
-        }
-        if (doingEl.textContent !== doingText) doingEl.textContent = doingText;
-        doingEl.title = progress?.planFull
+        if (doingTextNode.textContent !== doingText) doingTextNode.textContent = doingText;
+        doingTextNode.title = progress?.planFull
           ? `${progress.planFull}\n${doingText}`
           : doingText;
-        const msgAnchor = meta.querySelector(".run-sync-msg");
-        if (msgAnchor && doingEl.nextSibling !== msgAnchor) meta.insertBefore(doingEl, msgAnchor);
+        const msgNode = meta.querySelector(".run-sync-msg");
+        if (msgNode && doingTextNode.nextSibling !== msgNode) meta.insertBefore(doingTextNode, msgNode);
 
         const showModelSync = workbenchVisibility(state.editMode).modelSync;
         const syncTarget = showModelSync ? runSyncTarget(assistant, session) : null;
@@ -10113,6 +10267,7 @@
               title: session.title || session.sessionKey,
               activity: session.activity || "",
               status: session.status || "",
+              queue: state.sessionQueues?.[session.sessionKey] || null,
               model: sessionModelOf(session),
               syncTarget: syncTarget
                 ? { model: syncTarget.model, agent: syncTarget.agent, same: syncTarget.same }
@@ -10120,14 +10275,13 @@
               syncState: runSyncStateFor(session.sessionKey, syncTarget),
               target: sessionChatTarget(session.sessionKey),
               item: state.sessionItems?.[session.sessionKey] || null,
-              badge: sessionBadgeFor(session.sessionKey),
+              taskRecord: taskRecordForSession(session),
               progress: (() => {
                 const p = state.sessionProgress?.[session.sessionKey];
                 return p
-                  ? { doing: p.doing || "", planShort: p.planShort || "", planFull: p.planFull || "", stage: p.stage || "" }
+                  ? { doing: p.doing || "", planShort: p.planShort || "", planFull: p.planFull || "" }
                   : null;
               })(),
-              taskState: state.sessionTasks?.[session.sessionKey]?.state || "",
             };
           }),
         });
@@ -10486,7 +10640,9 @@
         const refreshButton = $("refresh");
         if (refreshButton) {
           refreshButton.disabled = Boolean(state.loading || state.applying);
-          refreshButton.textContent = state.refreshing ? "更新中…" : "刷新";
+          refreshButton.classList.toggle("refreshing", Boolean(state.refreshing));
+          refreshButton.title = state.refreshing ? "正在刷新…" : "刷新 Bot 配置、运行状态与待办事项";
+          refreshButton.setAttribute("aria-busy", state.refreshing ? "true" : "false");
         }
         const alertBox = $("status-inline-alert");
         if (alertBox) {
@@ -10695,9 +10851,9 @@
         const activeVisible = visible.filter((assistant) => !assistant.disabled);
         const disabledVisible = visible.filter((assistant) => assistant.disabled);
         const showEmpty = !state.loading && visible.length === 0;
-
         const listView = state.inboxView || "all";
         const subPanelView = listView === "snoozed" || listView === "recent";
+
         $("loading").hidden = !state.loading || hasData;
         $("empty").hidden = !showEmpty || subPanelView;
         $("bot-list").hidden = !hasData || activeVisible.length === 0;
@@ -11872,16 +12028,46 @@
         list.scrollTop = listScrollTop;
       }
 
-      function updateEditModeUi() {
+            function updateEditModeUi() {
         document.body.classList.toggle("edit-mode", state.editMode === true);
-        const button = $("edit-mode-toggle");
-        if (!button) return;
-        button.classList.toggle("active", state.editMode === true);
-        button.setAttribute("aria-pressed", state.editMode ? "true" : "false");
-        button.textContent = state.editMode ? "完成编辑" : "编辑";
-        button.title = state.editMode
-          ? "退出编辑模式，返回只读 Bot 工作台（未保存草稿仅保留在内存）"
-          : "默认只读工作台；点击进入编辑模式修改模型与启停 Bot";
+        const viewButton = $("view-mode-toggle");
+        const editButton = $("edit-mode-toggle");
+        if (viewButton) {
+          viewButton.classList.toggle("active", state.editMode !== true);
+          viewButton.setAttribute("aria-pressed", state.editMode !== true ? "true" : "false");
+          viewButton.title = state.editMode
+            ? "点击切回查看模式（只读工作台）"
+            : "当前为查看模式：只看运行状态并处理待办";
+        }
+        if (editButton) {
+          editButton.classList.toggle("active", state.editMode === true);
+          editButton.setAttribute("aria-pressed", state.editMode ? "true" : "false");
+          editButton.title = state.editMode
+            ? "当前为编辑模式，可修改模型、同步会话与启停 Bot"
+            : "点击进入编辑模式：修改模型、同步会话与启停 Bot";
+        }
+      }
+
+      function setEditMode(enabled) {
+        const next = enabled === true;
+        if (state.editMode === next) {
+          updateEditModeUi();
+          return;
+        }
+        state.editMode = next;
+        state.openMenu = "";
+        state.editingBotId = "";
+        state.presetManagerOpen = false;
+        state.showCheckboxes = false;
+        if (!state.editMode) {
+          state.selected = new Set();
+          state.agentTarget = "";
+          state.model = "";
+          state.effort = "";
+          state.activePresetId = "";
+        }
+        render();
+        renderLiveState();
       }
 
       function render({ skipRows = false } = {}) {
@@ -11990,6 +12176,7 @@
           sessionsError: state.sessionsError,
           liveSessions: state.liveSessions,
           supersededSessionKeys: [...state.supersededSessionKeys],
+          sessionQueues: state.sessionQueues,
           sessionItems: state.sessionItems,
         };
       }
@@ -12044,6 +12231,9 @@
           state.supersededSessionKeys = new Set(
             Array.isArray(data.supersededSessionKeys) ? data.supersededSessionKeys : [],
           );
+          state.sessionQueues = data.sessionQueues && typeof data.sessionQueues === "object"
+            ? data.sessionQueues
+            : {};
           state.sessions = (Array.isArray(data.sessions) ? data.sessions : [])
             .filter((session) => !state.supersededSessionKeys.has(session.sessionKey));
           state.chatTargets = {};
@@ -12534,6 +12724,8 @@
       $("guide-close").addEventListener("click", () => {
         setGuideOpen(false);
       });
+      $("guide-tab-concepts")?.addEventListener("click", () => setGuideTab("concepts"));
+      $("guide-tab-model")?.addEventListener("click", () => setGuideTab("model"));
       $("guide-overlay").addEventListener("click", (event) => {
         if (event.target === $("guide-overlay")) setGuideOpen(false);
       });
@@ -12569,21 +12761,11 @@
         renderLiveState();
         persistAttentionAutoExpand();
       });
+      $("view-mode-toggle").addEventListener("click", () => {
+        setEditMode(false);
+      });
       $("edit-mode-toggle").addEventListener("click", () => {
-        state.editMode = !state.editMode;
-        state.openMenu = "";
-        state.editingBotId = "";
-        state.presetManagerOpen = false;
-        state.showCheckboxes = false;
-        if (!state.editMode) {
-          state.selected = new Set();
-          state.agentTarget = "";
-          state.model = "";
-          state.effort = "";
-          state.activePresetId = "";
-        }
-        render();
-        renderLiveState();
+        setEditMode(true);
       });
       $("bot-scope-related").addEventListener("click", () => {
         if (state.botScope === "related") return;

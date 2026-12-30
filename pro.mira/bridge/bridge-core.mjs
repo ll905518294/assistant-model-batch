@@ -649,6 +649,9 @@ export function sanitizeSessions(rawSessions, assistants, supersededKeys = new S
       completedAt: flow?.completedAt || 0,
       returnedAt: flow?.returnedAt || 0,
       returned: flow?.returned === true,
+      ...(positiveNumber(task?.record) || positiveNumber(task?.origin?.taskRecord) || positiveNumber(task?.origin?.seq)
+        ? { taskRecord: positiveNumber(task?.record) || positiveNumber(task?.origin?.taskRecord) || positiveNumber(task?.origin?.seq) }
+        : {}),
     });
   }
   return out;
@@ -1065,6 +1068,12 @@ export async function readAttention(cli, port) {
     if (!id) continue;
     const origin = raw.origin && typeof raw.origin === "object" ? raw.origin : null;
     const thread = positiveNumber(origin?.thread);
+    const oneLineSummary = typeof raw.oneLineSummary === "string" ? raw.oneLineSummary.trim() : "";
+    const sideQuestion = typeof raw.sideQuestion === "string" ? raw.sideQuestion.trim() : "";
+    const roomName = typeof origin?.roomName === "string" ? origin.roomName.trim() : "";
+    const taskRecord =
+      positiveNumber(origin?.taskRecord)
+      || (origin?.taskKey ? positiveNumber(origin?.thread) : 0);
     const actions = sanitizeAttentionActions(raw.actions);
     const suggestedReplies = (Array.isArray(raw.suggestedReplies) ? raw.suggestedReplies : [])
       .map((entry) => ({
@@ -1089,6 +1098,10 @@ export async function readAttention(cli, port) {
       waitingSince: positiveNumber(raw.waitingSince),
       updatedAt: positiveNumber(raw.updatedAt),
       ...(thread ? { thread } : {}),
+      ...(oneLineSummary ? { oneLineSummary: oneLineSummary.slice(0, 240) } : {}),
+      ...(sideQuestion ? { sideQuestion: sideQuestion.slice(0, 240) } : {}),
+      ...(roomName ? { roomName } : {}),
+      ...(taskRecord ? { taskRecord } : {}),
       ...(raw.canReplyInline === true ? { canReplyInline: true } : {}),
       ...(actions.length ? { actions } : {}),
       ...(suggestedReplies.length ? { suggestedReplies } : {}),
@@ -1096,6 +1109,226 @@ export async function readAttention(cli, port) {
     if (items.length >= ATTENTION_LIMIT) break;
   }
   return { items, total: rows.length };
+}
+
+export function queuePromptPreview(prompt, maxChars = 80) {
+  const text = String(prompt ?? "").trim();
+  if (!text) return "";
+  const wrapped = /verbatim — what they ask is what to do\):\s*\r?\n([\s\S]*?)(?:\r?\n\s*——|\r?\n\s*\(Answer\b|$)/.exec(text);
+  const body = (wrapped ? wrapped[1] : text).replace(/\s+/g, " ").trim();
+  const limit = Number.isFinite(maxChars) && maxChars > 0 ? maxChars : 80;
+  return body.length > limit ? `${body.slice(0, limit)}…` : body;
+}
+
+export function summarizeQueueItems(items, limit = 5) {
+  const list = Array.isArray(items) ? items : [];
+  return list
+    .slice(0, Math.max(1, limit))
+    .map((item) => queuePromptPreview(item?.prompt ?? item?.text ?? item?.title ?? ""))
+    .filter(Boolean);
+}
+
+export function createSessionQueueMonitor({
+  env = process.env,
+  WebSocketImpl = globalThis.WebSocket,
+  readToken: customReadToken,
+  subscribeTimeoutMs = 1200,
+  connectTimeoutMs = 5000,
+  maxSubscriptions = 120,
+} = {}) {
+  const clients = new Map();
+
+  const readToken = customReadToken || (async (port) =>
+    (await fs.readFile(
+      path.join(mirasimHome(env), "run", `local-${port}.token`),
+      "utf8",
+    )).trim()
+  );
+
+  const notify = (client) => {
+    for (const check of [...client.waiters]) check();
+  };
+
+  const sendFrame = (client, frame) => {
+    try {
+      if (client.ws && client.open && client.ws.readyState === 1) {
+        client.ws.send(JSON.stringify(frame));
+      }
+    } catch {}
+  };
+
+  const ensureClient = (port) => {
+    let client = clients.get(port);
+    if (!client) {
+      client = {
+        port,
+        ws: null,
+        open: false,
+        connecting: null,
+        subscribed: new Map(),
+        items: new Map(),
+        waiters: new Set(),
+      };
+      clients.set(port, client);
+    }
+    return client;
+  };
+
+  const connect = (client) => {
+    if (client.open && client.ws) return Promise.resolve(client);
+    if (client.connecting) return client.connecting;
+    if (typeof WebSocketImpl !== "function") {
+      return Promise.reject(new Error("当前环境不支持 WebSocket"));
+    }
+    client.connecting = (async () => {
+      const token = (await readToken(client.port)).trim();
+      if (!token) throw new Error("Mira 本机访问令牌为空");
+      const url = `ws://127.0.0.1:${client.port}/ws?token=${encodeURIComponent(token)}`;
+      await new Promise((resolve, reject) => {
+        let settled = false;
+        const ws = new WebSocketImpl(url);
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          try { ws.close(); } catch {}
+          reject(new Error("连接 Mira 本机宿主超时"));
+        }, connectTimeoutMs);
+        client.ws = ws;
+        client.open = false;
+        ws.addEventListener("open", () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          client.open = true;
+          client.connecting = null;
+          for (const key of client.subscribed.keys()) {
+            sendFrame(client, { type: "subscribe", sessionKey: key });
+          }
+          notify(client);
+          resolve();
+        });
+        ws.addEventListener("message", (event) => {
+          let message;
+          try { message = JSON.parse(String(event.data)); } catch { return; }
+          if (message?.type === "outbox" && typeof message.sessionKey === "string") {
+            client.items.set(
+              message.sessionKey,
+              Array.isArray(message.items) ? message.items : [],
+            );
+            notify(client);
+          }
+        });
+        ws.addEventListener("close", () => {
+          client.open = false;
+          client.connecting = null;
+          client.items.clear();
+          if (client.ws === ws) client.ws = null;
+          notify(client);
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            reject(new Error("Mira 本机连接已关闭"));
+          }
+        });
+        ws.addEventListener("error", () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            try { ws.close(); } catch {}
+            reject(new Error("无法连接 Mira 本机宿主"));
+          }
+          notify(client);
+        });
+      });
+      return client;
+    })().catch((error) => {
+      client.open = false;
+      client.connecting = null;
+      throw error;
+    });
+    return client.connecting;
+  };
+
+  const waitForKeys = (client, keys, timeoutMs) => {
+    if (keys.every((key) => client.items.has(key))) return Promise.resolve();
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        client.waiters.delete(check);
+        resolve();
+      };
+      const check = () => {
+        if (keys.every((key) => client.items.has(key))) finish();
+      };
+      const timer = setTimeout(finish, timeoutMs);
+      client.waiters.add(check);
+    });
+  };
+
+  const pruneSubscriptions = (client) => {
+    if (client.subscribed.size <= maxSubscriptions) return;
+    const sorted = [...client.subscribed.entries()].sort((a, b) => a[1] - b[1]);
+    const removeCount = client.subscribed.size - maxSubscriptions;
+    for (const [key] of sorted.slice(0, removeCount)) {
+      sendFrame(client, { type: "unsubscribe", sessionKey: key });
+      client.subscribed.delete(key);
+      client.items.delete(key);
+    }
+  };
+
+  return {
+    async readQueues(port, sessionKeys = []) {
+      const keys = [...new Set(
+        (Array.isArray(sessionKeys) ? sessionKeys : [])
+          .map((key) => (typeof key === "string" ? key.trim() : ""))
+          .filter(Boolean),
+      )].slice(0, 100);
+      if (!keys.length || !Number.isInteger(port) || port <= 0) return {};
+      const client = ensureClient(port);
+      try {
+        await connect(client);
+      } catch {
+        const fallback = {};
+        for (const key of keys) {
+          const cached = client.items.get(key) || [];
+          fallback[key] = {
+            count: cached.length,
+            previews: summarizeQueueItems(cached, 5),
+          };
+        }
+        return fallback;
+      }
+      const now = Date.now();
+      const freshKeys = keys.filter((key) => !client.subscribed.has(key));
+      for (const key of keys) client.subscribed.set(key, now);
+      pruneSubscriptions(client);
+      for (const key of freshKeys) {
+        sendFrame(client, { type: "subscribe", sessionKey: key });
+      }
+      await waitForKeys(client, keys, subscribeTimeoutMs);
+      const out = {};
+      for (const key of keys) {
+        const items = client.items.get(key) || [];
+        out[key] = {
+          count: items.length,
+          previews: summarizeQueueItems(items, 5),
+        };
+      }
+      return out;
+    },
+    close() {
+      for (const client of clients.values()) {
+        client.open = false;
+        try { client.ws?.close?.(); } catch {}
+        client.ws = null;
+        client.waiters.clear();
+      }
+      clients.clear();
+    },
+  };
 }
 
 function sanitizeAttentionActions(actions) {
@@ -1535,8 +1768,12 @@ function enrichBoardAttentionItem(raw, context) {
   const itemNo = positiveNumber(origin.itemNo)
     || (deleg ? delegationItemNo(deleg) : 0)
     || positiveNumber(sessionItemNo);
+  const taskRecord = positiveNumber(origin.taskRecord)
+    || (origin.taskKey ? positiveNumber(origin.thread) : 0)
+    || (!itemNo && deleg ? positiveNumber(deleg.thread) : 0);
   return {
     id: raw.id,
+    ...(taskRecord ? { taskRecord } : {}),
     title: cleanInlineText(raw.title, 90) || cleanInlineText(raw.summary, 60) || raw.id,
     summary: typeof raw.summary === "string" ? raw.summary : "",
     oneLineSummary,
@@ -1571,10 +1808,11 @@ const ACTIVE_DELEG_STATES = new Set(["working", "queued", "asking"]);
 const INBOX_BOARD_MAX_PROGRESS = 30;
 
 export async function readInboxBoard(cli, port, { sessionKeys = [], now = Date.now() } = {}) {
-  const [triageOut, delegOut, rawSessions] = await Promise.all([
+  const [triageOut, delegOut, rawSessions, succession] = await Promise.all([
     callAtom(cli, port, "triageView", { reqId: `board-tv-${crypto.randomUUID()}` }, 15000),
     callAtom(cli, port, "chatDelegations", { reqId: `board-del-${crypto.randomUUID()}` }, 15000).catch(() => null),
     cli.runJson(["--port", String(port), "sessions", "--limit", String(MAX_SESSIONS), "--full"], 30000).catch(() => []),
+    readSessionSuccessionFiles(cli?.env || process.env).catch(() => null),
   ]);
   const view = frameOf(triageOut, "triageView")?.view || {};
   const delegFrame = delegOut ? frameOf(delegOut, "chatDelegationList") : null;
@@ -1775,6 +2013,7 @@ export async function readInboxBoard(cli, port, { sessionKeys = [], now = Date.n
   return {
     ok: true,
     fetchedAt: now,
+    supersededSessionKeys: computeSupersededSessionKeys(sessionsList, succession || {}),
     items,
     total: Array.isArray(view.pending) ? view.pending.length : items.length,
     kept,
