@@ -549,7 +549,44 @@ export async function openChatCard(cli, port, { room, seq } = {}) {
   );
 }
 
-export async function openBotChat(cli, port, { id } = {}) {
+const botDmRoomCache = new Map();
+
+function directBotDmRoom(botUid, userId) {
+  if (!botUid || !userId || !botUid.startsWith("ai-")) return "";
+  return `dm-${[botUid, userId].sort().join("+")}`;
+}
+
+async function chatRoomExists(room, env = process.env) {
+  try {
+    const stat = await fs.stat(
+      path.join(mirasimHome(env), "chat", "rooms", room),
+    );
+    return stat.isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function roomFromDmResult(opened) {
+  const candidates = [opened?.room, opened?.result?.room];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+    if (candidate && typeof candidate === "object") {
+      for (const key of ["id", "room"]) {
+        if (typeof candidate[key] === "string" && candidate[key].trim()) {
+          return candidate[key].trim();
+        }
+      }
+    }
+  }
+  return "";
+}
+
+export async function openBotChat(
+  cli,
+  port,
+  { id, uid, userId, roomExists = chatRoomExists } = {},
+) {
   const assistantId = typeof id === "string" ? id.trim() : "";
   if (!assistantId) {
     return {
@@ -559,45 +596,51 @@ export async function openBotChat(cli, port, { id } = {}) {
     };
   }
   try {
-    const current = await readAssistants(cli, port);
-    const target = current.assistants.find(
-      (assistant) => assistant?.id === assistantId || assistant?.uid === assistantId,
-    );
-    if (!target) {
-      return {
-        ok: false,
-        code: "not-found",
-        message: "Bot 已不存在，请刷新后重试。",
-      };
+    let botUid = typeof uid === "string" ? uid.trim() : "";
+    if (!botUid) {
+      const current = await readAssistants(cli, port);
+      const target = current.assistants.find(
+        (assistant) => assistant?.id === assistantId || assistant?.uid === assistantId,
+      );
+      if (!target) {
+        return {
+          ok: false,
+          code: "not-found",
+          message: "Bot 已不存在，请刷新后重试。",
+        };
+      }
+      botUid = typeof target.uid === "string" && target.uid.trim()
+        ? target.uid.trim()
+        : `ai-${assistantId}`;
     }
-    const uid = typeof target.uid === "string" && target.uid.trim()
-      ? target.uid.trim()
-      : `ai-${assistantId}`;
-    const opened = await cli.runJson(
-      ["--port", String(port), "chat", "dm", uid],
+    const userUid = typeof userId === "string" ? userId.trim() : "";
+    const cacheKey = userUid ? `${port}|${botUid}|${userUid}` : "";
+    const cached = cacheKey ? botDmRoomCache.get(cacheKey) || "" : "";
+    if (cached) {
+      const opened = await openChatPlace(cli, port, cached, "无法打开 Bot 对话窗口。");
+      if (opened.ok) return opened;
+      botDmRoomCache.delete(cacheKey);
+    }
+    const guess = directBotDmRoom(botUid, userUid);
+    if (guess && await roomExists(guess)) {
+      const opened = await openChatPlace(cli, port, guess, "无法打开 Bot 对话窗口。");
+      if (opened.ok) {
+        botDmRoomCache.set(cacheKey, guess);
+        return opened;
+      }
+    }
+    const resolved = await cli.runJson(
+      ["--port", String(port), "chat", "dm", botUid],
       20000,
     );
-    if (opened?.ok === false || opened?.result?.ok === false) {
+    if (resolved?.ok === false || resolved?.result?.ok === false) {
       return {
         ok: false,
         code: "open_bot_chat_failed",
-        message: opened?.error || opened?.result?.error || "无法定位 Bot 对话。",
+        message: resolved?.error || resolved?.result?.error || "无法定位 Bot 对话。",
       };
     }
-    const room = (() => {
-      const candidates = [opened?.room, opened?.result?.room];
-      for (const candidate of candidates) {
-        if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
-        if (candidate && typeof candidate === "object") {
-          for (const key of ["id", "room"]) {
-            if (typeof candidate[key] === "string" && candidate[key].trim()) {
-              return candidate[key].trim();
-            }
-          }
-        }
-      }
-      return "";
-    })();
+    const room = roomFromDmResult(resolved);
     if (!room) {
       return {
         ok: false,
@@ -605,7 +648,9 @@ export async function openBotChat(cli, port, { id } = {}) {
         message: "无法定位 Bot 对话。",
       };
     }
-    return openChatPlace(cli, port, room, "无法打开 Bot 对话窗口。");
+    const opened = await openChatPlace(cli, port, room, "无法打开 Bot 对话窗口。");
+    if (opened.ok && cacheKey) botDmRoomCache.set(cacheKey, room);
+    return opened;
   } catch (error) {
     return {
       ok: false,
@@ -922,6 +967,12 @@ export function clientSnapshot(snapshot, snapshotId) {
   return {
     ok: true,
     snapshotId,
+    pluginVersion: typeof snapshot.pluginVersion === "string"
+      ? snapshot.pluginVersion
+      : "",
+    pluginMode: typeof snapshot.pluginMode === "string"
+      ? snapshot.pluginMode
+      : "",
     canEdit: snapshot.canEdit,
     assistants: (snapshot.assistants || []).map(sanitizeAssistant),
     agents: Array.isArray(snapshot.agents) ? snapshot.agents : [],

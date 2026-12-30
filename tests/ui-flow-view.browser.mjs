@@ -29,7 +29,7 @@ export async function runFlowViewBrowserTest(page) {
       }
     }).observe(document.body, { childList: true, subtree: true });
     window.space = {
-      me: async () => ({ role: "owner", canWrite: true }),
+      me: async () => ({ id: "usr_test", role: "owner", canWrite: true }),
       storage: {
         get: async (key) => window.testState.storage[key] ?? null,
         set: async (key, value) => { window.testState.storage[key] = value; return true; },
@@ -64,6 +64,7 @@ export async function runFlowViewBrowserTest(page) {
         if (tool !== "get_snapshot") throw new Error("Unexpected write: " + tool);
         return {
           ok: true, canEdit: true, snapshotId: "test-flow-only",
+          pluginVersion: "0.9.13", pluginMode: "dev",
           assistants: [
             { id: "matrix", name: "Mira Bot", agent: "codex", model: "gpt-6.2-sol",
               effort: "high", runnable: true, credit: "account", uid: "ai-matrix" },
@@ -123,6 +124,28 @@ export async function runFlowViewBrowserTest(page) {
   assert.equal(initial.toastHidden, true);
   assert.equal(initial.planes, 0);
   assert.equal(await page.evaluate(() => window.planeSeen), 0);
+
+  await page.click('[data-bot-id="matrix"] .bot-line');
+  await page.waitForSelector('[data-bot-id="matrix"] .card-quick');
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(
+    () => !document.querySelector('[data-bot-id="matrix"] .card-quick'),
+    undefined,
+    { timeout: 5000 },
+  );
+  await page.dblclick('[data-bot-id="matrix"] .bot-line');
+  await page.waitForFunction(
+    () => window.testCalls.some((item) => item.tool === "open_bot_chat"),
+    undefined,
+    { timeout: 5000 },
+  );
+  const botChatCall = await page.evaluate(() =>
+    window.testCalls.find((item) => item.tool === "open_bot_chat"));
+  assert.deepEqual(botChatCall, {
+    service: "mirasim",
+    tool: "open_bot_chat",
+    args: { id: "matrix", uid: "ai-matrix", userId: "usr_test" },
+  });
 
   await page.evaluate(() => {
     const at = Date.now();
@@ -230,6 +253,12 @@ export async function runFlowViewBrowserTest(page) {
   );
 
   await page.click("#sync-settings-toggle");
+  await page.waitForFunction(
+    () => document.querySelector("#plugin-version")?.textContent === "v0.9.13"
+      && document.querySelector("#plugin-mode")?.textContent === "调试版 · 本地热更新",
+    undefined,
+    { timeout: 5000 },
+  );
   await page.waitForSelector("#flow-animation-toggle");
   await page.click("#flow-animation-toggle");
   assert.equal(

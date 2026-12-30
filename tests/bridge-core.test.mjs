@@ -422,6 +422,12 @@ async function testSnapshotIncludesAvailableAgents() {
   const client = clientSnapshot(snapshot, "test-snapshot");
   assert.deepEqual(client.agents, snapshot.agents);
   assert.equal(client.assistants[0].credit, "account");
+  const versioned = clientSnapshot(
+    { ...snapshot, pluginVersion: "0.9.13", pluginMode: "dev" },
+    "versioned-snapshot",
+  );
+  assert.equal(versioned.pluginVersion, "0.9.13");
+  assert.equal(versioned.pluginMode, "dev");
 }
 
 async function testCreditSourceIsRespected() {
@@ -1026,6 +1032,70 @@ async function testOpenBotChat() {
   const invalid = await openBotChat(cli, 4970, { id: "" });
   assert.equal(invalid.ok, false);
   assert.equal(invalid.code, "invalid");
+
+  const fastCalls = [];
+  const fastCli = {
+    async runJson(args) {
+      fastCalls.push(args);
+      if (args.includes("window")) return { ok: true };
+      throw new Error(`Unexpected fast CLI call: ${args.join(" ")}`);
+    },
+  };
+  const fast = await openBotChat(fastCli, 4970, {
+    id: "matrix",
+    uid: "ai-matrix",
+    userId: "usr_test",
+    roomExists: async (room) => room === "dm-ai-matrix+usr_test",
+  });
+  assert.equal(fast.ok, true);
+  assert.equal(fastCalls.length, 1);
+  assert.deepEqual(fastCalls[0], [
+    "--port",
+    "4970",
+    "chat",
+    "window",
+    "open",
+    "dm-ai-matrix+usr_test",
+  ]);
+  const cachedFast = await openBotChat(fastCli, 4970, {
+    id: "matrix",
+    uid: "ai-matrix",
+    userId: "usr_test",
+    roomExists: async () => false,
+  });
+  assert.equal(cachedFast.ok, true);
+  assert.equal(fastCalls.length, 2);
+  assert.deepEqual(fastCalls[1], fastCalls[0]);
+
+  const fallbackCalls = [];
+  const fallbackCli = {
+    async runJson(args) {
+      fallbackCalls.push(args);
+      if (args.includes("dm")) return { room: "dm-ai-other+usr_other" };
+      if (args.includes("window")) {
+        return args.at(-1) === "dm-ai-other+usr_other"
+          ? { ok: true }
+          : { ok: false, error: "not found" };
+      }
+      throw new Error(`Unexpected fallback CLI call: ${args.join(" ")}`);
+    },
+  };
+  const fallback = await openBotChat(fallbackCli, 4970, {
+    id: "other",
+    uid: "ai-other",
+    userId: "usr_member",
+    roomExists: async () => true,
+  });
+  assert.equal(fallback.ok, true);
+  assert.equal(fallbackCalls.length, 3);
+  assert.deepEqual(fallbackCalls[2], [
+    "--port",
+    "4970",
+    "chat",
+    "window",
+    "open",
+    "dm-ai-other+usr_other",
+  ]);
 }
 
 async function testChatTargetsForRunningSessions() {

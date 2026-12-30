@@ -1,4 +1,7 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   applyUpdates,
   clientSnapshot,
@@ -14,8 +17,34 @@ import {
 const cli = createCli();
 const snapshots = new Map();
 const SNAPSHOT_TTL_MS = 10 * 60 * 1000;
+const PLUGIN_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+);
 let clientName = "";
 let queue = Promise.resolve();
+
+function readPluginVersion() {
+  try {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(PLUGIN_ROOT, "plugin.json"), "utf8"),
+    );
+    return typeof manifest?.version === "string" ? manifest.version : "";
+  } catch {
+    return "";
+  }
+}
+
+function readPluginMode() {
+  try {
+    if (fs.existsSync(path.join(PLUGIN_ROOT, ".git"))) return "dev";
+  } catch {}
+  const normalized = PLUGIN_ROOT.replace(/\\/g, "/").toLowerCase();
+  if (normalized.includes("/.mirasim/plugins/cache/mira/")) return "market";
+  if (normalized.includes("/.mirasim/plugins/cache/direct/")) return "local";
+  return "local";
+}
 
 const TOOLS = [
   {
@@ -113,6 +142,8 @@ const TOOLS = [
       type: "object",
       properties: {
         id: { type: "string" },
+        uid: { type: "string" },
+        userId: { type: "string" },
       },
       required: ["id"],
       additionalProperties: false,
@@ -161,6 +192,8 @@ async function getSnapshot() {
   pruneSnapshots();
   const port = await cli.resolvePort();
   const snapshot = await readSnapshot(cli, port);
+  snapshot.pluginVersion = readPluginVersion();
+  snapshot.pluginMode = readPluginMode();
   const snapshotId = crypto.randomUUID();
   snapshots.set(snapshotId, {
     ...snapshot,
@@ -264,7 +297,11 @@ async function callTool(name, args) {
   if (name === "open_bot_chat") {
     const port = await cli.resolvePort();
     const value = asObject(args);
-    return toolResult(await openBotChat(cli, port, { id: value.id }));
+    return toolResult(await openBotChat(cli, port, {
+      id: value.id,
+      uid: value.uid,
+      userId: value.userId,
+    }));
   }
   if (name === "set_bot_enabled") {
     const port = await cli.resolvePort();

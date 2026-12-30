@@ -1,6 +1,6 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.12",
+  "version": "0.9.13",
   "description": "Batch or individually edit Mira bot default models and reasoning effort, sync the new model into recently active task sessions by their executing bot, see which bots are running and jump to their task cards or sessions, and apply reusable per-Agent presets.",
   "author": {
     "name": "ll905518294",

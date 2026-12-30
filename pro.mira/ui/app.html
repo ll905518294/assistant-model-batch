@@ -1618,6 +1618,49 @@
       padding-top: 10px;
     }
 
+    .settings-version {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 4px 0;
+      color: var(--muted-foreground);
+      font-size: 11.5px;
+    }
+
+    .settings-version strong {
+      color: var(--foreground);
+      font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+      font-size: 11.5px;
+      font-weight: 650;
+    }
+
+    .settings-version-value {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .version-mode {
+      padding: 1px 7px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--muted) 42%, transparent);
+      color: var(--muted-foreground);
+      font-size: 10.5px;
+      font-style: normal;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .version-mode.dev {
+      border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
+      color: var(--primary);
+    }
+
     .session-sync-list-head {
       display: flex;
       align-items: center;
@@ -3165,6 +3208,13 @@
             <button id="flow-animation-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭任务流转动画" title="点击关闭任务流转动画"></button>
           </div>
         </section>
+        <div class="settings-version">
+          <span>当前插件版本</span>
+          <span class="settings-version-value">
+            <strong id="plugin-version">v—</strong>
+            <em id="plugin-mode" class="version-mode" hidden></em>
+          </span>
+        </div>
       </div>
     </section>
   </div>
@@ -3250,6 +3300,7 @@
               <li>双击 Bot 卡片，或悬停后点右上角打开按钮，可打开该 Bot 的对话窗口；不会发送消息。</li>
               <li>仅连接本机 Mira；手机端需要连回这台电脑。</li>
               <li>应用时由 Mira 再次确认并逐个保存、回读核验。</li>
+              <li>设置面板底部显示当前插件版本与运行方式；调试版由本地热挂载提供，解除挂载即可切回已安装的稳定版。</li>
             </ul>
           </section>
         </div>
@@ -3318,8 +3369,11 @@
         error: "",
         result: null,
         role: "",
+        userId: "",
         canEdit: false,
         snapshotId: "",
+        pluginVersion: "",
+        pluginMode: "",
         assistants: [],
         agents: [],
         optionsByAgent: {},
@@ -5816,6 +5870,25 @@
         summary.title = "运行中会话指正在执行任务的会话，不等同于 Bot 数量。";
       }
 
+      function updatePluginVersion() {
+        const node = $("plugin-version");
+        if (!node) return;
+        const version = state.pluginVersion ? `v${state.pluginVersion}` : "v未知";
+        if (node.textContent !== version) node.textContent = version;
+        const modeNode = $("plugin-mode");
+        if (!modeNode) return;
+        const modeText = state.pluginMode === "dev"
+          ? "调试版 · 本地热更新"
+          : state.pluginMode === "market"
+            ? "市场版"
+            : state.pluginMode === "local"
+              ? "本地安装版"
+              : "";
+        modeNode.textContent = modeText;
+        modeNode.hidden = !modeText;
+        modeNode.classList.toggle("dev", state.pluginMode === "dev");
+      }
+
       function renderLiveState() {
         updateLiveSummary();
         const cards = document.querySelectorAll(
@@ -6398,6 +6471,8 @@
         try {
           const got = await space.service.call("mirasim", "open_bot_chat", {
             id: assistant.id,
+            uid: assistant.uid || "",
+            userId: state.userId || "",
           });
           const data = unwrapServiceResult(got);
           if (got?.isError || data?.ok === false) {
@@ -6787,6 +6862,7 @@
         renderRows();
         renderPresets();
         renderResult();
+        updatePluginVersion();
 
         $("bot-search").disabled = state.loading || state.applying;
         $("search-row").hidden = !state.searchOpen;
@@ -6865,6 +6941,12 @@
             throw new Error(data?.message || "读取 Bot 配置失败");
           }
           state.snapshotId = data.snapshotId || "";
+          state.pluginVersion = typeof data.pluginVersion === "string"
+            ? data.pluginVersion
+            : "";
+          state.pluginMode = typeof data.pluginMode === "string"
+            ? data.pluginMode
+            : "";
           state.canEdit = data.canEdit === true;
           state.assistants = Array.isArray(data.assistants) ? data.assistants : [];
           syncBotOrder();
@@ -7272,6 +7354,7 @@
           space.ui?.title?.("Bot 模型批量设置");
           const me = await space.me();
           state.role = me?.role || "";
+          state.userId = typeof me?.id === "string" ? me.id : "";
           state.canEdit = me?.canWrite === true;
         } catch (error) {
           state.error = serviceErrorText(error);
