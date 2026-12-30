@@ -396,6 +396,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      position: relative;
       min-height: 0;
       height: 17px;
       padding: 0 4px;
@@ -410,6 +411,13 @@
       white-space: nowrap;
       flex: none;
       cursor: pointer;
+    }
+
+    .run-item-chip::after,
+    button.run-status::after {
+      content: "";
+      position: absolute;
+      inset: -3px -2px;
     }
 
     .run-item-chip:hover {
@@ -440,6 +448,7 @@
     .run-status {
       display: inline-flex;
       align-items: center;
+      position: relative;
       min-height: 0;
       height: 17px;
       padding: 0 4px;
@@ -3987,7 +3996,12 @@
         ) {
           return "running";
         }
-        if (text === "waiting" || text === "queued" || text === "pending") {
+        if (
+          text === "waiting"
+          || text === "queued"
+          || text === "pending"
+          || text === "awaiting"
+        ) {
           return "waiting";
         }
         if (
@@ -3995,6 +4009,7 @@
           || text === "failed"
           || text === "failure"
           || text === "cancelled"
+          || text === "incomplete"
         ) {
           return "error";
         }
