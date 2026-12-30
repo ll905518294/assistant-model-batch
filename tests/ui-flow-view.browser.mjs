@@ -18,7 +18,6 @@ export async function runFlowViewBrowserTest(page) {
         },
       ],
       newFlows: {},
-      listCalls: 0,
     };
     new MutationObserver((mutations) => {
       for (const mutation of mutations) {
@@ -46,10 +45,7 @@ export async function runFlowViewBrowserTest(page) {
       },
       sessions: {
         watch: (callback) => { window.testState.watchSessions = callback; },
-        list: async () => {
-          window.testState.listCalls += 1;
-          return { sessions: window.testState.live };
-        },
+        list: async () => ({ sessions: window.testState.live }),
       },
       service: { call: async (service, tool, args) => {
         window.testCalls.push({ service, tool, args });
@@ -89,15 +85,6 @@ export async function runFlowViewBrowserTest(page) {
               title: "整理发布说明", status: "completed", updatedAt: ${now - 1000},
               dispatcher: "ai-matrix", executor: "ai-design-sr8rur",
               chatRoom: "dm-ai-matrix+usr_test", chatSeq: 1336, taskAt: ${now - 2000} },
-            { sessionKey: "codex:flow-returned", botId: "design-sr8rur", botName: "设计",
-              title: "确认回传证据", status: "completed", updatedAt: ${now - 1500},
-              dispatcher: "ai-matrix", executor: "ai-design-sr8rur",
-              chatRoom: "dm-ai-matrix+usr_test", chatSeq: 1338, taskAt: ${now - 2500},
-              returned: true, returnedAt: ${now - 1400}, completedAt: ${now - 1450} },
-            { sessionKey: "codex:self-task", botId: "matrix", botName: "Mira Bot",
-              title: "拆解发布要求", status: "completed", updatedAt: ${now - 3000},
-              dispatcher: "ai-matrix", executor: "ai-matrix",
-              chatRoom: "dm-ai-matrix+usr_test", chatSeq: 1320, taskAt: ${now - 4000} },
           ],
         };
       } },
@@ -116,117 +103,46 @@ export async function runFlowViewBrowserTest(page) {
   });
   await page.waitForSelector('[data-bot-id="developer-uvjoiv"]');
   await page.waitForFunction(
-    () => document.querySelectorAll("#flow-ribbon .flow-chip").length === 3,
+    () => document.querySelector("#bot-summary")?.textContent.includes("运行中会话 1"),
     undefined,
     { timeout: 5000 },
   );
-  assert.equal(await page.evaluate(() => window.planeSeen), 0);
   const initial = await page.evaluate(() => ({
     summary: document.querySelector("#bot-summary").textContent,
-    ribbon: document.querySelector("#flow-ribbon").textContent,
     hasTabs: Boolean(document.querySelector('[role="tablist"], #flow-view')),
-    matrixSources: document.querySelectorAll('[data-bot-id="matrix"] .flow-row.source-row').length,
-    matrixSelf: !!document.querySelector('[data-bot-id="matrix"] .flow-row.self-row'),
-    developerIncoming: document.querySelector('[data-bot-id="developer-uvjoiv"] .flow-row.incoming-row')?.textContent,
-    designIncoming: document.querySelector('[data-bot-id="design-sr8rur"] .flow-row.incoming-row')?.textContent,
-    returnedSource: document.querySelector('.flow-row.source-row[data-flow-id="codex:flow-returned"]')?.textContent,
-    returnedIncoming: document.querySelector('.flow-row.incoming-row[data-flow-id="codex:flow-returned"]')?.textContent,
+    hasPersistentFlow: Boolean(document.querySelector(
+      "#flow-ribbon, .card-flow, .flow-row, .flow-btn",
+    )),
+    toastHidden: document.querySelector("#flow-toast").hidden,
+    planes: document.querySelectorAll(".plane-token").length,
   }));
   assert.ok(initial.summary.includes("3 个 Bot"));
   assert.ok(initial.summary.includes("运行中会话 1"));
-  assert.ok(initial.ribbon.includes("Mira Bot → 产品研发"));
-  assert.ok(initial.ribbon.includes("处理中"));
-  assert.ok(initial.ribbon.includes("Mira Bot → 设计"));
-  assert.ok(initial.ribbon.includes("已完成"));
   assert.equal(initial.hasTabs, false);
-  assert.equal(initial.matrixSources, 3);
-  assert.equal(initial.matrixSelf, true);
-  assert.ok(initial.developerIncoming.includes("来自 Mira Bot"));
-  assert.ok(initial.developerIncoming.includes("思考中"));
-  assert.ok(initial.developerIncoming.includes("任务话题 #1334"));
-  assert.ok(initial.designIncoming.includes("已完成"));
-  assert.ok(initial.returnedSource.includes("已返回"));
-  assert.ok(initial.returnedIncoming.includes("已回传"));
-  assert.ok(!initial.developerIncoming.includes("已返回"));
-  assert.ok(!initial.developerIncoming.includes("已回传"));
-
-  await page.click('[data-bot-id="developer-uvjoiv"] .flow-row.incoming-row .flow-btn.accent');
-  await page.evaluate(() => {
-    const row = document.querySelector('[data-bot-id="developer-uvjoiv"] .flow-row.incoming-row');
-    const sessionButton = [...row.querySelectorAll(".flow-btn")].find((b) => b.textContent === "会话");
-    sessionButton.click();
-  });
-  const calls = await page.evaluate(() => window.testCalls);
-  assert.deepEqual(calls.filter((item) => item.tool === "open_chat"), [{
-    service: "mirasim", tool: "open_chat", args: { room: "dm-ai-matrix+usr_test", seq: 1334 },
-  }]);
-  assert.deepEqual(calls.filter((item) => item.tool === "openSession"), [{
-    tool: "openSession", key: "codex:flow-running",
-  }]);
-
-  await page.evaluate(() => {
-    window.testState.live = [{
-      key: "codex:flow-running", title: "接入真实任务流转", status: "running",
-      activity: "command", assistant: { id: "ai-developer-uvjoiv", name: "产品研发" },
-      updatedAt: Date.now(),
-    }];
-    const cardBefore = document.querySelector('[data-bot-id="developer-uvjoiv"]');
-    cardBefore.dataset.identity = "kept";
-    window.testState.watchSessions();
-  });
-  await page.waitForFunction(
-    () => document.querySelector('[data-bot-id="developer-uvjoiv"] .flow-row.incoming-row')
-      ?.textContent.includes("执行命令"),
-    undefined,
-    { timeout: 5000 },
-  );
-  assert.equal(
-    await page.evaluate(() => document.querySelector('[data-bot-id="developer-uvjoiv"]').dataset.identity),
-    "kept",
-  );
-
-  await page.evaluate(() => {
-    const chip = [...document.querySelectorAll("#flow-ribbon .flow-chip")]
-      .find((item) => item.textContent.includes("产品研发"));
-    chip.click();
-  });
-  const focused = await page.evaluate(() => ({
-    pressed: [...document.querySelectorAll("#flow-ribbon .flow-chip")]
-      .find((item) => item.textContent.includes("产品研发"))?.getAttribute("aria-pressed"),
-    routes: document.querySelectorAll("#flow-overlay > path").length,
-    cards: document.querySelectorAll(".bot-card.is-flow-focus").length,
-    rows: document.querySelectorAll(".flow-row.is-focus").length,
-  }));
-  assert.deepEqual(focused, { pressed: "true", routes: 1, cards: 2, rows: 2 });
-  await page.keyboard.press("Escape");
-  const unfocused = await page.evaluate(() => ({
-    routes: document.querySelectorAll("#flow-overlay > path").length,
-    cards: document.querySelectorAll(".bot-card.is-flow-focus").length,
-  }));
-  assert.deepEqual(unfocused, { routes: 0, cards: 0 });
+  assert.equal(initial.hasPersistentFlow, false);
+  assert.equal(initial.toastHidden, true);
+  assert.equal(initial.planes, 0);
+  assert.equal(await page.evaluate(() => window.planeSeen), 0);
 
   await page.evaluate(() => {
     const at = Date.now();
     window.testState.live = [
       ...window.testState.live,
       { key: "codex:flow-new-1", title: "新派发任务一", status: "running", activity: "thinking",
-        assistant: { id: "ai-design-sr8rur", name: "设计" }, updatedAt: at },
-      { key: "codex:flow-new-2", title: "新派发任务二", status: "running", activity: "thinking",
         assistant: { id: "ai-developer-uvjoiv", name: "产品研发" }, updatedAt: at },
     ];
     window.testState.newFlows = {
       "codex:flow-new-1": {
         sessionKey: "codex:flow-new-1", title: "新派发任务一",
-        dispatcher: "ai-matrix", executor: "ai-design-sr8rur", selfExecuted: false,
+        dispatcher: "ai-matrix", executor: "ai-developer-uvjoiv", selfExecuted: false,
         chatRoom: "dm-ai-matrix+usr_test", chatSeq: 1401,
-        doerRoom: "dm-ai-design-sr8rur+usr_test", doerSeq: 30,
+        doerRoom: "dm-ai-developer-uvjoiv+usr_test", doerSeq: 47,
         status: "running", phase: "streaming", updatedAt: at, taskAt: at, returned: false,
       },
-      "codex:flow-new-2": {
-        sessionKey: "codex:flow-new-2", title: "新派发任务二",
-        dispatcher: "ai-matrix", executor: "ai-developer-uvjoiv", selfExecuted: false,
+      "codex:self-new": {
+        sessionKey: "codex:self-new", title: "自己处理的新任务",
+        dispatcher: "ai-matrix", executor: "ai-matrix", selfExecuted: true,
         chatRoom: "dm-ai-matrix+usr_test", chatSeq: 1402,
-        doerRoom: "dm-ai-developer-uvjoiv+usr_test", doerSeq: 47,
         status: "running", phase: "streaming", updatedAt: at, taskAt: at, returned: false,
       },
     };
@@ -237,41 +153,80 @@ export async function runFlowViewBrowserTest(page) {
     undefined,
     { timeout: 5000 },
   );
-  const handoff = await page.evaluate(() => ({
-    planes: document.querySelectorAll(".plane-token").length,
-    handoffRows: [...document.querySelectorAll(".flow-row.source-row")]
-      .filter((row) => row.textContent.includes("交接中")).length,
-    newIncoming: [...document.querySelectorAll(".flow-row.incoming-row")]
-      .filter((row) => row.textContent.includes("新派发任务")).length,
+  const dispatchToast = await page.evaluate(() => ({
+    toastText: document.querySelector("#flow-toast").textContent,
+    toastShown: !document.querySelector("#flow-toast").hidden,
+    pulseCards: [...document.querySelectorAll(".bot-card.flow-pulse")]
+      .map((card) => card.dataset.botId).sort(),
+    hasPersistentFlow: Boolean(document.querySelector(
+      "#flow-ribbon, .card-flow, .flow-row",
+    )),
   }));
-  assert.equal(handoff.planes, 1);
-  assert.ok(handoff.handoffRows >= 1);
-  assert.equal(handoff.newIncoming, 0);
-  await page.waitForFunction(
-    () => [...document.querySelectorAll(".flow-row.incoming-row")]
-      .filter((row) => row.textContent.includes("新派发任务")).length === 2
-      && document.querySelectorAll(".plane-token").length === 0,
-    undefined,
-    { timeout: 8000 },
+  assert.ok(dispatchToast.toastShown);
+  assert.ok(dispatchToast.toastText.includes("Mira Bot → 产品研发"));
+  assert.ok(dispatchToast.toastText.includes("新派发任务一"));
+  assert.ok(dispatchToast.toastText.includes("任务话题 #1401"));
+  assert.deepEqual(dispatchToast.pulseCards, ["developer-uvjoiv", "matrix"]);
+  assert.equal(dispatchToast.hasPersistentFlow, false);
+  assert.equal(
+    await page.evaluate(() => [...document.querySelectorAll(".plane-token")].length),
+    1,
   );
-  assert.equal(await page.evaluate(() => window.planeSeen), 2);
-  const afterNew = await page.evaluate(() => ({
-    summary: document.querySelector("#bot-summary").textContent,
-    ribbon: document.querySelector("#flow-ribbon").textContent,
-    designIncoming: document.querySelectorAll('[data-bot-id="design-sr8rur"] .flow-row.incoming-row').length,
-  }));
-  assert.ok(afterNew.summary.includes("并行 3 项"));
-  assert.ok(afterNew.ribbon.includes("并行 3 项"));
-  assert.equal(afterNew.designIncoming, 3);
+  assert.equal(await page.evaluate(() => window.planeSeen), 1);
+  await page.waitForFunction(
+    () => document.querySelectorAll(".plane-token").length === 0,
+    undefined,
+    { timeout: 5000 },
+  );
+  await page.waitForFunction(
+    () => document.querySelector("#flow-toast").hidden,
+    undefined,
+    { timeout: 5000 },
+  );
 
   const planesBeforeRepeat = await page.evaluate(() => window.planeSeen);
   await page.evaluate(() => window.testState.watchSessions());
   await new Promise((resolve) => setTimeout(resolve, 500));
   assert.equal(await page.evaluate(() => window.planeSeen), planesBeforeRepeat);
   assert.equal(
-    await page.evaluate(() => [...document.querySelectorAll(".flow-row.incoming-row")]
-      .filter((row) => row.textContent.includes("新派发任务")).length),
-    2,
+    await page.evaluate(() => document.querySelector("#flow-toast").hidden),
+    true,
+  );
+
+  await page.evaluate(() => {
+    window.testState.live = window.testState.live.filter(
+      (session) => session.key !== "codex:flow-new-1",
+    );
+    window.testState.newFlows["codex:flow-new-1"].status = "completed";
+    window.testState.watchSessions();
+  });
+  await page.waitForFunction(
+    () => document.querySelectorAll(".plane-token").length === 1,
+    undefined,
+    { timeout: 5000 },
+  );
+  const returnToast = await page.evaluate(() => ({
+    text: document.querySelector("#flow-toast").textContent,
+    planeCount: document.querySelectorAll(".plane-token").length,
+    hasPersistentFlow: Boolean(document.querySelector(
+      "#flow-ribbon, .card-flow, .flow-row",
+    )),
+  }));
+  assert.ok(returnToast.text.includes("产品研发 → Mira Bot"));
+  assert.ok(returnToast.text.includes("新派发任务一"));
+  assert.ok(returnToast.text.includes("已完成"));
+  assert.equal(returnToast.planeCount, 1);
+  assert.equal(returnToast.hasPersistentFlow, false);
+  assert.equal(await page.evaluate(() => window.planeSeen), 2);
+  await page.waitForFunction(
+    () => document.querySelectorAll(".plane-token").length === 0,
+    undefined,
+    { timeout: 5000 },
+  );
+  await page.waitForFunction(
+    () => document.querySelector("#flow-toast").hidden,
+    undefined,
+    { timeout: 5000 },
   );
 
   await page.click("#sync-settings-toggle");
@@ -282,12 +237,11 @@ export async function runFlowViewBrowserTest(page) {
     "false",
   );
   await page.click("#sync-settings-close");
-  await new Promise((resolve) => setTimeout(resolve, 900));
   const planesBeforeReduced = await page.evaluate(() => window.planeSeen);
   await page.evaluate(() => {
     const at = Date.now();
     const flow = {
-      sessionKey: "codex:flow-new-3", title: "新派发任务三",
+      sessionKey: "codex:flow-new-2", title: "新派发任务二",
       dispatcher: "ai-matrix", executor: "ai-design-sr8rur", selfExecuted: false,
       chatRoom: "dm-ai-matrix+usr_test", chatSeq: 1403,
       doerRoom: "dm-ai-design-sr8rur+usr_test", doerSeq: 31,
@@ -302,12 +256,15 @@ export async function runFlowViewBrowserTest(page) {
     window.testState.watchSessions();
   });
   await page.waitForFunction(
-    () => [...document.querySelectorAll(".flow-row.incoming-row")]
-      .some((row) => row.textContent.includes("新派发任务三")),
+    () => !document.querySelector("#flow-toast").hidden,
     undefined,
     { timeout: 5000 },
   );
   assert.equal(await page.evaluate(() => window.planeSeen), planesBeforeReduced);
+  assert.equal(
+    await page.evaluate(() => document.querySelectorAll(".plane-token").length),
+    0,
+  );
   assert.equal(
     await page.evaluate(() => window.testState.storage["assistant-model-batch.flow-animation.v1"]?.enabled),
     false,
@@ -318,21 +275,28 @@ export async function runFlowViewBrowserTest(page) {
   });
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve())));
   const mobile = await page.evaluate(() => {
-    const buttons = [...document.querySelectorAll(".flow-btn")]
-      .filter((button) => button.getClientRects().length > 0);
+    const toast = document.querySelector("#flow-toast");
+    const button = toast.querySelector(".flow-btn");
     return {
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
-      minButton: Math.min(...buttons.map((button) => button.getBoundingClientRect().height)),
-      ribbonScrollWidth: document.querySelector("#flow-ribbon")?.scrollWidth,
-      ribbonClientWidth: document.querySelector("#flow-ribbon")?.clientWidth,
-      hasTabs: Boolean(document.querySelector('[role="tablist"], #flow-view')),
+      toastWidth: toast.getBoundingClientRect().width,
+      toastRight: toast.getBoundingClientRect().right,
+      buttonHeight: button?.getBoundingClientRect().height || 0,
+      hasPersistentFlow: Boolean(document.querySelector(
+        "#flow-ribbon, .card-flow, .flow-row",
+      )),
     };
   });
   assert.ok(mobile.scrollWidth <= mobile.innerWidth + 1, JSON.stringify(mobile));
-  assert.ok(mobile.minButton >= 44, JSON.stringify(mobile));
-  assert.ok(mobile.ribbonScrollWidth <= mobile.ribbonClientWidth + 1, JSON.stringify(mobile));
-  assert.equal(mobile.hasTabs, false);
+  assert.ok(mobile.toastRight <= mobile.innerWidth + 1, JSON.stringify(mobile));
+  assert.ok(mobile.buttonHeight >= 44, JSON.stringify(mobile));
+  assert.equal(mobile.hasPersistentFlow, false);
+  await page.click("#flow-toast .flow-btn");
+  const calls = await page.evaluate(() => window.testCalls);
+  assert.deepEqual(calls.filter((item) => item.tool === "open_chat"), [{
+    service: "mirasim", tool: "open_chat", args: { room: "dm-ai-matrix+usr_test", seq: 1403 },
+  }]);
 
   const allCalls = await page.evaluate(() => window.testCalls);
   assert.ok(!allCalls.some((item) => item.tool === "apply_batch" || item.tool === "set_bot_enabled"));

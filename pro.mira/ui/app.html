@@ -2821,285 +2821,6 @@
       }
     }
 
-    .flow-ribbon {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      min-height: 38px;
-      padding: 6px 8px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: color-mix(in srgb, var(--muted) 26%, var(--background));
-    }
-
-    .flow-ribbon-label {
-      padding-right: 4px;
-      color: var(--muted-foreground);
-      font-size: 10.5px;
-      font-weight: 700;
-    }
-
-    .flow-ribbon-empty {
-      color: var(--muted-foreground);
-      font-size: 11px;
-    }
-
-    .ribbon-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 1px 7px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--warn) 14%, transparent);
-      color: var(--warn);
-      font-size: 10px;
-      font-weight: 650;
-    }
-
-    .flow-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 28px;
-      padding: 3px 9px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--card);
-      font-size: 11px;
-      text-align: left;
-      white-space: normal;
-    }
-
-    .flow-chip .route {
-      font-weight: 650;
-    }
-
-    .flow-chip .arrow {
-      color: var(--muted-foreground);
-    }
-
-    .flow-chip[aria-pressed="true"],
-    .flow-chip.is-hover {
-      border-color: var(--primary);
-      background: color-mix(in srgb, var(--primary) 9%, var(--card));
-    }
-
-    .card-flow {
-      grid-column: 1 / -1;
-      min-width: 0;
-      display: grid;
-      gap: 6px;
-      margin-top: 2px;
-      padding-top: 6px;
-      border-top: 1px dashed var(--border);
-      cursor: default;
-    }
-
-    .card-flow .flow-row {
-      flex-wrap: wrap;
-    }
-
-    .card-flow .flow-actions {
-      width: 100%;
-      justify-content: flex-end;
-    }
-
-    .flow-group {
-      display: grid;
-      gap: 4px;
-      min-width: 0;
-    }
-
-    .flow-group-label {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--muted-foreground);
-      font-size: 10px;
-      font-weight: 650;
-      letter-spacing: .02em;
-    }
-
-    .flow-group-label::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-    }
-
-    .flow-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 6px;
-      min-width: 0;
-      padding: 5px 7px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--background);
-      cursor: default;
-    }
-
-    .flow-row.self-row {
-      border-left: 3px solid color-mix(in srgb, var(--muted-foreground) 35%, var(--border));
-    }
-
-    .flow-row.source-row {
-      border-left: 3px solid var(--primary);
-    }
-
-    .flow-row.incoming-row {
-      border-left: 3px solid var(--ok);
-      background: color-mix(in srgb, var(--ok) 6%, var(--background));
-    }
-
-    .flow-row.returned-row {
-      border-left-color: var(--ok);
-    }
-
-    .flow-row.is-focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 16%, transparent);
-    }
-
-    .bot-card.is-flow-focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
-    }
-
-    .flow-row-main {
-      display: grid;
-      flex: 1;
-      gap: 2px;
-      min-width: 0;
-    }
-
-    .flow-row-title {
-      overflow: hidden;
-      color: var(--foreground);
-      font-size: 11px;
-      font-weight: 650;
-      line-height: 1.35;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .flow-row-meta {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-      color: var(--muted-foreground);
-      font-size: 10px;
-      line-height: 1.4;
-    }
-
-    .flow-tag {
-      display: inline-flex;
-      align-items: center;
-      padding: 0 5px;
-      border-radius: 4px;
-      font-size: 9.5px;
-      font-weight: 600;
-      line-height: 1.55;
-    }
-
-    .flow-tag.out {
-      background: color-mix(in srgb, var(--primary) 10%, transparent);
-      color: var(--primary);
-    }
-
-    .flow-tag.in {
-      background: color-mix(in srgb, var(--ok) 12%, transparent);
-      color: var(--ok);
-    }
-
-    .flow-tag.muted {
-      background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
-      color: var(--muted-foreground);
-    }
-
-    .flow-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      font-size: 10px;
-      font-weight: 600;
-    }
-
-    .flow-status::before {
-      content: "";
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
-    .flow-status.is-active {
-      color: var(--primary);
-    }
-
-    .flow-status.is-active::before {
-      animation: flow-pulse 1.3s ease-in-out infinite;
-    }
-
-    .flow-status.is-handoff {
-      color: var(--warn);
-    }
-
-    .flow-status.is-done {
-      color: var(--ok);
-    }
-
-    .flow-status.is-muted {
-      color: var(--muted-foreground);
-    }
-
-    .flow-status.is-error {
-      color: var(--bad);
-    }
-
-    @keyframes flow-pulse {
-      0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-      }
-      50% {
-        opacity: .35;
-        transform: scale(.72);
-      }
-    }
-
-    .flow-actions {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 4px;
-      flex: none;
-      flex-wrap: wrap;
-    }
-
-    .flow-btn {
-      min-height: 20px;
-      padding: 0 6px;
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      background: var(--background);
-      color: var(--muted-foreground);
-      font-size: 9.5px;
-      line-height: 1;
-    }
-
-    .flow-btn.accent {
-      border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
-      background: color-mix(in srgb, var(--primary) 6%, var(--background));
-      color: var(--primary);
-    }
-
-    .flow-btn:hover:not(:disabled) {
-      border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
-      color: var(--primary);
-    }
-
     #flow-overlay {
       position: fixed;
       inset: 0;
@@ -3144,39 +2865,87 @@
       white-space: nowrap;
     }
 
-    @media (max-width: 760px) {
-      .flow-ribbon {
-        padding: 6px;
-      }
+    .flow-toast {
+      position: fixed;
+      left: 50%;
+      top: 14px;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: min(520px, calc(100vw - 24px));
+      padding: 8px 11px;
+      border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border));
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--foreground);
+      box-shadow: 0 10px 28px color-mix(in srgb, #1e293b 18%, transparent);
+      font-size: 11.5px;
+      transform: translate(-50%, -8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .16s ease, transform .16s ease;
+    }
 
-      .flow-chip {
-        min-height: 44px;
-        flex: 1 1 auto;
-        justify-content: flex-start;
-      }
+    .flow-toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
 
-      .flow-row {
-        flex-wrap: wrap;
-      }
+    .flow-toast-route {
+      color: var(--primary);
+      font-weight: 700;
+      white-space: nowrap;
+    }
 
-      .flow-actions {
-        margin-left: auto;
-      }
+    .flow-toast-title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
-      .flow-btn {
-        min-height: 44px;
-        padding: 0 12px;
-        font-size: 11px;
+    .flow-toast-status {
+      color: var(--ok);
+      font-size: 10.5px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .flow-toast .flow-btn {
+      min-height: 24px;
+      padding: 0 7px;
+      border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+      background: color-mix(in srgb, var(--primary) 7%, var(--background));
+      color: var(--primary);
+      font-size: 10.5px;
+    }
+
+    .bot-card.flow-pulse {
+      animation: flow-card-pulse 1.6s ease-out 1;
+    }
+
+    @keyframes flow-card-pulse {
+      0% {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 42%, transparent);
+      }
+      55% {
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 20%, transparent);
+      }
+      100% {
+        box-shadow: 0 0 0 0 transparent;
       }
     }
 
-    @media (max-width: 420px) {
-      .flow-actions {
-        width: 100%;
+    @media (max-width: 760px) {
+      .flow-toast {
+        top: 8px;
+        max-width: calc(100vw - 16px);
       }
 
-      .flow-row-title {
-        white-space: normal;
+      .flow-toast .flow-btn {
+        min-height: 44px;
       }
     }
 
@@ -3185,15 +2954,11 @@
         transition: none;
       }
 
-      .flow-status.is-active::before {
-        animation: none;
-      }
-
-      .flow-row,
-      .flow-chip,
-      .flow-record-card,
+      .bot-card.flow-pulse,
+      .flow-toast,
       .plane-token {
         transition: none;
+        animation: none;
       }
     }
   </style>
@@ -3229,8 +2994,6 @@
       <div id="search-row" class="search-row" hidden>
         <input id="bot-search" type="search" autocomplete="off" placeholder="搜索 Bot 名称或 id" aria-label="搜索 Bot" />
       </div>
-
-      <div id="flow-ribbon" class="flow-ribbon" aria-label="当前任务流转" hidden></div>
 
       <div class="scroll-area">
         <section id="error-box" class="notice error" hidden>
@@ -3327,14 +3090,9 @@
     </section>
   </main>
 
-  <svg id="flow-overlay" aria-hidden="true">
-    <defs>
-      <marker id="flow-arrow-head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-        <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--primary)"></path>
-      </marker>
-    </defs>
-  </svg>
+  <svg id="flow-overlay" aria-hidden="true"></svg>
   <p id="flow-live" class="flow-live" aria-live="polite"></p>
+  <div id="flow-toast" class="flow-toast" role="status" hidden></div>
 
   <div id="sync-settings-overlay" class="guide-overlay sync-settings-overlay" hidden>
     <section class="guide-sheet sync-settings-sheet" role="dialog" aria-modal="true" aria-labelledby="sync-settings-title">
@@ -3402,7 +3160,7 @@
           <div class="run-animation-setting">
             <div class="run-animation-copy">
               <strong>任务流转动画</strong>
-              <span>新观察到 Bot 交接任务时播放纸飞机飞行；关闭后不播动画，只更新状态与文字提示。</span>
+              <span>新观察到 Bot 交接或完成任务时播放纸飞机往返；关闭后不播动画，只显示短暂文字提示。</span>
             </div>
             <button id="flow-animation-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭任务流转动画" title="点击关闭任务流转动画"></button>
           </div>
@@ -3510,8 +3268,8 @@
             <p>改动先进入草稿。只有点击右下角“应用”并在 Mira 确认框中确认后，才会写入 Bot 默认配置。</p>
           </details>
           <details>
-            <summary>卡片上的「已交给 / 来自」和流转动画怎么看？</summary>
-            <p>它们读取真实任务会话，不新增标签页：顶部精简流转条汇总活跃交接，卡片底部显示谁交给谁、当前状态和任务话题入口。Mira 没有提供明确回传确认时只显示「已完成」，不会推断「已返回」；首次打开也不会回放历史交接动画。</p>
+            <summary>任务流转动画是什么？</summary>
+            <p>不新增标签页或常驻条目：任务交接时小飞机从发起 Bot 飞到执行 Bot，任务完成时反向飞回；只短暂高亮卡片并提示任务话题入口，随后自动消失。首次打开不会回放历史交接。</p>
           </details>
         </div>
       </div>
@@ -3585,7 +3343,6 @@
         sessionRange: "30m",
         sessions: [],
         liveSessions: [],
-        liveAllSessions: [],
         chatTargets: {},
         chatTargetsLoading: false,
         lastTargetFetch: 0,
@@ -3610,16 +3367,14 @@
         flowDetails: {},
         knownFlowKeys: new Set(),
         flowBaselineReady: false,
-        flowPinnedId: "",
-        flowHoverId: "",
-        flowRefreshAt: {},
+        flowRunning: new Set(),
+        flowReturnAnimated: new Set(),
+        flowReturnCheckAt: {},
         flowAnimation: true,
         flowAnim: {
           token: 0,
           queue: [],
           active: false,
-          pending: new Set(),
-          justAdded: new Set(),
         },
       };
 
@@ -3631,8 +3386,6 @@
       const RUN_ANIMATION_STORAGE_KEY = "assistant-model-batch.run-animation.v1";
       const RUN_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.run-auto-expand.v1";
       const FLOW_ANIMATION_STORAGE_KEY = "assistant-model-batch.flow-animation.v1";
-      const CARD_FLOW_LIMIT = 5;
-      const RIBBON_FLOW_LIMIT = 3;
       const FLOW_FRESH_MS = 15 * 60 * 1000;
 
       function clearResultDismiss() {
@@ -3877,7 +3630,6 @@
           state.liveReady = true;
           state.liveError = "当前 Mira 不支持读取运行状态";
           state.liveSessions = [];
-          state.liveAllSessions = [];
           renderLiveState();
           return;
         }
@@ -3892,27 +3644,80 @@
           if (got?.ok === false) {
             state.liveError = got?.error?.message || "无法读取运行状态";
             state.liveSessions = [];
-            state.liveAllSessions = [];
           } else {
             state.liveError = "";
             const allLive = sanitizeLiveSessions(data?.sessions || []);
-            state.liveAllSessions = allLive;
+            const liveByKey = new Map(
+              allLive.map((session) => [session.sessionKey, session]),
+            );
             state.liveSessions = allLive.filter((session) => session.status === "running");
+            for (const key of [...state.flowRunning]) {
+              const live = liveByKey.get(key);
+              if (live?.status === "running") continue;
+              if (live?.status === "completed") {
+                triggerFlowReturn(key);
+                continue;
+              }
+              void confirmFlowReturn(key);
+            }
+            for (const session of state.liveSessions) {
+              const meta = state.flowDetails?.[session.sessionKey];
+              if (meta && !meta.selfExecuted) state.flowRunning.add(session.sessionKey);
+            }
             syncAutoExpandedRuns();
             void ensureChatTargets(state.liveSessions.map((session) => session.sessionKey));
-            void refreshStaleFlowStatuses();
           }
           state.liveReady = true;
           renderLiveState();
         } catch (error) {
           state.liveError = serviceErrorText(error);
           state.liveSessions = [];
-          state.liveAllSessions = [];
           state.liveReady = true;
           renderLiveState();
         } finally {
           state.livePollInFlight = false;
         }
+      }
+
+      async function confirmFlowReturn(key) {
+        if (!window.space?.service?.call) return;
+        const now = Date.now();
+        if (now - (state.flowReturnCheckAt[key] || 0) < 4000) return;
+        state.flowReturnCheckAt[key] = now;
+        try {
+          const got = await space.service.call("mirasim", "get_session_targets", {
+            sessionKeys: [key],
+          });
+          const data = unwrapServiceResult(got);
+          if (got?.isError || data?.ok === false) return;
+          const incoming = data?.flows && typeof data.flows === "object"
+            ? normalizeFlowMeta(data.flows[key])
+            : null;
+          if (!incoming) {
+            state.flowRunning.delete(key);
+            return;
+          }
+          state.flowDetails[key] = {
+            ...(state.flowDetails[key] || {}),
+            ...incoming,
+          };
+          const status = normalizeFlowStatus(incoming.status);
+          if (status === "running" || status === "waiting") {
+            state.flowRunning.add(key);
+            return;
+          }
+          state.flowRunning.delete(key);
+          if (status === "completed") triggerFlowReturn(key);
+        } catch {}
+      }
+
+      function triggerFlowReturn(key) {
+        state.flowRunning.delete(key);
+        if (state.flowReturnAnimated.has(key)) return;
+        const meta = state.flowDetails?.[key];
+        if (!meta || meta.selfExecuted) return;
+        state.flowReturnAnimated.add(key);
+        enqueueFlowAnimation([key], "return");
       }
 
       function botMatchKey(value) {
@@ -4022,84 +3827,11 @@
         });
       }
 
-      function allFlowMetas() {
-        const list = [];
-        const seen = new Set();
-        for (const raw of Object.values(state.flowDetails || {})) {
-          const meta = normalizeFlowMeta(raw);
-          if (!meta || seen.has(meta.sessionKey)) continue;
-          seen.add(meta.sessionKey);
-          list.push(meta);
-        }
-        return list;
-      }
-
-      function effectiveFlowMeta(meta) {
-        const live = state.liveAllSessions.find(
-          (session) => session.sessionKey === meta.sessionKey,
-        );
-        const pending = state.flowAnim.pending.has(meta.sessionKey);
-        const liveStatus = live ? normalizeFlowStatus(live.status) : "";
-        const metaStatus = normalizeFlowStatus(meta.status);
-        let status = liveStatus || metaStatus;
-        if (liveStatus === "idle" && (metaStatus === "completed" || metaStatus === "error")) {
-          status = metaStatus;
-        }
-        return {
-          ...meta,
-          effectiveStatus: pending ? "handoff" : status,
-          activity: live?.activity || "",
-          updatedAt: live?.updatedAt || meta.updatedAt,
-          pending,
-        };
-      }
-
-      function currentFlows() {
-        return allFlowMetas().map(effectiveFlowMeta);
-      }
-
       function flowLooksNew(meta) {
         const status = normalizeFlowStatus(meta?.status);
         if (status === "running" || status === "waiting" || status === "error") return true;
         const last = meta?.updatedAt || meta?.taskAt || meta?.createdAt || 0;
         return last > 0 && Date.now() - last <= FLOW_FRESH_MS;
-      }
-
-      function flowIsActive(flow) {
-        return flow.effectiveStatus === "running"
-          || flow.effectiveStatus === "waiting"
-          || flow.effectiveStatus === "error";
-      }
-
-      function parallelFlowCount() {
-        return currentFlows().filter((flow) => !flow.pending && flowIsActive(flow)).length;
-      }
-
-      function selectFlows(limit, include = () => true) {
-        const all = currentFlows().filter(include);
-        const active = all.filter((flow) => flow.pending || flowIsActive(flow));
-        const rest = all
-          .filter((flow) => !flow.pending && !flowIsActive(flow))
-          .sort((left, right) => (right.updatedAt || 0) - (left.updatedAt || 0));
-        const chosen = [...active];
-        const seen = new Set(chosen.map((flow) => flow.sessionKey));
-        for (const flow of rest) {
-          if (chosen.length >= limit) break;
-          if (seen.has(flow.sessionKey)) continue;
-          chosen.push(flow);
-          seen.add(flow.sessionKey);
-        }
-        return chosen.sort(
-          (left, right) => (right.updatedAt || 0) - (left.updatedAt || 0),
-        );
-      }
-
-      function cardFlowList() {
-        return selectFlows(CARD_FLOW_LIMIT);
-      }
-
-      function ribbonFlowList() {
-        return selectFlows(RIBBON_FLOW_LIMIT, (flow) => !flow.selfExecuted);
       }
 
       function flowMatchesAssistant(botRef, assistant) {
@@ -4116,284 +3848,10 @@
         return found?.name || botRef || "未知 Bot";
       }
 
-      function flowStatusInfo(flow, role = "source") {
-        if (flow.pending) return { cls: "is-handoff", text: "交接中" };
-        if (flow.returned) {
-          return { cls: "is-done", text: role === "source" ? "已返回" : "已回传" };
-        }
-        const status = flow.effectiveStatus;
-        if (status === "running") {
-          if (role === "source") return { cls: "is-active", text: "处理中" };
-          return {
-            cls: "is-active",
-            text: RUN_ACTIVITY_TEXT[flow.activity] || "运行中",
-          };
-        }
-        if (status === "waiting") return { cls: "is-handoff", text: "等待中" };
-        if (status === "error") return { cls: "is-error", text: "出错" };
-        if (status === "completed") return { cls: "is-done", text: "已完成" };
-        if (status === "idle") return { cls: "is-muted", text: "空闲" };
-        return { cls: "is-muted", text: "状态未知" };
-      }
-
       function flowTopicText(flow) {
         const seq = positiveFlowNumber(flow?.chatSeq);
         if (!flow?.chatRoom || !seq) return "";
         return `任务话题 #${seq}`;
-      }
-
-      function flowFocusKey() {
-        return state.flowPinnedId || state.flowHoverId || "";
-      }
-
-      function flowIsFocused(sessionKey) {
-        return Boolean(sessionKey) && flowFocusKey() === sessionKey;
-      }
-
-      function flowButton(label, title, accent, onClick) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = `flow-btn${accent ? " accent" : ""}`;
-        button.textContent = label;
-        button.title = title || label;
-        button.addEventListener("click", (event) => {
-          event.stopPropagation();
-          onClick();
-        });
-        return button;
-      }
-
-      function flowTopicButton(flow) {
-        const target = normalizeChatTarget(flow.chatRoom, flow.chatSeq);
-        if (!target) return null;
-        return flowButton(
-          flowTopicText(flow),
-          `打开${flowTopicText(flow)}`,
-          true,
-          () => openTaskChat(target.room, target.seq),
-        );
-      }
-
-      function flowSessionButton(flow) {
-        return flowButton(
-          "会话",
-          "打开执行会话",
-          false,
-          async () => {
-            if (!flow.sessionKey || typeof space.ui?.openSession !== "function") return;
-            try {
-              await space.ui.openSession(flow.sessionKey);
-            } catch (error) {
-              space.ui?.toast?.(`无法打开会话：${serviceErrorText(error)}`);
-            }
-          },
-        );
-      }
-
-      function buildFlowRow(flow, role) {
-        const row = document.createElement("div");
-        row.className = `flow-row ${role}-row${flow.returned ? " returned-row" : ""}${flowIsFocused(flow.sessionKey) ? " is-focus" : ""}`;
-        row.dataset.flowId = flow.sessionKey;
-        row.dataset.flowRole = role;
-
-        const main = document.createElement("div");
-        main.className = "flow-row-main";
-        const title = document.createElement("div");
-        title.className = "flow-row-title";
-        title.textContent = flow.title || flow.sessionKey;
-        title.title = title.textContent;
-        const meta = document.createElement("div");
-        meta.className = "flow-row-meta";
-
-        if (role === "self") {
-          const tag = document.createElement("span");
-          tag.className = "flow-tag muted";
-          tag.textContent = "未转交";
-          meta.append(tag);
-        } else if (role === "source") {
-          const tag = document.createElement("span");
-          tag.className = "flow-tag out";
-          tag.textContent = `→ ${flowBotName(flow.executor)}`;
-          meta.append(tag);
-        } else {
-          const tag = document.createElement("span");
-          tag.className = "flow-tag in";
-          tag.textContent = `来自 ${flowBotName(flow.dispatcher)}`;
-          meta.append(tag);
-        }
-
-        const status = document.createElement("span");
-        const info = flowStatusInfo(flow, role === "source" ? "source" : "target");
-        status.className = `flow-status ${info.cls}`;
-        status.textContent = info.text;
-        meta.append(status);
-
-        if (role === "incoming" && flow.returned) {
-          const returned = document.createElement("span");
-          returned.className = "flow-tag out";
-          returned.textContent = "已回传";
-          meta.append(returned);
-        }
-
-        main.append(title, meta);
-        row.append(main);
-
-        const actions = document.createElement("div");
-        actions.className = "flow-actions";
-        if (role === "source") {
-          const topicButton = flowTopicButton(flow);
-          if (topicButton) actions.append(topicButton);
-        } else if (role === "incoming") {
-          const topicButton = flowTopicButton(flow);
-          if (topicButton) actions.append(topicButton);
-          actions.append(flowSessionButton(flow));
-        } else {
-          actions.append(flowSessionButton(flow));
-        }
-        if (actions.childNodes.length) row.append(actions);
-        return row;
-      }
-
-      function flowListSignature(list) {
-        return JSON.stringify(list.map((flow) => ({
-          id: flow.sessionKey,
-          title: flow.title,
-          status: flow.effectiveStatus,
-          activity: flow.activity,
-          pending: flow.pending,
-          returned: flow.returned,
-          updatedAt: flow.updatedAt,
-          dispatcher: flow.dispatcher,
-          executor: flow.executor,
-          chatSeq: flow.chatSeq,
-        })));
-      }
-
-      function renderCardFlows() {
-        const cards = document.querySelectorAll(
-          "#bot-list .bot-card[data-bot-id], #disabled-bot-list .bot-card[data-bot-id]",
-        );
-        if (!cards.length) return;
-        const list = cardFlowList();
-        const assistantsById = new Map(
-          state.assistants.map((assistant) => [assistant.id, assistant]),
-        );
-        for (const card of cards) {
-          const assistant = assistantsById.get(card.dataset.botId);
-          if (!assistant) continue;
-          const selfFlows = list.filter((flow) =>
-            flow.selfExecuted && flowMatchesAssistant(flow.executor, assistant));
-          const sourceFlows = list.filter((flow) =>
-            !flow.selfExecuted && flowMatchesAssistant(flow.dispatcher, assistant));
-          const incomingFlows = list.filter((flow) =>
-            !flow.selfExecuted
-            && flowMatchesAssistant(flow.executor, assistant)
-            && !flow.pending);
-          const signature = JSON.stringify({
-            self: flowListSignature(selfFlows),
-            source: flowListSignature(sourceFlows),
-            incoming: flowListSignature(incomingFlows),
-          });
-          let host = card.querySelector(".card-flow");
-          if (!selfFlows.length && !sourceFlows.length && !incomingFlows.length) {
-            if (host) host.remove();
-            continue;
-          }
-          if (!host) {
-            host = document.createElement("div");
-            host.className = "card-flow";
-            card.append(host);
-          } else if (host.dataset.signature === signature) {
-            continue;
-          }
-          host.dataset.signature = signature;
-          host.replaceChildren();
-
-          if (selfFlows.length) {
-            const group = document.createElement("div");
-            group.className = "flow-group";
-            const label = document.createElement("div");
-            label.className = "flow-group-label";
-            label.textContent = "自己处理";
-            group.append(label);
-            for (const flow of selfFlows) group.append(buildFlowRow(flow, "self"));
-            host.append(group);
-          }
-          if (sourceFlows.length) {
-            const group = document.createElement("div");
-            group.className = "flow-group";
-            const label = document.createElement("div");
-            label.className = "flow-group-label";
-            label.textContent = "已交给其他 Bot";
-            group.append(label);
-            for (const flow of sourceFlows) group.append(buildFlowRow(flow, "source"));
-            host.append(group);
-          }
-          for (const flow of incomingFlows) host.append(buildFlowRow(flow, "incoming"));
-        }
-      }
-
-      function renderRibbon() {
-        const box = $("flow-ribbon");
-        if (!box) return;
-        const list = ribbonFlowList();
-        const parallel = parallelFlowCount();
-        const signature = `${flowListSignature(list)}|${state.flowPinnedId}|${state.flowHoverId}|${parallel}`;
-        if (box.dataset.signature === signature) return;
-        box.dataset.signature = signature;
-        box.replaceChildren();
-        box.hidden = !list.length;
-        if (!list.length) return;
-        const label = document.createElement("span");
-        label.className = "flow-ribbon-label";
-        label.textContent = "流转";
-        box.append(label);
-        for (const flow of list) {
-          const chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = `flow-chip${flowIsFocused(flow.sessionKey) ? " is-hover" : ""}`;
-          chip.dataset.flowId = flow.sessionKey;
-          chip.setAttribute(
-            "aria-pressed",
-            state.flowPinnedId === flow.sessionKey ? "true" : "false",
-          );
-          chip.title = "高亮这条流转的起点和终点";
-          const route = document.createElement("span");
-          route.className = "route";
-          route.textContent = `${flowBotName(flow.dispatcher)} → ${flowBotName(flow.executor)}`;
-          const status = document.createElement("span");
-          const info = flowStatusInfo(flow, "source");
-          status.className = `flow-status ${info.cls}`;
-          status.textContent = info.text;
-          chip.append(route, status);
-          box.append(chip);
-        }
-        if (parallel >= 2) {
-          const badge = document.createElement("span");
-          badge.className = "ribbon-badge";
-          badge.textContent = `并行 ${parallel} 项`;
-          box.append(badge);
-        }
-      }
-
-      function updateRibbonChipFocus() {
-        const box = $("flow-ribbon");
-        if (!box) return;
-        for (const chip of box.querySelectorAll(".flow-chip")) {
-          const key = chip.dataset.flowId || "";
-          chip.classList.toggle("is-hover", flowIsFocused(key));
-          chip.setAttribute(
-            "aria-pressed",
-            state.flowPinnedId === key ? "true" : "false",
-          );
-        }
-      }
-
-      function renderFlowUi() {
-        updateLiveSummary();
-        renderCardFlows();
-        renderRibbon();
-        redrawFlowRoute();
       }
 
       function announceFlow(text) {
@@ -4415,25 +3873,6 @@
         return new Promise((resolve) => window.setTimeout(resolve, ms));
       }
 
-      function animateIncomingFlowRow(row) {
-        if (!row || prefersReducedFlowMotion() || typeof row.animate !== "function") return;
-        const height = row.getBoundingClientRect().height;
-        if (!height) return;
-        row.style.overflow = "hidden";
-        const anim = row.animate(
-          [
-            { height: "0px", opacity: 0, transform: "translateY(-5px)" },
-            { height: `${height}px`, opacity: 1, transform: "translateY(0)" },
-          ],
-          { duration: 260, easing: "cubic-bezier(.2,.7,.3,1)" },
-        );
-        const done = () => {
-          row.style.overflow = "";
-        };
-        anim.onfinish = done;
-        anim.oncancel = done;
-      }
-
       function clearPlaneElements() {
         for (const node of document.querySelectorAll(".plane-token")) node.remove();
         for (const node of document.querySelectorAll("#flow-overlay path[data-plane-trail]")) {
@@ -4441,40 +3880,110 @@
         }
       }
 
-      function cancelFlowAnimation(land = true) {
+      function cancelFlowAnimation() {
         state.flowAnim.token += 1;
         state.flowAnim.active = false;
         state.flowAnim.queue = [];
-        if (land) {
-          state.flowAnim.pending.clear();
-          state.flowAnim.justAdded.clear();
-        }
         clearPlaneElements();
+        hideFlowToast();
       }
 
-      function enqueueFlowAnimation(keys) {
-        const list = [];
+      let flowToastTimer = null;
+
+      function hideFlowToast() {
+        const toast = $("flow-toast");
+        if (!toast) return;
+        window.clearTimeout(flowToastTimer);
+        toast.classList.remove("show");
+        window.setTimeout(() => {
+          if (!toast.classList.contains("show")) toast.hidden = true;
+        }, 180);
+      }
+
+      function showFlowToast(meta, kind = "dispatch") {
+        const toast = $("flow-toast");
+        if (!toast) return;
+        toast.replaceChildren();
+        const route = document.createElement("span");
+        route.className = "flow-toast-route";
+        route.textContent = kind === "return"
+          ? `${flowBotName(meta.executor)} → ${flowBotName(meta.dispatcher)}`
+          : `${flowBotName(meta.dispatcher)} → ${flowBotName(meta.executor)}`;
+        const title = document.createElement("span");
+        title.className = "flow-toast-title";
+        title.textContent = meta.title || meta.sessionKey;
+        title.title = title.textContent;
+        toast.append(route, title);
+        if (kind === "return") {
+          const status = document.createElement("span");
+          status.className = "flow-toast-status";
+          status.textContent = "已完成";
+          toast.append(status);
+        }
+        const target = normalizeChatTarget(meta.chatRoom, meta.chatSeq);
+        const topicText = flowTopicText(meta);
+        if (target) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "flow-btn";
+          button.textContent = topicText || "任务话题";
+          button.title = `打开${topicText || "任务话题"}`;
+          button.addEventListener("click", (event) => {
+            event.stopPropagation();
+            hideFlowToast();
+            openTaskChat(target.room, target.seq);
+          });
+          toast.append(button);
+        }
+        toast.hidden = false;
+        window.requestAnimationFrame(() => toast.classList.add("show"));
+        window.clearTimeout(flowToastTimer);
+        flowToastTimer = window.setTimeout(() => hideFlowToast(), 3200);
+      }
+
+      function pulseFlowCards(meta) {
+        for (const botRef of [meta.dispatcher, meta.executor]) {
+          const card = findFlowCardEl(botRef);
+          if (!card) continue;
+          card.classList.remove("flow-pulse");
+          void card.offsetWidth;
+          card.classList.add("flow-pulse");
+          window.setTimeout(() => card.classList.remove("flow-pulse"), 1800);
+        }
+      }
+
+      function enqueueFlowAnimation(keys, kind = "dispatch") {
+        const entries = [];
         for (const key of Array.isArray(keys) ? keys : []) {
-          if (!key || state.flowAnim.pending.has(key)) continue;
+          if (!key) continue;
           const meta = state.flowDetails?.[key];
           if (!meta || meta.selfExecuted === true) continue;
-          list.push(meta);
+          if (state.flowAnim.queue.some((entry) => entry.key === key && entry.kind === kind)) {
+            continue;
+          }
+          entries.push({ key, kind });
         }
-        if (!list.length) return;
+        if (!entries.length) return;
         if (prefersReducedFlowMotion()) {
-          for (const meta of list) {
-            announceFlow(
-              `已交给 ${flowBotName(meta.executor)}：「${meta.title || meta.sessionKey}」。`,
-            );
+          for (const entry of entries) {
+            const meta = state.flowDetails?.[entry.key];
+            if (!meta) continue;
+            showFlowToast(meta, entry.kind);
+            pulseFlowCards(meta);
+            announceFlow(flowAnnouncement(meta, entry.kind));
           }
           return;
         }
-        for (const meta of list) {
-          if (state.flowAnim.pending.has(meta.sessionKey)) continue;
-          state.flowAnim.pending.add(meta.sessionKey);
-          state.flowAnim.queue.push(meta.sessionKey);
-        }
+        state.flowAnim.queue.push(...entries);
         if (!state.flowAnim.active) void playFlowQueue();
+      }
+
+      function flowAnnouncement(meta, kind) {
+        const title = meta.title || meta.sessionKey;
+        if (kind === "return") {
+          return `「${title}」已完成，可查看${flowTopicText(meta) || "任务话题"}。`;
+        }
+        return `准备把「${title}」交给 ${flowBotName(meta.executor)}。`;
       }
 
       async function playFlowQueue() {
@@ -4483,55 +3992,33 @@
         const token = state.flowAnim.token;
         while (state.flowAnim.queue.length) {
           if (token !== state.flowAnim.token) break;
-          const key = state.flowAnim.queue.shift();
-          if (!state.flowAnim.pending.has(key)) continue;
-          await playHandoffAnimation(key, token);
+          const entry = state.flowAnim.queue.shift();
+          await playFlowAnimation(entry.key, entry.kind, token);
         }
         if (token === state.flowAnim.token) state.flowAnim.active = false;
       }
 
-      async function playHandoffAnimation(key, token) {
+      async function playFlowAnimation(key, kind, token) {
         const meta = state.flowDetails?.[key];
         if (!meta || meta.selfExecuted === true) return;
-        renderFlowUi();
-        const executorName = flowBotName(meta.executor);
-        const title = meta.title || meta.sessionKey;
-        announceFlow(`准备把「${title}」交给 ${executorName}。`);
-        await flowWait(prefersReducedFlowMotion() ? 0 : 160);
+        const isReturn = kind === "return";
+        showFlowToast(meta, kind);
+        pulseFlowCards(meta);
+        announceFlow(flowAnnouncement(meta, kind));
+        if (prefersReducedFlowMotion()) return;
+        await flowWait(160);
         if (token !== state.flowAnim.token) return;
-        if (!prefersReducedFlowMotion()) {
-          const sourceEl = findFlowRowEl(key, "source") || findFlowCardEl(meta.dispatcher);
-          const targetEl = findFlowCardEl(meta.executor);
-          const sourceRect = sourceEl?.getBoundingClientRect();
-          const targetRect = targetEl?.getBoundingClientRect();
-          if (
-            sourceRect && targetRect
-            && sourceRect.width > 0 && sourceRect.height > 0
-            && targetRect.width > 0 && targetRect.height > 0
-          ) {
-            await flyFlowPlane(sourceEl, targetEl, token);
-          }
-          if (token !== state.flowAnim.token) return;
+        const fromEl = findFlowCardEl(isReturn ? meta.executor : meta.dispatcher);
+        const toEl = findFlowCardEl(isReturn ? meta.dispatcher : meta.executor);
+        const fromRect = fromEl?.getBoundingClientRect();
+        const toRect = toEl?.getBoundingClientRect();
+        if (
+          fromRect && toRect
+          && fromRect.width > 0 && fromRect.height > 0
+          && toRect.width > 0 && toRect.height > 0
+        ) {
+          await flyFlowPlane(fromEl, toEl, token);
         }
-        state.flowAnim.pending.delete(key);
-        state.flowAnim.justAdded.add(key);
-        renderFlowUi();
-        const row = findFlowRowEl(key, "incoming");
-        if (row) animateIncomingFlowRow(row);
-        window.setTimeout(() => {
-          state.flowAnim.justAdded.delete(key);
-          for (const node of document.querySelectorAll(".flow-row.just-added")) {
-            if (node.dataset.flowId === key) node.classList.remove("just-added");
-          }
-        }, 420);
-        announceFlow(`已交给 ${executorName}：「${title}」。`);
-      }
-
-      function findFlowRowEl(sessionKey, role) {
-        for (const row of document.querySelectorAll(`.flow-row[data-flow-role="${role}"]`)) {
-          if (row.dataset.flowId === sessionKey) return row;
-        }
-        return null;
       }
 
       function findFlowCardEl(botRef) {
@@ -4672,108 +4159,6 @@
           window.setTimeout(() => trail.remove(), 520);
         }, 80);
         return true;
-      }
-
-      let flowRoutePath = null;
-
-      function clearFlowRoute() {
-        if (flowRoutePath) {
-          flowRoutePath.remove();
-          flowRoutePath = null;
-        }
-        for (const node of document.querySelectorAll(".is-flow-focus")) {
-          node.classList.remove("is-flow-focus");
-        }
-        for (const node of document.querySelectorAll(".flow-row.is-focus")) {
-          node.classList.remove("is-focus");
-        }
-      }
-
-      function showFlowRoute(sessionKey) {
-        clearFlowRoute();
-        if (!sessionKey) return;
-        const meta = state.flowDetails?.[sessionKey];
-        if (!meta || meta.selfExecuted) return;
-        const overlay = $("flow-overlay");
-        if (!overlay) return;
-        const sourceRow = findFlowRowEl(sessionKey, "source");
-        const targetRow = findFlowRowEl(sessionKey, "incoming");
-        const sourceCard = findFlowCardEl(meta.dispatcher);
-        const targetCard = findFlowCardEl(meta.executor);
-        if (sourceCard) sourceCard.classList.add("is-flow-focus");
-        if (targetCard) targetCard.classList.add("is-flow-focus");
-        if (sourceRow) sourceRow.classList.add("is-focus");
-        if (targetRow) targetRow.classList.add("is-focus");
-        const fromEl = sourceRow || sourceCard;
-        const toEl = targetRow || targetCard;
-        if (!fromEl || !toEl) return;
-        const curve = makeFlowCurve(
-          flowCenterOf(fromEl),
-          flowCenterOf(toEl),
-          0.22,
-          46,
-          96,
-        );
-        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("d", curve.d);
-        path.setAttribute("fill", "none");
-        path.setAttribute("stroke", "var(--primary)");
-        path.setAttribute("stroke-width", "2");
-        path.setAttribute("stroke-dasharray", "6 6");
-        path.setAttribute("stroke-linecap", "round");
-        path.setAttribute("opacity", "0.85");
-        path.setAttribute("marker-end", "url(#flow-arrow-head)");
-        overlay.append(path);
-        flowRoutePath = path;
-      }
-
-      function redrawFlowRoute() {
-        const key = flowFocusKey();
-        if (!key) {
-          clearFlowRoute();
-          return;
-        }
-        showFlowRoute(key);
-      }
-
-      async function refreshStaleFlowStatuses() {
-        if (state.loading || state.applying || !window.space?.service?.call) return;
-        const liveKeys = new Set(
-          state.liveAllSessions.map((session) => session.sessionKey),
-        );
-        const now = Date.now();
-        const keys = [];
-        for (const meta of allFlowMetas()) {
-          if (liveKeys.has(meta.sessionKey)) continue;
-          const status = normalizeFlowStatus(meta.status);
-          if (status !== "running" && status !== "waiting") continue;
-          if (now - (state.flowRefreshAt[meta.sessionKey] || 0) < 10000) continue;
-          state.flowRefreshAt[meta.sessionKey] = now;
-          keys.push(meta.sessionKey);
-          if (keys.length >= 100) break;
-        }
-        if (!keys.length) return;
-        try {
-          const got = await space.service.call("mirasim", "get_session_targets", {
-            sessionKeys: keys,
-          });
-          const data = unwrapServiceResult(got);
-          if (got?.isError || data?.ok === false) return;
-          let changed = false;
-          if (data?.flows && typeof data.flows === "object") {
-            for (const key of keys) {
-              if (!Object.prototype.hasOwnProperty.call(data.flows, key)) continue;
-              const incoming = normalizeFlowMeta(data.flows[key]);
-              if (!incoming) continue;
-              state.flowDetails[key] = {
-                ...(state.flowDetails[key] || {}),
-                ...incoming,
-              };
-              changed = true;
-            }
-          }
-          if (changed && !state.loading) renderLiveState();
-        } catch {}
       }
 
       function syncAutoExpandedRuns() {
@@ -6426,8 +5811,6 @@
               : ` · 运行中会话 ${runningTotal}`;
           }
         }
-        const parallel = parallelFlowCount();
-        if (parallel >= 2) text += ` · 并行 ${parallel} 项`;
         const summary = $("bot-summary");
         if (summary.textContent !== text) summary.textContent = text;
         summary.title = "运行中会话指正在执行任务的会话，不等同于 Bot 数量。";
@@ -6476,7 +5859,6 @@
             }
           }
         }
-        renderFlowUi();
       }
 
       function renderRows() {
@@ -6560,7 +5942,7 @@
             if (Date.now() < state.suppressCardClickUntil) return;
             if (event.target.closest?.(".card-quick")) return;
             if (event.target.matches?.('input[type="checkbox"]')) return;
-            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions,.card-flow")) return;
+            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions")) return;
             if (event.detail > 1) {
               cancelPendingCardClick();
               return;
@@ -6620,7 +6002,7 @@
           });
           card.addEventListener("dblclick", (event) => {
             if (Date.now() < state.suppressCardClickUntil) return;
-            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions,.card-flow")) return;
+            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions")) return;
             cancelPendingCardClick();
             event.preventDefault();
             openBotChat(assistant);
@@ -6637,7 +6019,7 @@
               state.loading
               || state.applying
               || state.openMenu
-              || event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.card-flow")
+              || event.target.closest?.("button,input,select,textarea,a,label,.card-quick")
             ) {
               event.preventDefault();
               return;
@@ -6942,6 +6324,7 @@
           }
           let changed = false;
           const newFlowKeys = [];
+          const newReturnKeys = [];
           for (const key of unknown) {
             if (!Object.prototype.hasOwnProperty.call(data.targets, key)) continue;
             const value = data.targets[key];
@@ -6957,16 +6340,30 @@
                 ...(state.flowDetails[key] || {}),
                 ...incoming,
               };
+              if (normalizeFlowStatus(incoming.status) === "running"
+                || normalizeFlowStatus(incoming.status) === "waiting") {
+                state.flowRunning.add(key);
+              } else {
+                state.flowRunning.delete(key);
+              }
               if (state.flowBaselineReady && !state.knownFlowKeys.has(key)) {
                 state.knownFlowKeys.add(key);
                 if (!incoming.selfExecuted && flowLooksNew(incoming)) {
                   newFlowKeys.push(key);
+                  if (normalizeFlowStatus(incoming.status) === "completed") {
+                    newReturnKeys.push(key);
+                  }
                 }
               }
               changed = true;
             }
           }
-          if (newFlowKeys.length) enqueueFlowAnimation(newFlowKeys);
+          if (newFlowKeys.length) enqueueFlowAnimation(newFlowKeys, "dispatch");
+          for (const key of newReturnKeys) {
+            if (state.flowReturnAnimated.has(key)) continue;
+            state.flowReturnAnimated.add(key);
+            enqueueFlowAnimation([key], "return");
+          }
           if (changed && !state.loading) renderLiveState();
         } catch {} finally {
           state.chatTargetsLoading = false;
@@ -7442,7 +6839,6 @@
         }
         $("helper").textContent = helperText;
         $("helper-row").hidden = !helperText;
-        renderFlowUi();
       }
 
       function renderError() {
@@ -7483,6 +6879,7 @@
             : {};
           state.sessions = Array.isArray(data.sessions) ? data.sessions : [];
           const snapshotFlowKeys = [];
+          const returnKeys = [];
           for (const session of state.sessions) {
             if (!session || typeof session.sessionKey !== "string" || !session.sessionKey) continue;
             state.chatTargets[session.sessionKey] = normalizeChatTarget(
@@ -7491,20 +6888,29 @@
             );
             const meta = flowMetaFromSession(session);
             if (!meta) continue;
-            state.flowDetails[meta.sessionKey] = {
-              ...(state.flowDetails[meta.sessionKey] || {}),
-              ...meta,
-            };
+            const previous = state.flowDetails[meta.sessionKey];
+            const previousStatus = normalizeFlowStatus(previous?.status);
+            const nextStatus = normalizeFlowStatus(meta.status);
+            state.flowDetails[meta.sessionKey] = { ...(previous || {}), ...meta };
             snapshotFlowKeys.push(meta.sessionKey);
+            if (nextStatus === "running" || nextStatus === "waiting") {
+              state.flowRunning.add(meta.sessionKey);
+            } else {
+              state.flowRunning.delete(meta.sessionKey);
+            }
+            if (
+              (previousStatus === "running" || previousStatus === "waiting")
+              && nextStatus === "completed"
+              && !meta.selfExecuted
+            ) {
+              returnKeys.push(meta.sessionKey);
+            }
           }
           const snapshotKeySet = new Set(snapshotFlowKeys);
-          const liveKeySet = new Set(
-            state.liveAllSessions.map((session) => session.sessionKey),
-          );
           for (const key of Object.keys(state.flowDetails)) {
-            if (!snapshotKeySet.has(key) && !liveKeySet.has(key)) {
+            if (!snapshotKeySet.has(key) && !state.flowRunning.has(key)) {
               delete state.flowDetails[key];
-              delete state.flowRefreshAt[key];
+              delete state.flowReturnCheckAt[key];
             }
           }
           if (!state.flowBaselineReady) {
@@ -7513,7 +6919,6 @@
             }
             state.flowBaselineReady = true;
           } else {
-            cancelFlowAnimation(true);
             const newKeys = snapshotFlowKeys.filter(
               (key) => !state.knownFlowKeys.has(key),
             );
@@ -7522,7 +6927,23 @@
               const meta = state.flowDetails[key];
               return meta && !meta.selfExecuted && flowLooksNew(meta);
             });
-            if (animateKeys.length) enqueueFlowAnimation(animateKeys);
+            if (animateKeys.length) enqueueFlowAnimation(animateKeys, "dispatch");
+            for (const key of animateKeys) {
+              const meta = state.flowDetails[key];
+              if (
+                meta
+                && normalizeFlowStatus(meta.status) === "completed"
+                && !state.flowReturnAnimated.has(key)
+              ) {
+                state.flowReturnAnimated.add(key);
+                enqueueFlowAnimation([key], "return");
+              }
+            }
+            for (const key of returnKeys) {
+              if (state.flowReturnAnimated.has(key)) continue;
+              state.flowReturnAnimated.add(key);
+              enqueueFlowAnimation([key], "return");
+            }
           }
           state.sessionsWithoutTime = Number.isFinite(data.sessionsWithoutTime)
             ? data.sessionsWithoutTime
@@ -7780,59 +7201,8 @@
       $("flow-animation-toggle").addEventListener("click", () => {
         state.flowAnimation = !state.flowAnimation;
         updateFlowAnimationToggle();
-        if (!state.flowAnimation) cancelFlowAnimation(true);
-        renderFlowUi();
+        if (!state.flowAnimation) cancelFlowAnimation();
         persistFlowAnimation();
-      });
-      const ribbon = $("flow-ribbon");
-      ribbon.addEventListener("click", (event) => {
-        const chip = event.target.closest(".flow-chip");
-        if (!chip) return;
-        const key = chip.dataset.flowId || "";
-        state.flowPinnedId = state.flowPinnedId === key ? "" : key;
-        state.flowHoverId = "";
-        updateRibbonChipFocus();
-        if (state.flowPinnedId) showFlowRoute(state.flowPinnedId);
-        else clearFlowRoute();
-      });
-      ribbon.addEventListener("mouseover", (event) => {
-        const chip = event.target.closest(".flow-chip");
-        if (!chip) return;
-        if (event.relatedTarget && chip.contains(event.relatedTarget)) return;
-        state.flowHoverId = chip.dataset.flowId || "";
-        updateRibbonChipFocus();
-        showFlowRoute(state.flowHoverId);
-      });
-      ribbon.addEventListener("mouseout", (event) => {
-        const chip = event.target.closest(".flow-chip");
-        if (!chip) return;
-        if (event.relatedTarget && chip.contains(event.relatedTarget)) return;
-        state.flowHoverId = "";
-        updateRibbonChipFocus();
-        if (state.flowPinnedId) showFlowRoute(state.flowPinnedId);
-        else clearFlowRoute();
-      });
-      ribbon.addEventListener("focusin", (event) => {
-        const chip = event.target.closest(".flow-chip");
-        if (!chip) return;
-        state.flowHoverId = chip.dataset.flowId || "";
-        updateRibbonChipFocus();
-        showFlowRoute(state.flowHoverId);
-      });
-      ribbon.addEventListener("focusout", (event) => {
-        const chip = event.target.closest(".flow-chip");
-        if (!chip) return;
-        if (event.relatedTarget && chip.contains(event.relatedTarget)) return;
-        state.flowHoverId = "";
-        updateRibbonChipFocus();
-        if (state.flowPinnedId) showFlowRoute(state.flowPinnedId);
-        else clearFlowRoute();
-      });
-      document.addEventListener("scroll", () => {
-        if (state.flowPinnedId || state.flowHoverId) redrawFlowRoute();
-      }, true);
-      window.addEventListener("resize", () => {
-        if (state.flowPinnedId || state.flowHoverId) redrawFlowRoute();
       });
       $("disabled-toggle").addEventListener("click", () => {
         state.disabledGroupOpen = !state.disabledGroupOpen;
@@ -7879,13 +7249,6 @@
         }
         if (event.key === "Escape" && !$("guide-overlay").hidden) {
           setGuideOpen(false);
-          return;
-        }
-        if (event.key === "Escape" && (state.flowPinnedId || state.flowHoverId)) {
-          state.flowPinnedId = "";
-          state.flowHoverId = "";
-          clearFlowRoute();
-          updateRibbonChipFocus();
           return;
         }
         if (event.key === "Escape" && state.editingBotId) {
