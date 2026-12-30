@@ -567,6 +567,26 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
   assert.ok(modelOptionState.labels.includes("test-model-0"));
   assert.ok(modelOptionState.brandIcons.length > 0);
   assert.ok(modelOptionState.brandIcons.every((src) => src?.startsWith("data:image/")));
+  const brandIconState = await page.evaluate(() => {
+    const option = (name) => [...document.querySelectorAll(".card-options .model-option")]
+      .find((item) => item.textContent.includes(name));
+    return {
+      agentButton: Boolean(document.querySelector(
+        'button.quick-trigger[title^="单独设置 Agent"] .brand-icon-tile img',
+      )),
+      modelButton: Boolean(document.querySelector(
+        'button.quick-trigger[title^="单独设置模型"] .brand-icon-tile img',
+      )),
+      knownModel: Boolean(option("test-model-0")?.querySelector(".brand-icon-tile img")),
+      fallbackIcon: Boolean(option("test-model-3")?.querySelector(".combo-icon svg")),
+    };
+  });
+  assert.deepEqual(brandIconState, {
+    agentButton: true,
+    modelButton: true,
+    knownModel: true,
+    fallbackIcon: true,
+  });
   await page.evaluate(() => {
     const menu = document.querySelector(".card-options");
     menu.scrollTop = 96;

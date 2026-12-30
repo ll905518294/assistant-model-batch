@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.10</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.11</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。它默认同步最近 30 分钟内的活跃任务会话；也可以取消勾选，只修改 Bot 的默认配置。
@@ -33,6 +33,11 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.11 更新
+
+- 卡片编辑区与下拉列表改用官方品牌图标：Agent 显示对应品牌（Codex→OpenAI、Claude→Anthropic、Kimi 等），模型按模型家族显示官方标识（OpenAI、Anthropic、Gemini、DeepSeek、Kimi、Qwen、豆包、GLM、Grok 等），匹配不到时使用预设的通用图标；
+- 模型识别优先看模型名而不是网关前缀，例如 `doubao/kimi-k3` 会显示 Kimi 图标。
 
 ## 0.9.10 更新
 
