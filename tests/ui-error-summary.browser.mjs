@@ -9,7 +9,7 @@ export async function runErrorSummaryBrowserTest(page, { screenshotDir = "" } = 
     ok: true,
     canEdit: true,
     snapshotId: "err-summary-snap",
-    pluginVersion: "0.9.48",
+    pluginVersion: "0.9.59",
     pluginMode: "local",
     supersededSessionKeys: [],
     assistants: [
@@ -77,7 +77,7 @@ export async function runErrorSummaryBrowserTest(page, { screenshotDir = "" } = 
     return html.replace("<script>", `<script>${mock}</script><script>`);
   };
 
-  const mount = async (initialStorage = {}, board = baseBoard, live = baseLive, width = 360, coarse = true, expectedErrRows = 2) => {
+  const mount = async (initialStorage = {}, board = baseBoard, live = baseLive, width = 360, coarse = true, expectedErrRows = 2, expectedRun = 1) => {
     await page.goto("about:blank");
     await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: coarse });
     await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: coarse ? "coarse" : "fine" }] });
@@ -86,10 +86,10 @@ export async function runErrorSummaryBrowserTest(page, { screenshotDir = "" } = 
       frameId: (await page.cdp("Page.getFrameTree")).frameTree.frame.id,
       html: buildHtml(initialStorage, board, live),
     });
-    await page.waitForFunction((expected) => {
+    await page.waitForFunction(({ rows: expRows, run: expRun }) => {
       const rows = document.querySelectorAll("#live-error-panel .live-error-item").length;
-      return document.querySelector("#bot-summary")?.textContent.includes("运行中会话 1") && rows === expected;
-    }, expectedErrRows, { timeout: 10000 });
+      return document.querySelector("#bot-summary")?.textContent.includes("运行中会话 " + expRun) && rows === expRows;
+    }, { rows: expectedErrRows, run: expectedRun }, { timeout: 10000 });
   };
 
   await mount({});
@@ -208,4 +208,45 @@ export async function runErrorSummaryBrowserTest(page, { screenshotDir = "" } = 
   await page.click('#live-error-panel .live-error-item[data-session-key="kimi:err-unassigned"] .live-error-btn.open');
   await page.waitForFunction(() => window.testState.openedSessions.includes("kimi:err-unassigned"));
   assert.deepEqual(await page.evaluate(() => window.testState.openedSessions), ["kimi:err-unassigned"]);
+
+  // 9) 0.9.59 用户手动中断（hasFailure=false）不冒充红报错，真报错与字段缺失保守显示；元数据补齐后动态切换
+  const now9 = Date.now();
+  const liveInt = [
+    { key: "s-int", title: "被手动中断的会话", status: "error", updatedAt: now9 - 30000, model: "m1", assistant: { id: "ai-dev", name: "产品研发" } },
+    { key: "s-real", title: "真实报错会话", status: "error", updatedAt: now9 - 40000, model: "m1", assistant: { id: "ai-dev", name: "产品研发" } },
+    { key: "s-unk", title: "字段未知报错会话", status: "error", updatedAt: now9 - 50000, model: "m1", assistant: { id: "ai-dev", name: "产品研发" } },
+  ];
+  const boardInt = structuredClone(baseBoard);
+  boardInt.sessionMeta = {
+    "s-int": { hasFailure: false, failedAt: 0, failureText: "", archived: false, workdirShort: "repo-int" },
+    "s-real": { hasFailure: true, failedAt: now9 - 40000, failureText: "真实 500 服务错误", archived: false, workdirShort: "repo-r" },
+    "s-unk": { failedAt: now9 - 50000, failureText: "未知来源失败", archived: false, workdirShort: "repo-u" },
+  };
+  await mount({}, boardInt, liveInt, 360, true, 2, 0);
+  await page.waitForFunction(() => {
+    const s = document.querySelector("#bot-summary")?.textContent || "";
+    return s.includes("报错 2") && !s.includes("报错 3") && document.querySelectorAll("#live-error-panel .live-error-item").length === 2;
+  }, undefined, { timeout: 6000 });
+  const intCheck = await page.evaluate(() => {
+    const row = document.querySelector('.run-sessions-row[data-session-key="s-int"]');
+    const st = row?.querySelector(".run-status");
+    const panelKeys = [...document.querySelectorAll("#live-error-panel .live-error-item")].map((el) => el.dataset.sessionKey);
+    return {
+      summary: document.querySelector("#bot-summary").textContent,
+      panelKeys,
+      intLabel: st?.textContent?.trim() || "",
+      intIsRedError: st?.classList.contains("error") || false,
+      devPillText: document.querySelector('.bot-card[data-bot-id="dev"] .run-pill .run-label')?.textContent || "",
+    };
+  });
+  assert.ok(intCheck.panelKeys.includes("s-real") && intCheck.panelKeys.includes("s-unk") && !intCheck.panelKeys.includes("s-int"), JSON.stringify(intCheck.panelKeys));
+  assert.equal(intCheck.intLabel, "已中断");
+  assert.equal(intCheck.intIsRedError, false, "中断会话状态标签不标红报错");
+  assert.ok(intCheck.devPillText.includes("报错 2") && !intCheck.devPillText.includes("报错 3"), `卡片 pill 与顶部同口径: ${intCheck.devPillText}`);
+
+  // 下轮 board 数据补齐 hasFailure=true 后按真实报错处理（重挂载模拟下轮 board 到达）
+  const boardInt2 = structuredClone(boardInt);
+  boardInt2.sessionMeta["s-int"] = { hasFailure: true, failedAt: Date.now() - 10000, failureText: "确认的真实错误", archived: false };
+  await mount({}, boardInt2, liveInt, 360, true, 3, 0);
+  await page.waitForFunction(() => (document.querySelector("#bot-summary")?.textContent || "").includes("报错 3") && document.querySelectorAll("#live-error-panel .live-error-item").length === 3, undefined, { timeout: 5000 });
 }

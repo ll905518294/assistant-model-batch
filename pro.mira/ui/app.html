@@ -7300,6 +7300,17 @@
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.59",
+          releasedAt: "2026-12-31 12:58",
+          summary: "区分用户手动中断与真实报错：无错误记录的中断会话不再误标红报错",
+          items: [
+            "修正把「手动中断/未完成」误标成「报错」的口径问题：主程序会把未完整结束的轮次（runState=incomplete）统一映射为 error，其中包含用户主动按停止/中断的轮次（这类会话的 failed 错误对象为空，真实原因是 Interrupted by user）；",
+            "现在桥接把每条会话是否有真实错误对象（hasFailure）一并传给页面：只有明确确认没有错误记录的中断会话，才不再计入顶部红色「报错 N」和红色「报错明细」面板，卡片行里若显示则标为中性的灰色「已中断」并说明非报错；",
+            "有真实 failed 错误对象（如额度 429、模型 404、进程异常退出）的会话仍照常显示为报错并给出真实原因；当详情看板暂不可用、尚未拿到 hasFailure 字段时一律保守按报错处理，绝不因为回退模式漏报真错；",
+            "顺带说明本次对本机其他会话的真实处理：畸形模型 ID（缺 profile: 前缀导致 404）已通过官方接口修正为目录内合法模型；2 天前定时巡检 429 的旧会话对应定时任务模型你已改过不再复发；3 小时前被外部终止的进程未自动重跑（避免未经同意消耗大额 token 额度）。",
+          ],
+        },
+        {
           version: "0.9.58",
           releasedAt: "2026-12-31 12:47",
           summary: "修复拖动侧边栏宽度时面板高度晃动跳变，拖动过程高度恒定",
@@ -8194,9 +8205,18 @@
         );
       }
 
+      // 宿主把 runState=incomplete 一律映射为 error，其中一部分是用户手动中断/未完成（无 failed 错误对象）。
+      // 只有桥接明确给出 hasFailure === false 才归为「已中断（非报错）」；字段缺失（如缓存/回退接口未给）保守按报错处理，绝不漏真错。
+      function isNonErrorInterruptedSession(session) {
+        if (!session || session.status !== "error") return false;
+        return state.sessionMeta?.[session.sessionKey]?.hasFailure === false;
+      }
+
       function liveErrorSessions() {
         return sortActiveSessionsForDisplay(
-          summaryActiveLiveSessions().filter((session) => session.status === "error"),
+          summaryActiveLiveSessions().filter(
+            (session) => session.status === "error" && !isNonErrorInterruptedSession(session),
+          ),
         );
       }
 
@@ -8204,8 +8224,9 @@
         const counts = { running: 0, waiting: 0, error: 0 };
         for (const session of sessions || []) {
           if (session?.status === "waiting") counts.waiting += 1;
-          else if (session?.status === "error") counts.error += 1;
-          else counts.running += 1;
+          else if (session?.status === "error") {
+            if (!isNonErrorInterruptedSession(session)) counts.error += 1;
+          } else counts.running += 1;
         }
         return counts;
       }
@@ -12607,7 +12628,8 @@
       }
 
       function updateRunRow(row, assistant, session, mergedAttention = null) {
-        const isDoneStatus = session.status === "completed" || session.status === "idle" || session.status === "done";
+        const interruptedOnly = isNonErrorInterruptedSession(session);
+        const isDoneStatus = interruptedOnly || session.status === "completed" || session.status === "idle" || session.status === "done";
         const tone = isDoneStatus
           ? "done"
           : session.status === "waiting"
@@ -12730,7 +12752,9 @@
 
         const activity = RUN_ACTIVITY_TEXT[session.activity] || session.activity || "运行中";
         const isQueuedStage = progress?.stage === "queued" && tone === "running";
-        const statusLabel = isQueuedStage
+        const statusLabel = interruptedOnly
+          ? "已中断"
+          : isQueuedStage
           ? "排队中"
           : tone === "done"
             ? "已完成"
@@ -12747,6 +12771,7 @@
           }
           status.className = `run-status ${tone === "done" ? "done" : isQueuedStage ? "queued" : "running"}`;
           status.textContent = statusLabel;
+          if (interruptedOnly) status.title = "该轮次被手动中断或未完整结束，宿主未记录错误（非报错）；点击可打开会话";
         } else {
           if (!status || status.tagName.toLowerCase() !== "button") {
             if (status) status.remove();
@@ -13015,6 +13040,7 @@
               })(),
               unread: isSessionUnread(session.sessionKey),
               failureText: state.sessionMeta?.[session.sessionKey]?.failureText || "",
+              hasFailure: state.sessionMeta?.[session.sessionKey]?.hasFailure !== false,
               archived: isSessionArchived(session.sessionKey),
               detailOpen: state.expandedDetailSessions.has(session.sessionKey),
               busyKind: state.sessionToolBusy?.[session.sessionKey] || "",

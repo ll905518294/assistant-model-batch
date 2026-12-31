@@ -2171,6 +2171,7 @@ export function buildSessionOverviewData(sessionsList, { unreadKeys = [], costMa
       archived: row.archived === true,
       forked: Boolean(row.forkedFrom),
       failedAt,
+      hasFailure: Boolean(row.failed),
       failureText: cleanInlineText(failureRaw || (row.runState === "incomplete" ? "本轮未完成（已被新会话接替或中断）" : ""), 240),
       unread: unreadSet.has(key),
     };

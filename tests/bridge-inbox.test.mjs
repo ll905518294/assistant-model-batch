@@ -392,7 +392,14 @@ async function testCostAndOverviewHelpers() {
   assert.equal(data.sessionMeta["s-run"].workdirShort, "mira");
   assert.equal(data.sessionMeta["s-run"].failureText, "404 Not Found: 模型不可用");
   assert.equal(data.sessionMeta["s-run"].failedAt, now - 900);
+  assert.equal(data.sessionMeta["s-run"].hasFailure, true);
   assert.equal(data.sessionMeta["s-old"].archived, true);
+  const intData = buildSessionOverviewData([
+    { sessionKey: "s-int", title: "用户中断", runState: "incomplete", updatedAt: now - 500, createdAt: now - 10000 },
+    { sessionKey: "s-fail", title: "真实失败", runState: "incomplete", updatedAt: now - 400, createdAt: now - 10000, failed: { at: now - 400, error: "boom" } },
+  ], { now });
+  assert.equal(intData.sessionMeta["s-int"].hasFailure, false, "incomplete without failed object has hasFailure=false");
+  assert.equal(intData.sessionMeta["s-fail"].hasFailure, true, "failed object present has hasFailure=true");
   assert.deepEqual(data.todaySessions.map((r) => r.sessionKey), ["s-run"]);
   assert.equal(data.todaySessions[0].botKey, "dev");
   assert.equal(data.costsBySession["s-run"].usdText, "1.25 额度");
