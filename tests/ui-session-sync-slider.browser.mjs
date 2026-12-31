@@ -223,6 +223,38 @@ export async function runSessionSyncSliderBrowserTest(page, { screenshotDir = ""
   assert.equal(snap.value, 4, "重新打开页面后保留已保存的 4 小时设置");
   assert.equal(snap.valueText, "4 小时");
 
+  // 键盘连续勾选候选会话：列表重建后焦点仍留在同一会话复选框
+  const firstRowKey = await page.evaluate(() => document.querySelector("#session-sync-list .session-row")?.dataset.sessionKey || "");
+  const beforeToggle = await page.evaluate(() => {
+    const box = document.querySelector("#session-sync-list .session-row input[type=checkbox]");
+    box.focus();
+    box.click();
+    return box.checked;
+  });
+  await new Promise((r) => setTimeout(r, 160));
+  const focusState = await page.evaluate(() => ({
+    tag: document.activeElement?.tagName || "",
+    key: document.activeElement?.closest?.(".session-row")?.dataset.sessionKey || "",
+    checked: document.activeElement?.checked === true,
+  }));
+  assert.equal(focusState.tag, "INPUT", `勾选后焦点仍在复选框: ${JSON.stringify(focusState)}`);
+  assert.equal(focusState.key, firstRowKey, `勾选后焦点仍对应同一会话: ${JSON.stringify(focusState)}`);
+  assert.equal(focusState.checked, beforeToggle, "勾选状态与焦点所在复选框一致");
+
+  // 关闭同步开关：计数明确显示已关闭，候选勾选与全选不可再操作
+  await page.evaluate(() => document.querySelector("#session-sync-toggle").click());
+  await page.waitForFunction(() => (document.querySelector("#session-sync-count")?.textContent || "").includes("同步已关闭"));
+  const offState = await page.evaluate(() => ({
+    count: document.querySelector("#session-sync-count").textContent,
+    boxesDisabled: [...document.querySelectorAll("#session-sync-list input[type=checkbox]")].every((i) => i.disabled),
+    allDisabled: document.querySelector("#session-select-all").disabled,
+    noneDisabled: document.querySelector("#session-select-none").disabled,
+  }));
+  assert.equal(offState.boxesDisabled, true, `关闭同步后候选复选框禁用: ${JSON.stringify(offState)}`);
+  assert.equal(offState.allDisabled && offState.noneDisabled, true, `关闭同步后全选/清空禁用: ${JSON.stringify(offState)}`);
+  await page.evaluate(() => document.querySelector("#session-sync-toggle").click());
+  await page.waitForFunction(() => !(document.querySelector("#session-sync-count")?.textContent || "").includes("同步已关闭"));
+
   const boundsCases = [
     [{ [STORAGE_KEY]: { version: 1, hours: 2.5 } }, 2.5, "2.5 小时（150 分钟）"],
     [{ [STORAGE_KEY]: { version: 1, hours: 0 } }, 0.1, "0.1 小时（6 分钟）"],

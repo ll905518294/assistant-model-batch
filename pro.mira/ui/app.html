@@ -7205,6 +7205,16 @@
         animation: none !important;
       }
     }
+
+    /* 0.9.83 状态标签统一靠右：标题文字吃满剩余宽度，状态标签紧随其后与右侧操作组对齐 */
+    .run-sessions-row .run-sessions-title > .run-sessions-title-text,
+    .attention-row .attention-info > .attention-title {
+      flex: 1 1 auto;
+    }
+    body.density-compact .run-sessions-row .run-sessions-title-text,
+    body.density-compact .attention-row .attention-title {
+      flex: 1 1 auto;
+    }
 </style>
 </head>
 <body>
@@ -8024,13 +8034,15 @@
       const PLUGIN_CHANGELOG = [
         {
           version: "0.9.83",
-          releasedAt: "2027-01-01 05:38",
+          releasedAt: "2027-01-01 06:40",
           summary: "纸飞机与具体任务/事项行联动：起飞、送达、成功/失败/等待回传都有明确来源与落点反馈",
           items: [
             "起飞与降落精确落到对应任务行：交接时从发起卡相关任务/事项行起飞、落进执行卡的对应运行行（优先行首竖条旁）：起飞行带左侧 3px 实蓝条与向右渐隐底色、接收行带蓝色虚线落点框，一眼分清谁发谁收；执行行暂缺时退回卡片头部右侧状态区旁空白处（避开标题与右上状态胶囊）；",
             "起飞、送达、回传分色反馈：飞行中来源行与接收行分别显示轻量蓝底高亮与卡片细光环，落点处弹出与结果同色的虚线圆环（送达蓝、成功绿、失败红、等待琥珀）；成功回传用绿色尾迹与绿环，失败用红、等待处理用琥珀色，失败/等待也会自动飞回发起卡提醒；",
             "结果反馈保留不闪丢：结果保留不盖行状态：落地后行底保持透明（不把「待你看」行染成绿/红与原状态标签打架），只在行底留 2px 结果色细线、卡片留单层细外环，分别保留 6 秒（送达）/ 20 秒（完成）/ 45 秒（失败与等待），轮询原位刷新不丢、点击卡片即清除；底部提示圆角统一 6px、回程途中状态标签即带对应结果色、窄屏「任务话题」按钮不收缩省略，保留「任务话题」入口；",
-            "多任务与降级更稳：最多 2 架飞机并行，快速连续交接不排长队，任务在完成前若尚未起飞则跳过过期去程、避免反向错觉；关联卡片被筛选隐藏或滚出屏幕时不硬飞假落点，改为明确文字说明与可见卡片反馈；开启减少动效或关闭动画时跳过飞行但保留文字与静态高亮。"
+            "多任务与降级更稳：最多 2 架飞机并行，快速连续交接不排长队，任务在完成前若尚未起飞则跳过过期去程、避免反向错觉；关联卡片被筛选隐藏或滚出屏幕时不硬飞假落点，改为明确文字说明与可见卡片反馈；开启减少动效或关闭动画时跳过飞行但保留文字与静态高亮。",
+            "状态标签统一靠右：运行状态与「待你看 / 等你回复」软标签不再紧跟标题，而是贴近右侧「话题 / 会话」与行尾展开箭头；详细/精简模式、长标题与 320–360px 窄屏保持一致，标题过长时先省略标题文字，不把状态标签推回左侧。",
+            "审计修复：底部模型「保持当前」会清掉单卡草稿，避免界面显示保持当前却仍按草稿应用；会话同步勾选与报错明细在轮询重建后保持原键盘焦点，报错相对时间随轮询刷新；同步开关关闭时计数显示「同步已关闭」并禁用候选勾选/全选；卡片原位补丁保留拖拽落点类。"
           ],
         },
         {
@@ -12961,6 +12973,7 @@
             iconHtml: iconBadge("#64748b", ICON_MODEL),
             selected: !state.model && !preset,
             onPick: () => {
+              clearSelectedDrafts();
               state.model = "";
               state.effort = "";
               state.activePresetId = "";
@@ -15309,9 +15322,21 @@
             sessionErrorOccurredAt(session),
           ]),
         });
-        if (panel.dataset.signature === signature) return;
+        if (panel.dataset.signature === signature) {
+          for (const row of list?.querySelectorAll(".live-error-item") || []) {
+            const item = items.find((entry) => entry.sessionKey === row.dataset.sessionKey);
+            const timeEl = row.querySelector(".live-error-time");
+            if (item && timeEl) timeEl.textContent = relativeTimeLabel(item.updatedAt);
+          }
+          return;
+        }
         panel.dataset.signature = signature;
         if (!list) return;
+        const focusedError = document.activeElement && list.contains(document.activeElement)
+          ? document.activeElement.closest?.("[data-error-act]")
+          : null;
+        const focusedAct = focusedError?.dataset.errorAct || "";
+        const focusedSessionKey = focusedError?.dataset.sessionKey || "";
         list.textContent = "";
         for (const session of items) {
           const key = session.sessionKey;
@@ -15373,6 +15398,12 @@
 
           rowEl.append(topLine, metaLine);
           list.append(rowEl);
+        }
+        if (focusedAct && focusedSessionKey) {
+          const next = [...list.querySelectorAll("[data-error-act]")].find(
+            (btn) => btn.dataset.errorAct === focusedAct && btn.dataset.sessionKey === focusedSessionKey,
+          );
+          if (next) next.focus();
         }
       }
 
@@ -16568,8 +16599,10 @@
           const expanded = state.expandedRunBotIds.has(assistant.id);
           const showCheckbox = visPatch.checkboxes && state.showCheckboxes && !assistant.disabled;
           const wasPulse = card.classList.contains("flow-pulse");
+          const dragClasses = ["dragging", "drop-before", "drop-after"].filter((name) => card.classList.contains(name));
           card.className = `bot-card${showCheckbox ? "" : " no-check"}${selected ? " selected" : ""}${assistant.disabled ? " disabled" : ""}${state.editMode && compatibilityInfo.ok === false ? " incompatible" : ""}${changed ? " will-change" : ""}${unchanged ? " unchanged" : ""}`;
           if (wasPulse) card.classList.add("flow-pulse");
+          if (dragClasses.length) card.classList.add(...dragClasses);
           card.classList.toggle("expanded", expanded);
           const checkbox = card.querySelector('input[type="checkbox"]');
           if (checkbox) {
@@ -17330,7 +17363,7 @@
         toggle.disabled =
           state.loading || state.applying || (state.editMode && all.length === 0);
         toggle.checked = state.sessionSync;
-        count.textContent = `预计更新 ${selected} 条`;
+        count.textContent = state.sessionSync ? `预计更新 ${selected} 条` : "同步已关闭";
         $("session-sync-label").title =
           `开启后，把新模型同步到最近 ${rangeLabel} 内活动、且模型不同的任务会话；`
           + `同步会清除这些会话的推理强度覆盖。当前已选 ${selected} 条，可在右上角齿轮中修改时间范围与勾选。`;
@@ -17358,22 +17391,27 @@
         tools.hidden = false;
         list.hidden = false;
         $("session-select-all").disabled =
-          state.loading || state.applying || needingChange.length === 0;
+          state.loading || state.applying || needingChange.length === 0 || !state.sessionSync;
         $("session-select-none").disabled =
-          state.loading || state.applying || selected === 0;
+          state.loading || state.applying || selected === 0 || !state.sessionSync;
 
         const listScrollTop = list.scrollTop;
+        const focusedRow = document.activeElement && list.contains(document.activeElement)
+          ? document.activeElement.closest?.(".session-row")
+          : null;
+        const focusedKey = focusedRow?.dataset.sessionKey || "";
         list.replaceChildren();
         for (const session of all) {
           const target = sessionTarget(session);
           const same = modelsSame(session.model, target);
           const row = document.createElement("label");
           row.className = "session-row";
+          row.dataset.sessionKey = session.sessionKey;
 
           const checkbox = document.createElement("input");
           checkbox.type = "checkbox";
           checkbox.checked = !same && state.sessionSelected.has(session.sessionKey);
-          checkbox.disabled = state.loading || state.applying || same;
+          checkbox.disabled = state.loading || state.applying || same || !state.sessionSync;
           checkbox.addEventListener("change", () => {
             state.sessionAutoSelect = false;
             if (checkbox.checked) state.sessionSelected.add(session.sessionKey);
@@ -17404,6 +17442,12 @@
 
           row.append(checkbox, main, targetText);
           list.append(row);
+        }
+        if (focusedKey) {
+          const next = [...list.querySelectorAll(".session-row")]
+            .find((row) => row.dataset.sessionKey === focusedKey);
+          const box = next?.querySelector('input[type="checkbox"]');
+          if (box && !box.disabled) box.focus();
         }
         list.scrollTop = listScrollTop;
       }

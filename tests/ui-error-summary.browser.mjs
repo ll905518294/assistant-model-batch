@@ -153,6 +153,23 @@ export async function runErrorSummaryBrowserTest(page, { screenshotDir = "" } = 
   await page.waitForFunction(() => !document.querySelector("#live-error-panel-list").hidden);
   assert.equal(await page.evaluate(() => document.querySelector("#live-error-panel-toggle").getAttribute("aria-expanded")), "true");
 
+  // 2b) 轮询更新报错条目时重建列表后焦点留在原按钮，且相对时间同步刷新
+  await page.evaluate(() => {
+    const btn = document.querySelector('#live-error-panel .live-error-item[data-session-key="kimi:err-unassigned"] .live-error-btn.ack');
+    btn.focus();
+    const live = window.testState.live.find((s) => s.key === "kimi:err-unassigned");
+    live.updatedAt = Date.now();
+    window.testState.watchCb?.();
+  });
+  await new Promise((r) => setTimeout(r, 220));
+  const errorFocus = await page.evaluate(() => ({
+    act: document.activeElement?.dataset?.errorAct || "",
+    key: document.activeElement?.dataset?.sessionKey || "",
+    timeText: document.querySelector('#live-error-panel .live-error-item[data-session-key="kimi:err-unassigned"] .live-error-time')?.textContent || "",
+  }));
+  assert.equal(errorFocus.act, "dismiss", `轮询重建后焦点仍在本条「知道了」按钮: ${JSON.stringify(errorFocus)}`);
+  assert.equal(errorFocus.key, "kimi:err-unassigned", `焦点对应会话未漂移: ${JSON.stringify(errorFocus)}`);
+
   // 3) 单条「知道了」清除未归属报错：顶部数字同步变 1，明细同步剩 1 行，持久化保存，未调用 openSession
   await page.click('#live-error-panel .live-error-item[data-session-key="kimi:err-unassigned"] .live-error-btn.ack');
   await page.waitForFunction(() => document.querySelector("#live-error-panel-title")?.textContent === "报错明细 1");

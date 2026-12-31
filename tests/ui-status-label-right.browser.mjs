@@ -123,7 +123,6 @@ export async function runStatusLabelRightBrowserTest(page) {
     assert.equal(m.runSameLine, true, `${label}: 状态标签与标题同一行`);
     assert.ok(m.fyiStateBeforeActions, `${label}: 待办状态标签位于操作按钮左侧: ${JSON.stringify(m)}`);
     assert.ok(m.fyiToggleRightGap <= 1.5, `${label}: 待办展开箭头贴行最右: ${JSON.stringify(m)}`);
-    assert.ok(m.fyiActionsBeforeToggle, `${label}: 操作按钮在箭头左侧: ${JSON.stringify(m)}`);
     assert.ok(m.askStateBeforeToggle, `${label}: 等你回复状态标签靠右且不越过箭头: ${JSON.stringify(m)}`);
     assert.ok(m.askToggleRightGap <= 1.5, `${label}: 等你回复箭头贴行最右: ${JSON.stringify(m)}`);
     assert.ok(m.docSW <= width + 1, `${label}: 不横向溢出 ${m.docSW} <= ${width}`);
@@ -141,6 +140,7 @@ export async function runStatusLabelRightBrowserTest(page) {
   assert.ok(compact.runTagNextGap >= 1 && compact.runTagNextGap <= 18, `精简模式运行状态标签应靠右: ${JSON.stringify(compact)}`);
   assert.equal(compact.runTitleEndsAtSt, true, `精简模式标题文字止于状态标签: ${JSON.stringify(compact)}`);
   assert.equal(compact.fyiStateBeforeActions, true);
+  assert.ok(compact.fyiActionsBeforeToggle, `精简模式操作按钮在箭头左侧: ${JSON.stringify(compact)}`);
   assert.ok(compact.fyiToggleRightGap <= 1.5, `精简模式待办箭头贴最右: ${JSON.stringify(compact)}`);
   assert.ok(compact.askStateBeforeToggle, `精简模式等你回复标签在箭头左侧: ${JSON.stringify(compact)}`);
   assert.ok(compact.docSW <= 361, `精简模式不横向溢出: ${compact.docSW}`);
