@@ -186,9 +186,10 @@ export async function runTopicNavBrowserTest(page, { screenshotDir = "" } = {}) 
   // 5) 打开话题失败时弹出明确错误提示，不静默、不错误改路由
   await page.evaluate(() => { window.testState.failOpenChat = true; });
   await page.click(rowSelector("s2", ".chat-action"));
-  await page.waitForFunction(() => window.testState.toasts.some((t) => t.includes("手机端暂未找到在线的聊天跳转通道")), undefined, { timeout: 5000 });
+  await page.waitForFunction(() => [...document.querySelectorAll("#bottom-toast-stack .op-toast-item.error")]
+    .some((node) => node.textContent.includes("手机端暂未找到在线的聊天跳转通道")), undefined, { timeout: 5000 });
   const afterFail = await page.evaluate(() => ({
-    lastToast: window.testState.toasts.at(-1),
+    lastToast: [...document.querySelectorAll("#bottom-toast-stack .op-toast-item.error")].at(-1)?.textContent || "",
     route: window.testState.route,
     openChatCalls: window.testState.openChatCalls,
   }));
