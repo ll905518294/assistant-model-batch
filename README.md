@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.41</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.43</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「查看模式」只读工作台，显示「相关 BOT」（主 Bot 固定显示）与待办处理；在列表上方切到「编辑模式」可批量或单独改模型，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,12 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.43 更新
+
+- **显示密度切换（用户 #2142）**：设置「显示」分组顶部新增「详细模式 / 精简模式」分段开关（`#density-mode-group`），存 `space.storage` 键 `assistant-model-batch.display-density.v1`（`{ version: 1, density }`），默认 `detail`（详细模式，保留当前两行全部信息），重开面板自动恢复上次选择。
+- **精简模式（`body.density-compact`）**：纯 CSS 布局拍平现有行（`.run-sessions-info` / `.run-sessions-title` / `.run-sessions-meta` `display: contents` + 子项 `order`），单行依次是竖线（order 1）、`run-status`（2）、合并事项状态（3）、`run-sessions-title-text`（4，弹性标题）+ `planChip`（5）+ `queueChip`（6）+ 右侧 `.run-extra-actions`（详情箭头，9）；隐藏 `run-doing-text`、`row-turns-chip`、内嵌回复框与查看模式行内按钮。点任务名直接打开会话（事件内检查 `body.density-compact`），点详情箭头就地展开 `.run-detail-card`（`flex: 0 0 100%` 换行显示在下方）。未合并待办行同样压成一行（竖线 + 状态 + 标题 + 话题/会话入口），隐藏内嵌回复框和置顶/延后小图标。
+- 切换只改 CSS class 与按钮状态，不清除 `liveSessions`/`attentionItems`/`inboxView`/展开集合，不影响筛选和轮询。
 
 ## 0.9.42 更新
 

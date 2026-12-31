@@ -14,6 +14,7 @@ const CASES = [
   ["ui-session-tools.browser.mjs", "runSessionToolsBrowserTest"],
   ["ui-merge-status.browser.mjs", "runMergeStatusBrowserTest"],
   ["ui-poll-resilience.browser.mjs", "runPollResilienceBrowserTest"],
+  ["ui-density-modes.browser.mjs", "runDensityModesBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {

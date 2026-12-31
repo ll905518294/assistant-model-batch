@@ -5941,6 +5941,167 @@
         font-size: 9.5px;
       }
     }
+
+    /* 0.9.43：显示密度（默认详细两行；精简模式一行一个任务） */
+    .density-mode-group {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--muted-foreground) 10%, var(--card));
+    }
+
+    .density-mode-group button {
+      height: 24px;
+      min-height: 24px;
+      max-height: 24px;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .density-mode-group button.active {
+      background: var(--card);
+      border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+    }
+
+    body.density-compact .run-sessions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 5px;
+      row-gap: 3px;
+      min-height: 26px;
+      padding: 3px 0;
+    }
+
+    body.density-compact .run-sessions-row > .run-sessions-info,
+    body.density-compact .run-sessions-row .run-sessions-title,
+    body.density-compact .run-sessions-row .run-sessions-meta {
+      display: contents;
+    }
+
+    body.density-compact .run-sessions-row .run-id-slot {
+      order: 1;
+      flex: none;
+    }
+
+    body.density-compact .run-sessions-row .run-status {
+      order: 2;
+      flex: none;
+    }
+
+    body.density-compact .run-sessions-row .merged-att-state {
+      order: 3;
+      flex: none;
+    }
+
+    body.density-compact .run-sessions-row .run-sessions-title-text {
+      order: 4;
+      flex: 1 1 80px;
+      min-width: 40px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    body.density-compact .run-sessions-row .run-plan-chip {
+      order: 5;
+      flex: none;
+    }
+
+    body.density-compact .run-sessions-row .run-queue-chip {
+      order: 6;
+      flex: none;
+    }
+
+    body.density-compact .run-sessions-row .run-doing-text,
+    body.density-compact .run-sessions-row .row-turns-chip,
+    body.density-compact .run-sessions-row .merged-reply-handle,
+    body.density-compact:not(.edit-mode) .run-sessions-row > .run-actions {
+      display: none !important;
+    }
+
+    body.density-compact .run-sessions-row > .run-actions {
+      order: 8;
+      flex: 0 0 100%;
+      justify-content: flex-end;
+    }
+
+    body.density-compact .run-sessions-row .run-extra-actions {
+      order: 9;
+      flex: none;
+      margin-left: 0;
+      display: inline-flex;
+    }
+
+    body.density-compact .run-sessions-row > .run-detail-card {
+      order: 10;
+      width: 100%;
+      flex: 0 0 100%;
+      margin-top: 3px;
+    }
+
+    body.density-compact .attention-row {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 5px;
+      min-height: 26px;
+      padding: 3px 0;
+    }
+
+    body.density-compact .attention-row > .attention-row-top,
+    body.density-compact .attention-row .attention-info,
+    body.density-compact .attention-row .attention-doing {
+      display: contents;
+    }
+
+    body.density-compact .attention-row .tree-bar-chip {
+      order: 1;
+      flex: none;
+    }
+
+    body.density-compact .attention-row .attention-state {
+      order: 2;
+      flex: none;
+    }
+
+    body.density-compact .attention-row .attention-title {
+      order: 3;
+      flex: 1 1 60px;
+      min-width: 40px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    body.density-compact .attention-row .attention-doing-text,
+    body.density-compact .attention-row .attention-icon-btn,
+    body.density-compact .attention-row .attention-doing-actions,
+    body.density-compact .attention-row .attention-handle,
+    body.density-compact .attention-row .row-turns-chip {
+      display: none !important;
+    }
+
+    body.density-compact .attention-row .run-actions {
+      order: 4;
+      flex: none;
+      display: inline-flex;
+    }
   </style>
 </head>
 <body>
@@ -6214,6 +6375,16 @@
           <div class="settings-group-head">
             <h3 id="settings-display-title">显示</h3>
             <p>控制卡片上的运行提示、自动展开与已归档会话显示。</p>
+          </div>
+          <div class="run-animation-setting" id="display-density-setting">
+            <div class="run-animation-copy">
+              <strong>显示密度</strong>
+              <span>默认「详细模式」两行显示完整信息；切到「精简模式」后一个任务一行，只保留状态、任务名与进度，点任务名打开会话、箭头看详情。</span>
+            </div>
+            <div id="density-mode-group" class="segmented-group density-mode-group" role="group" aria-label="显示密度切换">
+              <button id="density-detail-btn" type="button" class="active" data-density="detail" aria-pressed="true">详细模式</button>
+              <button id="density-compact-btn" type="button" data-density="compact" aria-pressed="false">精简模式</button>
+            </div>
           </div>
           <div class="run-animation-setting">
             <div class="run-animation-copy">
@@ -6651,6 +6822,7 @@
         sessionUnreadSet: new Set(),
         todaySessions: [],
         includeArchivedSessions: false,
+        displayDensity: "detail",
         manualCollapsedAll: false,
         expandedDetailSessions: new Set(),
         sessionToolBusy: {},
@@ -6688,6 +6860,7 @@
       const RUN_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.run-auto-expand.v1";
       const ATTENTION_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.attention-auto-expand.v1";
       const INCLUDE_ARCHIVED_STORAGE_KEY = "assistant-model-batch.include-archived.v1";
+      const DISPLAY_DENSITY_STORAGE_KEY = "assistant-model-batch.display-density.v1";
       const FLOW_ANIMATION_STORAGE_KEY = "assistant-model-batch.flow-animation.v1";
       const CARD_LAYOUT_STORAGE_KEY = "assistant-model-batch.card-layout.v1";
       const SNAPSHOT_CACHE_STORAGE_KEY = "assistant-model-batch.snapshot-cache.v1";
@@ -6696,6 +6869,15 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.43",
+          summary: "设置新增详细/精简显示密度切换，精简模式一行一个任务",
+          items: [
+            "右上角「设置 → 显示」顶部新增「详细模式 / 精简模式」切换并记忆你的选择：默认是详细模式（现在的两行布局与全部信息原样保留），重开面板也会保持你上次选的模式；",
+            "精简模式参考早期版本走极简单行：一个任务只占一行，依次显示彩色竖线 + 状态软标签 + 任务名（超长自动省略）+ 进度小标（n/m 步、排队 N）+ 右侧详情小箭头；第二行的进展长句、轮次标签、内嵌回复框与次要按钮都收起，一屏能看好几倍的 Bot 任务；",
+            "精简模式照样能办事：点击任务名直接打开对应会话（未合并事项点标题可跳对应话题/会话），点行尾小箭头就地展开详情卡（里面有完整信息、标未读、归档和合并行的就地回复）；切换密度只是视觉布局切换，不会丢失任务状态、不会改动当前筛选也不会打断轮询。",
+          ],
+        },
         {
           version: "0.9.42",
           summary: "取消全部/相关BOT组，状态筛选上移合并成一行",
@@ -10961,6 +11143,12 @@
           title.className = "attention-title";
           title.textContent = item.title || item.summary || item.id;
           title.title = item.summary || item.title || "";
+          title.addEventListener("click", (event) => {
+            if (!document.body.classList.contains("density-compact")) return;
+            event.stopPropagation();
+            if (item.room && Number(item.seq) > 0) void openTaskChat(item.room, Number(item.seq));
+            else if (item.sessionKey) void openSessionByKey(item.sessionKey);
+          });
           const tItem = item.sessionKey ? state.sessionItems?.[item.sessionKey] : null;
           const itemNo = Number(tItem?.no || item.itemNo || 0);
           const isAttItem = Boolean(tItem || itemNo > 0);
@@ -11643,6 +11831,15 @@
         if (titleText) {
           titleText.textContent = String(session.title || session.sessionKey).replace(/^\s*↪\s*/, "");
           titleText.title = session.title || session.sessionKey;
+          if (!titleText.dataset.compactOpenBound) {
+            titleText.dataset.compactOpenBound = "1";
+            titleText.addEventListener("click", (event) => {
+              if (!document.body.classList.contains("density-compact")) return;
+              event.stopPropagation();
+              const k = titleText.closest(".run-sessions-row")?.dataset.sessionKey || session.sessionKey;
+              if (k) void openSessionByKey(k);
+            });
+          }
         }
         const queueInfo = state.sessionQueues?.[session.sessionKey];
         const queueCount = Number(queueInfo?.count) || 0;
@@ -12340,6 +12537,47 @@
         }
       }
 
+      async function loadDisplayDensity() {
+        try {
+          const raw = await space.storage?.get?.(DISPLAY_DENSITY_STORAGE_KEY);
+          const val = typeof raw === "string" ? raw : raw?.density;
+          state.displayDensity = val === "compact" ? "compact" : "detail";
+        } catch {
+          state.displayDensity = "detail";
+        }
+      }
+
+      async function persistDisplayDensity() {
+        try {
+          await space.storage?.set?.(DISPLAY_DENSITY_STORAGE_KEY, {
+            version: 1,
+            density: state.displayDensity,
+          });
+        } catch {}
+      }
+
+      function updateDisplayDensityUi() {
+        const compact = state.displayDensity === "compact";
+        document.body.classList.toggle("density-compact", compact);
+        const dBtn = $("density-detail-btn");
+        const cBtn = $("density-compact-btn");
+        if (dBtn) {
+          dBtn.classList.toggle("active", !compact);
+          dBtn.setAttribute("aria-pressed", compact ? "false" : "true");
+        }
+        if (cBtn) {
+          cBtn.classList.toggle("active", compact);
+          cBtn.setAttribute("aria-pressed", compact ? "true" : "false");
+        }
+      }
+
+      function setDisplayDensity(mode) {
+        state.displayDensity = mode === "compact" ? "compact" : "detail";
+        updateDisplayDensityUi();
+        void persistDisplayDensity();
+        renderLiveState();
+      }
+
       function updateWorkbenchStatusWidgets() {
         const refreshButton = $("refresh");
         if (refreshButton) {
@@ -12356,6 +12594,7 @@
           alertBox.hidden = messages.length === 0;
           $("status-inline-alert-text").textContent = messages.join("；");
         }
+        updateDisplayDensityUi();
         syncAllRowTurnChips();
       }
 
@@ -14362,6 +14601,11 @@
         setGuideOpen(true);
       });
       $("include-archived-toggle")?.addEventListener("click", toggleIncludeArchivedSessions);
+      $("density-mode-group")?.addEventListener("click", (event) => {
+        const btn = event.target.closest?.("[data-density]");
+        if (!btn) return;
+        setDisplayDensity(btn.dataset.density);
+      });
 
       $("inbox-view-bar")?.addEventListener("click", (event) => {
         const chip = event.target.closest?.("[data-inbox-view]");
@@ -14554,6 +14798,7 @@
           flowAnimation: state.flowAnimation,
           multiColumn: state.multiColumn,
           includeArchivedSessions: state.includeArchivedSessions,
+          displayDensity: state.displayDensity,
         });
       }
 
@@ -14573,6 +14818,7 @@
         await loadRunAutoExpand();
         await loadAttentionAutoExpand();
         await loadIncludeArchived();
+        await loadDisplayDensity();
         await loadFlowAnimation();
         await loadCardLayout();
         updateAttentionAutoExpandToggle();
@@ -14591,6 +14837,7 @@
             loadRunAutoExpand(),
             loadAttentionAutoExpand(),
             loadIncludeArchived(),
+            loadDisplayDensity(),
             loadFlowAnimation(),
             loadCardLayout(),
           ])

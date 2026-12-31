@@ -13,7 +13,7 @@
 - 用简体中文写提交信息、说明和用户可见文案；代码标识符保留英文。页面文案沿用现有中文风格，`plugin.json` 保留中英文元数据。
 - 修改后运行与改动最相关的验证：
   - `node tests/bridge-core.test.mjs` 和 `node tests/bridge-inbox.test.mjs`
-  - UI 改动运行对应隔离浏览器回归：`tests/ui-run-actions.browser.mjs`、`tests/ui-flow-view.browser.mjs`、`tests/ui-refresh-cache.browser.mjs`、`tests/ui-run-status-sync.browser.mjs`、`tests/ui-version-info.browser.mjs`、`tests/ui-flow-motion.browser.mjs`、`tests/ui-layout-look.browser.mjs`、`tests/ui-workbench.browser.mjs`、`tests/ui-inbox-workbench.browser.mjs`、`tests/ui-session-tools.browser.mjs`、`tests/ui-merge-status.browser.mjs`、`tests/ui-poll-resilience.browser.mjs`（官方入口 `tests/run-ui-browser-tests.mjs` 已含全部 12 套；在 ego-browser nodejs 中运行时用动态 `await import("file:///…/tests/run-ui-browser-tests.mjs")` 加载，不要直接用 stdin 管道跑该文件，否则相对模块路径解析失败）
+  - UI 改动运行对应隔离浏览器回归：`tests/ui-run-actions.browser.mjs`、`tests/ui-flow-view.browser.mjs`、`tests/ui-refresh-cache.browser.mjs`、`tests/ui-run-status-sync.browser.mjs`、`tests/ui-version-info.browser.mjs`、`tests/ui-flow-motion.browser.mjs`、`tests/ui-layout-look.browser.mjs`、`tests/ui-workbench.browser.mjs`、`tests/ui-inbox-workbench.browser.mjs`、`tests/ui-session-tools.browser.mjs`、`tests/ui-merge-status.browser.mjs`、`tests/ui-poll-resilience.browser.mjs`、`tests/ui-density-modes.browser.mjs`（官方入口 `tests/run-ui-browser-tests.mjs` 已含全部 13 套；在 ego-browser nodejs 中运行时用动态 `await import("file:///…/tests/run-ui-browser-tests.mjs")` 加载，不要直接用 stdin 管道跑该文件，否则相对模块路径解析失败）
   - `mirasim-publish plugin check .`
 - 需要更新可安装包时运行 `mirasim-publish plugin pack . dist-plugin`；不要手改 `dist-plugin`。
 - 新增或修改桥接逻辑必须补 `tests/bridge-core.test.mjs` 的隔离测试，使用假 CLI/假会话；不要对真实用户会话调用 `setSessionModel`、`apply_batch` 或 `sync_session_model`。
@@ -27,6 +27,8 @@
 - 提交信息用中文；未明确要求时不 push、不发布、不改生产或部署配置。
 
 - **单行筛选工具栏约定（0.9.41）**：不再有「全部 BOT / 相关 BOT」控件与 `state.botScope`（`bot-scope.v1` 不再读取，不要再加回）；`visibleAssistants()` 完全由 `state.inboxView` 决定范围——`all` 显示全部 Bot，`action`/`running` 只显示有对应事项的 Bot，`snoozed`/`recent` 返回 false 改用 `#inbox-kept-panel`/`#inbox-recent-panel` 专用列表。`#inbox-view-bar` 位于 `.list-toolbar` 内且带 `.segmented-group` 类（与 `#mode-switch` 同行并排，按钮统一 24px 高小圆角，勿改回独立 `.inbox-view-bar` 长条）。`#inbox-ack-all-btn` 在 `.pane-actions`（顶栏图标组内，`#refresh` 之前）是复用 `.icon-btn` 的纯 SVG 图标按钮，仅在 `fyiCount > 0` 时显示（`[hidden]` 配 `display:none !important` 防被 `.icon-btn` display 覆盖），禁止对其写 `textContent` 覆盖 SVG；0.9.41 覆盖样式统一放在 `</head>` 前最后一个 `<style>` 块，防止被后置样式块覆盖。
+
+- **显示密度约定（0.9.43）**：`state.displayDensity` 默认 `"detail"`，存 `assistant-model-batch.display-density.v1`；切换靠 `body.density-compact` CSS 类（`updateDisplayDensityUi` 挂在 `updateWorkbenchStatusWidgets` 内），不要为切密度重建行或改动 `inboxView`/`expanded*Sets`/轮询计时器。精简模式用 `display: contents` 拍平标题/状态容器并指定 `order`，`titleText` 点击监听器只在 `body.density-compact` 时打开会话，详情卡用 `flex: 0 0 100%` 换行展开；编辑模式下行按钮组保持可见换行。
 
 ## 项目结构
 
