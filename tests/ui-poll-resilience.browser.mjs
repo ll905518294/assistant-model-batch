@@ -165,7 +165,7 @@ export async function runPollResilienceBrowserTest(page) {
     return {
       text: chip.textContent,
       h: Math.round(r.height),
-      sameTopAsStatus: Math.abs(r.top - status.getBoundingClientRect().top) <= 1,
+      belowStatusTag: r.top >= status.getBoundingClientRect().bottom - 2,
       nonumHasChip: Boolean(document.querySelector('.run-sessions-row[data-session-key="s-nonum"] .row-turns-chip')),
       attText: document.querySelector('.attention-row .row-turns-chip')?.textContent || "",
       docSW: document.documentElement.scrollWidth,
@@ -173,7 +173,7 @@ export async function runPollResilienceBrowserTest(page) {
   });
   assert.equal(turnInit.text, "3 轮", `initial turns chip text: ${JSON.stringify(turnInit)}`);
   assert.equal(turnInit.h, 20, "turns chip 20px height matching frame spec");
-  assert.equal(turnInit.sameTopAsStatus, true, "turns chip top-aligned with status chip");
+  assert.equal(turnInit.belowStatusTag, true, "0.9.53 状态标签上移第一行，轮次 chip 保持在第二行 meta 右侧");
   assert.equal(turnInit.nonumHasChip, false, "unknown turns hide chip instead of fake 0");
   assert.equal(turnInit.attText, "5 轮", "unmerged attention row also shows session turns");
   assert.ok(turnInit.docSW <= 360);

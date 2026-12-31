@@ -6474,6 +6474,47 @@
     .bot-card .bot-head {
       cursor: default;
     }
+
+    /* 0.9.53 状态软标签上移到第一行标题右侧，第二行正文左沿对齐标题文字 */
+    .run-sessions-row .run-sessions-title {
+      min-width: 0;
+      gap: 5px;
+    }
+    .run-sessions-row .run-sessions-title > .run-sessions-title-text {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+    .run-sessions-row .run-sessions-title > .run-status,
+    .run-sessions-row .run-sessions-title > .merged-att-state,
+    .attention-row .attention-info > .attention-state {
+      flex: none;
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .run-sessions-row .run-sessions-meta > .run-doing-text {
+      order: 1;
+      flex: 1 1 auto;
+      min-width: 0;
+      padding-left: 13px;
+    }
+    .attention-row .attention-info {
+      min-width: 0;
+    }
+    .attention-row .attention-info > .attention-title {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .attention-row .attention-doing > .attention-doing-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding-left: 13px;
+    }
 </style>
 </head>
 <body>
@@ -7259,6 +7300,17 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.53",
+          releasedAt: "2026-12-31 12:00",
+          summary: "状态标签上移到标题右侧，第二行正文左沿整齐对齐",
+          items: [
+            "「思考中 / 执行命令 / 运行」和「待你看 / 等你回复」这些状态小标签统一从第二行挪到第一行标题文字右边，和标题排在同一行（第一行：竖线 + 标题 + 状态标签 + 右侧按钮）；",
+            "第二行变成干净的正文进展内容，文字左边缘直接对齐上面标题文字的起始位置，不再被两个状态标签顶得缩进错位——合并任务行和普通待办行、运行行统一这个整齐的排版；",
+            "标签保持 20px 等高、小圆角轻底色的紧凑样式，长度固定不被挤变形；标题过长时自动省略号截断，360px 手机窄屏也不会把标签或右侧按钮挤出屏幕，不横向溢出；",
+            "精简模式（单行模式）的行内顺序、点击状态标签打开会话、点击标题打开会话等原有交互全部保留不变。",
+          ],
+        },
         {
           version: "0.9.52",
           releasedAt: "2026-12-31 11:52",
@@ -11991,7 +12043,8 @@
           doingText.className = "attention-doing-text";
           doingText.textContent = attentionDoingText(item);
           doingText.title = item.oneLineSummary || item.summary || doingText.textContent;
-          doing.append(stateLabel, doingText);
+          info.append(stateLabel);
+          doing.append(doingText);
 
           const extraBusy = Boolean(state.inboxActionBusy[item.id]);
           const pinBtn = document.createElement("button");
@@ -12636,12 +12689,11 @@
               : tone === "error"
                 ? "报错"
                 : activity;
-        let status = meta.querySelector(".run-status");
+        let status = title.querySelector(".run-status") || meta.querySelector(".run-status");
         if (tone === "running" || tone === "done") {
           if (!status || status.tagName.toLowerCase() !== "span") {
             if (status) status.remove();
             status = document.createElement("span");
-            meta.prepend(status);
           }
           status.className = `run-status ${tone === "done" ? "done" : isQueuedStage ? "queued" : "running"}`;
           status.textContent = statusLabel;
@@ -12649,7 +12701,6 @@
           if (!status || status.tagName.toLowerCase() !== "button") {
             if (status) status.remove();
             status = runRowButton(`run-status ${tone}`, "", "open-session");
-            meta.prepend(status);
           }
           status.className = `run-status ${tone}`;
           status.textContent = statusLabel;
@@ -12666,7 +12717,6 @@
         if (!doingTextNode) {
           doingTextNode = document.createElement("span");
           doingTextNode.className = "run-doing-text";
-          status.after(doingTextNode);
         }
         let doingText = "";
         if (progress?.doing) {
@@ -12689,8 +12739,7 @@
         }
         if (doingTextNode.textContent !== doingText) doingTextNode.textContent = doingText;
         doingTextNode.title = (mergedAttention ? `事项摘要：${attentionDoingText(mergedAttention)}\n` : "") + (progress?.planFull ? `${progress.planFull}\n${doingText}` : doingText);
-        if (meta.firstElementChild !== status) meta.prepend(status);
-        let attStateEl = meta.querySelector(".merged-att-state");
+        let attStateEl = title.querySelector(".merged-att-state") || meta.querySelector(".merged-att-state");
         if (mergedAttention) {
           if (!attStateEl) {
             attStateEl = document.createElement("span");
@@ -12699,18 +12748,21 @@
           attStateEl.className = `attention-state merged-att-state${mergedAttention.waitState === "failed" ? " tone-err" : attentionNeedsReply(mergedAttention) ? "" : " tone-quiet"}`;
           attStateEl.textContent = attentionStateLabel(mergedAttention);
           attStateEl.title = `事项状态：${attStateEl.textContent}（已合并显示，不再在下方待办列表重复列出）`;
-          if (attStateEl.previousSibling !== status) status.after(attStateEl);
         } else if (attStateEl) {
           attStateEl.remove();
           attStateEl = null;
         }
-        const statusAnchor = attStateEl || status;
-        if (queueCount > 0 && queueChip) {
-          if (queueChip.parentNode !== meta) meta.append(queueChip);
-          if (queueChip.previousSibling !== statusAnchor) statusAnchor.after(queueChip);
-        }
-        const doAnchor = queueCount > 0 && queueChip && queueChip.parentNode === meta ? queueChip : statusAnchor;
-        if (doingTextNode.previousSibling !== doAnchor) doAnchor.after(doingTextNode);
+        // 第一行顺序：竖线 → 标题 → 运行状态标签 → 待看/合并状态标签 → 计划步数 chip；第二行只留正文与右侧统计组
+        const orderedTitleNodes = [
+          slot,
+          titleText,
+          status,
+          ...(attStateEl ? [attStateEl] : []),
+          ...(progress?.planShort && planChip ? [planChip] : []),
+        ].filter(Boolean);
+        title.append(...orderedTitleNodes);
+        if (meta.firstElementChild !== doingTextNode) meta.prepend(doingTextNode);
+        if (queueCount > 0 && queueChip && queueChip.parentNode !== meta) meta.append(queueChip);
 
         const showModelSync = workbenchVisibility(state.editMode).modelSync;
         const syncTarget = showModelSync ? runSyncTarget(assistant, session) : null;

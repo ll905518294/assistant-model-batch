@@ -21,6 +21,7 @@ const CASES = [
   ["ui-card-zones.browser.mjs", "runCardZonesBrowserTest"],
   ["ui-pure-mode.browser.mjs", "runPureModeBrowserTest"],
   ["ui-quality-races.browser.mjs", "runQualityRacesBrowserTest"],
+  ["ui-tag-placement.browser.mjs", "runTagPlacementBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {
