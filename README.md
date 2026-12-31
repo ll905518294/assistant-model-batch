@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.44</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.45</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「查看模式」只读工作台，显示「相关 BOT」（主 Bot 固定显示）与待办处理；在列表上方切到「编辑模式」可批量或单独改模型，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,11 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.45 更新
+
+- **版本号纯文字与小红点提示（用户 #2162）**：`#header-version`（`.version-pill`）改为 `border: none; background: transparent` 纯文字样式；移除独立升级横幅 `#version-notice` HTML 与关闭监听，升级后仅在版本号旁显示 `#version-update-dot` 6px 小红点。点击版本号打开说明弹窗即清除红点并写入 `assistant-model-batch.last-seen-version.v1`（首次安装仍静默记为已读不误报）。
+- **版本发布时间**：`PLUGIN_CHANGELOG` 每个条目新增 `releasedAt: "YYYY-MM-DD HH:mm"`（历史条目取自 `git log -S` 首次引入该版本号的提交时间，新版本取构建时本地时间）；版本弹窗每条记录头右侧显示 `<time class="version-entry-time">` 与「当前」徽标，弹窗副标题与设置底部 `#settings-version-time` 同步显示发布时间。
 
 ## 0.9.44 更新
 

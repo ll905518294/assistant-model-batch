@@ -1,6 +1,6 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.44",
+  "version": "0.9.45",
   "description": "Read-only-first multi-bot workbench for live session status and inline triage replies/actions, with optional edit mode for batch or per-bot model changes, recent session model sync, and reusable per-Agent presets.",
   "author": {
     "name": "ll905518294",

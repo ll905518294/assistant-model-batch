@@ -213,7 +213,8 @@ export async function runLayoutLookBrowserTest(page, { screenshotDir = "" } = {}
   });
   assert.equal(radius.card.radius, "6px");
   assert.equal(radius.switch.radius, "6px");
-  assert.equal(radius.version.radius, "4px");
+  assert.equal(radius.version.radius, "2px");
+  assert.equal(radius.version.borderWidth, "0px");
   assert.equal(radius.open.radius, "4px");
 
   await page.click("#multi-column-toggle");

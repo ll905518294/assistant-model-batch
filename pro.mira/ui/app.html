@@ -6173,6 +6173,66 @@
     body.density-compact .run-sessions-row .merged-ack-btn {
       display: none !important;
     }
+
+    /* 0.9.45：版本号纯文字无边框无底，更新小红点提示，弹窗标注发布时间 */
+    .version-pill,
+    #header-version {
+      border: none !important;
+      background: transparent !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      border-radius: 2px !important;
+      padding: 0 1px !important;
+      margin: 0 !important;
+      height: auto;
+      min-height: 18px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+    }
+
+    .version-pill:hover,
+    #header-version:hover {
+      background: transparent !important;
+      color: var(--primary);
+    }
+
+    .version-update-dot {
+      width: 6px;
+      height: 6px;
+      flex: none;
+      align-self: center;
+      border-radius: 50%;
+      background: var(--bad, #ef4444);
+    }
+
+    .version-update-dot[hidden] {
+      display: none !important;
+    }
+
+    .version-popover {
+      top: 48px;
+      border-radius: 6px;
+    }
+
+    .version-entry-time {
+      margin-left: auto;
+      color: var(--muted-foreground);
+      font-size: 10px;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .version-entry-badge {
+      border-radius: 4px;
+    }
+
+    .settings-version-time {
+      color: var(--muted-foreground);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
   </style>
 </head>
 <body>
@@ -6235,10 +6295,6 @@
         </div>
       </div>
 
-      <div id="version-notice" class="version-notice" role="status" hidden>
-        <span id="version-notice-text"></span>
-        <button id="version-notice-close" class="version-notice-close" type="button" aria-label="关闭更新提示" title="关闭更新提示">×</button>
-      </div>
 
       <div id="version-popover" class="version-popover" role="dialog" aria-labelledby="version-popover-title" hidden>
         <div class="version-popover-head">
@@ -6507,6 +6563,7 @@
           <span>当前插件版本</span>
           <span class="settings-version-value">
             <strong id="plugin-version">v—</strong>
+            <span id="settings-version-time" class="settings-version-time"></span>
             <em id="plugin-mode" class="version-mode" hidden></em>
           </span>
         </div>
@@ -6941,7 +6998,17 @@
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.45",
+          releasedAt: "2026-12-31 08:43",
+          summary: "版本号纯文字无边框无底，更新小红点提示并记录发布时间",
+          items: [
+            "顶部版本号去掉外框和底色，变成干净的无边框纯文字标签；版本更新说明弹窗改为小圆角轻边框；",
+            "去掉原来标题栏下方那条独立的升级横幅（不再多占一行横幅空间），有新版本更新时只在版本号旁显示一个小红点；点版本号打开更新说明（里面就是本次更新完成的内容），看过说明后小红点自动消失并记住已读版本，不会弹窗打扰；",
+            "版本说明弹窗里每条版本记录同时显示版本号和具体发布时间（精确到年月日时分，如 2026-12-31 08:45，取自该版本实际发布提交时间），同一天更新多版也能一眼分清先后；设置底部的当前版本旁也同步标注发布时间。",
+          ],
+        },        {
           version: "0.9.44",
+          releasedAt: "2026-12-31 08:36",
           summary: "排队与轮次合并靠右成组，左侧状态与进展左右分区",
           items: [
             "第二行改为清晰的左右分区：左侧只放运行状态标签（合并行附事项状态标签）和正在运行的具体内容，中间弹性文字把剩余宽度全部吃满、不够再省略，不再夹在「排队」标签和右侧之间半截截断；",
@@ -6951,6 +7018,7 @@
         },
         {
           version: "0.9.43",
+          releasedAt: "2026-12-31 08:33",
           summary: "设置新增详细/精简显示密度切换，精简模式一行一个任务",
           items: [
             "右上角「设置 → 显示」顶部新增「详细模式 / 精简模式」切换并记忆你的选择：默认是详细模式（现在的两行布局与全部信息原样保留），重开面板也会保持你上次选的模式；",
@@ -6960,6 +7028,7 @@
         },
         {
           version: "0.9.42",
+          releasedAt: "2026-12-31 08:28",
           summary: "取消全部/相关BOT组，状态筛选上移合并成一行",
           items: [
             "取消「全部 BOT / 相关 BOT」分段控件及其独立筛选逻辑（连带去掉底部「其余空闲 Bot」尾注提示），Bot 显示范围直接由状态筛选决定，不再有两套开关叠在一起猜范围；",
@@ -6970,6 +7039,7 @@
         },
         {
           version: "0.9.40",
+          releasedAt: "2026-12-31 07:37",
           summary: "卡片运行小标签精简为「运行 N」，不再附加事项编号",
           items: [
             "卡片右上角运行小标签由「运行会话 N · T-xx」精简为「运行 N」：去掉「会话」二字和后面的「· T-57 / · N 个事项」后缀，数字就是实际运行会话数量，卡片头部更短更清爽，给 Bot 名字和其他小标签让出空间；",
@@ -6978,6 +7048,7 @@
         },
         {
           version: "0.9.39",
+          releasedAt: "2026-12-31 07:34",
           summary: "编号徽标改为彩色竖线区分事项与会话，省宽对齐",
           items: [
             "卡片行首不再常驻显示「T-xx / #记录号」数字块，改成精简的彩色树状竖线：8px 宽透明点击槽里嵌一根 4×18px、2px 小圆角细竖条，轻巧干净不占空间，行首所有标题统一左对齐；",
@@ -6988,6 +7059,7 @@
         },
         {
           version: "0.9.38",
+          releasedAt: "2026-12-31 07:29",
           summary: "运行行第二行进展文字铺满整行宽度，不再右侧留白截断",
           items: [
             "修复运行事项第二行「状态标签 / 进展文字 / 展开箭头」右侧空一大块的问题：原来标题和进展被包在同一个左列容器里，话题/会话按钮所在的右列只给第一行用，第二行右半边被白白空着，文字在半路就被省略号截断；",
@@ -6997,6 +7069,7 @@
         },
         {
           version: "0.9.37",
+          releasedAt: "2026-12-31 07:25",
           summary: "卡片直接常驻显示会话轮次，随轮询自动更新",
           items: [
             "不用展开详情卡，会话行和未合并事项行的第二行右侧就直接常驻显示小标签「N 轮」（如「12 轮」），一眼看清当前会话跑到第几轮；",
@@ -7006,6 +7079,7 @@
         },
         {
           version: "0.9.36",
+          releasedAt: "2026-12-31 07:22",
           summary: "去掉卡片分组标题行，事项直接跟在 Bot 名称后",
           items: [
             "删掉 Bot 卡片里的「会话状态 · N」分组标题和数量行，下面的会话/事项行直接跟在 Bot 名称下方，省去一整行重复小标题的纵向占位，间距自然紧凑；",
@@ -7015,6 +7089,7 @@
         },
         {
           version: "0.9.35",
+          releasedAt: "2026-12-31 07:19",
           summary: "纸飞机机头对准实时航向、近大远小起止缩放与随机弧线",
           items: [
             "机头朝向彻底对准实时飞行方向：改为按当前轨迹解析位置的中心差分求真实速度向量，机头角度严格跟随轨迹切线（不再限制在 ±38° 小角度里导致拐弯/爬升时指错方向，也没有逐帧抖动和滞后），左右转向靠机身水平镜像配合连续角度展开，全程不横翻肚皮朝上；",
@@ -7024,6 +7099,7 @@
         },
         {
           version: "0.9.34",
+          releasedAt: "2026-12-31 07:11",
           summary: "全面复审修复：摘要计数、轮询保留现场、行内图标减负",
           items: [
             "修复顶部摘要计数错误：以前只要有一条需要回复，就把所有「待你看」也算进「等你处理 N」（如 1 条待回复+3 条待你看写成「等你处理 4」）；现在拆开显示「等你处理 X · 待你看 Y」，混合待办的卡片 pill 也改为「待你处理 N」不再误导；",
@@ -7035,6 +7111,7 @@
         },
         {
           version: "0.9.33",
+          releasedAt: "2026-12-31 03:24",
           summary: "纸飞机重做为手绘简笔画卡通造型与轻盈动效",
           items: [
             "飞机造型重画为手绘简笔画纸飞机：圆角深灰蓝描边、纸白机身配柔和浅蓝折翼、暖色纸感高光，不再是硬边深蓝几何块或蓝色圆底图标；",
@@ -7045,6 +7122,7 @@
         },
         {
           version: "0.9.32",
+          releasedAt: "2026-12-31 03:14",
           summary: "去掉主界面「活跃/今天/含已归档/全部收起」整行，精简工具栏",
           items: [
             "移除筛选条下方的「活跃 / 今天 / 含已归档 / 全部收起」整行按钮条，卡片上方从原来的多排控件精简为「双标签工具栏 + 事项筛选条」两排，手机和窄侧栏多出更多卡片空间；",
@@ -7055,6 +7133,7 @@
         },
         {
           version: "0.9.31",
+          releasedAt: "2026-12-31 03:07",
           summary: "同一事项合并一行显示两种状态，不再重复列在两处",
           items: [
             "同一事项（同一 T-xx 事项号或同一任务话题号）同时出现在「会话状态」和「待办事项」时，自动合并成一行：第二行并排显示两个软标签——会话正在执行状态（如思考中/执行命令）和事项待处理状态（如待你看/等你回复），后面紧跟 Bot 正在做的内容，一眼看清「Bot 还在做」与「你有内容要看」并存；",
@@ -7066,6 +7145,7 @@
         },
         {
           version: "0.9.30",
+          releasedAt: "2026-12-31 02:52",
           summary: "全景轻量整合：会话未读标记、会话归档、详情就地展开与今日时间档",
           items: [
             "标为未读 / 标为已读：会话行第二行右侧新增圆点图标，一键标记或取消自己的未读记号，编号角上显示小蓝点，不改变任务或收件箱状态；桥接 mark_session 写入后经宿主 sessionMarks 回读确认，轮询不闪回；",
@@ -7077,6 +7157,7 @@
         },
         {
           version: "0.9.29",
+          releasedAt: "2026-12-31 02:35",
           summary: "展开任务占满卡片整宽，去掉头像下方左侧空白带",
           items: [
             "按反馈「前面不要留这个空白的空间，下方的任务把它都占满了」：原来卡片内容区整体放在头像右侧第 2 列，头像下方留下一整条约 44px 宽的空白竖带；",
@@ -7086,6 +7167,7 @@
         },
         {
           version: "0.9.28",
+          releasedAt: "2026-12-31 02:30",
           summary: "手机端外框高度全面统一，去掉高低不一的按钮与徽标框",
           items: [
             "根因：上一版把行内控件高度修正放在 pointer: coarse 媒体查询里，部分手机/窄屏窗口（非 coarse 指针）没有命中，退回 button 默认最小高度导致外框高低不一；本版把外框高度统一写成与指针类型无关的基础规则；",
@@ -7096,6 +7178,7 @@
         },
         {
           version: "0.9.27",
+          releasedAt: "2026-12-31 02:19",
           summary: "手机端触屏排版优化与实时进展工具名可读性修复",
           items: [
             "完整包含 0.9.26 手机端触屏优化（四图标等高 32px 轻边框、编号徽标恢复 48×19 不拉高、排队 N 移入第二行、标题不被挤碎、去掉 ↪ 前缀）；",
@@ -7104,6 +7187,7 @@
         },
         {
           version: "0.9.26",
+          releasedAt: "2026-12-31 02:18",
           summary: "手机端触屏排版优化：图标对齐、编号不拉高、标题不挤压",
           items: [
             "修复触屏（pointer: coarse）全局 button min-height:42px 把编号徽标和行内按钮撑成大块的问题：编号徽标恢复统一 48×19，行内跳转/处理按钮保持 22–26px 紧凑高度，刷新图标不再比其他图标高；",
@@ -7114,6 +7198,7 @@
         },
         {
           version: "0.9.25",
+          releasedAt: "2026-12-31 02:07",
           summary: "整合收件箱实时进度与筛选、置顶延后与撤销捞回",
           items: [
             "运行会话行升级为收件箱式两行：第一行 48px 等宽编号徽标 + 标题 +「n/m 步」计划进度小标（右侧保留「话题 / 会话」入口），第二行状态小标签 + 正在做的内容（实时工具动作或最近进展，来自宿主 getTurnFacts 实时计划与轨迹）；",
@@ -7125,6 +7210,7 @@
         },
         {
           version: "0.9.24",
+          releasedAt: "2026-12-31 02:03",
           summary: "全新版本实装到本机，清理页面缓存版本",
           items: [
             "功能与交互完整包含 0.9.23 的全部成果（查看/编辑双标签、全部左相关右、系统同款图标、主 Bot 常驻、排队 N 显示、紧凑事项按钮、左上角品牌标、任务编号与事项编号等宽对齐、关系图解说明页、重构折纸飞机动画）；",
@@ -7133,6 +7219,7 @@
         },
         {
           version: "0.9.23",
+          releasedAt: "2026-12-31 01:54",
           summary: "双模式标签与顺序调整、图标对齐主程序、排队数显示与纸飞机重构",
           items: [
             "工具栏左侧改为「查看模式 / 编辑模式」双标签切换，默认「查看模式」（每次打开都是查看模式）；右侧「全部 BOT / 相关 BOT」调换为「全部 BOT 在左、相关 BOT 在右」；「刷新」移到顶栏齿轮旁的图标按钮；",
@@ -7148,6 +7235,7 @@
         },
         {
           version: "0.9.22",
+          releasedAt: "2026-12-31 01:03",
           summary: "界面显示与工作台交互全面优化、桥接提速",
           items: [
             "卡片内容直接跟在 Bot 名称下方（不再单放分区小标题，两组并存时以细浅线分隔），行内用彩色状态标签一眼分清运行状态和要处理的事项；运行会话置顶保留；",
@@ -7161,6 +7249,7 @@
         },
         {
           version: "0.9.21",
+          releasedAt: "2026-12-31 00:42",
           summary: "卡片内直接处理待办、只读工作台默认与状态自动消退",
           items: [
             "「等你处理 / 待你看」事项可在卡片内直接输入回复并发送（经 Mira 正式 triage 回复投递到原任务话题），支持快捷回复短语，也可直接「知道了 / 忽略 / 选择处理动作」；处理中带防重复与 loading，失败显示原因并可重试；",
@@ -7174,6 +7263,7 @@
         },
         {
           version: "0.9.20",
+          releasedAt: "2026-12-30 19:56",
           summary: "显示等待你处理的事项，补齐 waiting 会话识别",
           items: [
             "卡片右上角新增「等你处理」提示：读取 Mira 待处理事项并归到对应 Bot，单击展开事项标题、等你回复/待你看状态，可直接打开对应「话题」或「会话」；顶部摘要同步显示待处理数量；",
@@ -7183,6 +7273,7 @@
         },
         {
           version: "0.9.19",
+          releasedAt: "2026-12-30 18:24",
           summary: "模型同步按本机账号通道匹配",
           items: [
             "本机账号 Bot 的模型列表只保留本机账号通道的模型，不再混入 profile/Magpie（个人通道）的同名模型；Bot 本来就用 profile 通道时仍保留该通道选项；",
@@ -7192,6 +7283,7 @@
         },
         {
           version: "0.9.18",
+          releasedAt: "2026-12-30 13:51",
           summary: "Bot工作台正式上线：新封面与能力页、运行状态与流转体验升级",
           items: [
             "插件更名为「Bot工作台 / Bot Workbench」，启用全新社区封面与 4 张能力分页图（批量换模型、运行状态、任务流转、静默刷新）；",
@@ -7206,6 +7298,7 @@
         },
         {
           version: "0.9.17",
+          releasedAt: "2026-12-30 13:23",
           summary: "纸飞机弧线慢飞、底部提示 · Bot工作台改名与默认单列",
           items: [
             "纸飞机放慢到约 2–3 秒，沿弧线飞行，机头跟随轨迹并带轻微滑翔感；",
@@ -7219,6 +7312,7 @@
         },
         {
           version: "0.9.16",
+          releasedAt: "2026-12-30 12:07",
           summary: "标题显示版本与更新说明 · 运行状态支持颜色区分与一键同步模型",
           items: [
             "标题旁显示当前插件版本，点击可查看最近几个版本的更新说明；",
@@ -7229,6 +7323,7 @@
         },
         {
           version: "0.9.15",
+          releasedAt: "2026-12-30 11:50",
           summary: "运行状态区分与运行会话一键同步模型",
           items: [
             "正常运行、等待你处理和报错使用不同颜色和短文字，异常状态可直接打开对应会话；",
@@ -7238,6 +7333,7 @@
         },
         {
           version: "0.9.14",
+          releasedAt: "2026-12-30 11:29",
           summary: "任务流转补播、事项关联与静默刷新",
           items: [
             "首次打开会补播当前运行中的跨 Bot 任务，切回页面会刷新最新任务；",
@@ -7247,6 +7343,7 @@
         },
         {
           version: "0.9.13",
+          releasedAt: "2026-12-30 10:12",
           summary: "版本显示、纸飞机往返与双击直达对话",
           items: [
             "设置中显示当前插件版本与运行方式；",
@@ -12377,15 +12474,8 @@
 
       function updateVersionNoticeUi() {
         const show = Boolean(state.versionUpdatePending && state.pluginVersion);
-        const notice = $("version-notice");
         const dot = $("version-update-dot");
-        const text = $("version-notice-text");
-        if (notice) notice.hidden = !show;
         if (dot) dot.hidden = !show;
-        if (text && show) {
-          text.textContent = state.versionNoticeText
-            || `已升级到 v${state.pluginVersion}：点击版本号查看更新说明`;
-        }
       }
 
       function renderVersionPopover() {
@@ -12394,8 +12484,10 @@
         const modeText = pluginModeText();
         const current = $("version-popover-current");
         if (current) {
+          const curEntry = PLUGIN_CHANGELOG.find((entry) => entry.version === state.pluginVersion);
+          const relText = curEntry?.releasedAt ? ` · ${curEntry.releasedAt}` : "";
           current.textContent = state.pluginVersion
-            ? `当前版本 v${state.pluginVersion}${modeText ? ` · ${modeText}` : ""}`
+            ? `当前版本 v${state.pluginVersion}${relText}${modeText ? ` · ${modeText}` : ""}`
             : "当前版本读取中";
         }
         list.replaceChildren();
@@ -12423,6 +12515,14 @@
             badge.className = "version-entry-badge";
             badge.textContent = "当前";
             head.append(badge);
+          }
+          if (entry.releasedAt) {
+            const timeEl = document.createElement("time");
+            timeEl.className = "version-entry-time";
+            timeEl.dateTime = entry.releasedAt;
+            timeEl.textContent = entry.releasedAt;
+            timeEl.title = `发布时间：${entry.releasedAt}`;
+            head.append(timeEl);
           }
           section.append(head);
           if (entry.summary) {
@@ -12452,9 +12552,11 @@
         popover.hidden = !open;
         button.setAttribute("aria-expanded", open ? "true" : "false");
         if (open) {
+          popover.style.top = "48px";
+          state.versionUpdatePending = false;
+          updateVersionNoticeUi();
+          void persistSeenVersion(state.pluginVersion);
           renderVersionPopover();
-          const notice = $("version-notice");
-          popover.style.top = notice && !notice.hidden ? "82px" : "48px";
         }
       }
 
@@ -12515,12 +12617,6 @@
         updateVersionNoticeUi();
       }
 
-      async function dismissVersionNotice() {
-        state.versionUpdatePending = false;
-        updateVersionNoticeUi();
-        await persistSeenVersion(state.pluginVersion);
-      }
-
       function updatePluginVersion() {
         const version = state.pluginVersion ? `v${state.pluginVersion}` : "v未知";
         const node = $("plugin-version");
@@ -12528,10 +12624,19 @@
         const pill = $("header-version");
         if (pill) {
           if (pill.textContent !== version) pill.textContent = version;
+          const curEntry = PLUGIN_CHANGELOG.find((entry) => entry.version === state.pluginVersion);
+          const relTip = curEntry?.releasedAt ? ` · 发布于 ${curEntry.releasedAt}` : "";
           const title = state.pluginVersion
-            ? `当前版本 ${version}，点击查看更新说明`
+            ? (state.versionUpdatePending
+              ? `已更新到 ${version}${relTip}（有新版本说明，点击查看后消点）`
+              : `当前版本 ${version}${relTip}，点击查看更新说明`)
             : "版本读取中";
           if (pill.title !== title) pill.title = title;
+        }
+        const timeNode = $("settings-version-time");
+        if (timeNode) {
+          const curEntry = PLUGIN_CHANGELOG.find((entry) => entry.version === state.pluginVersion);
+          timeNode.textContent = curEntry?.releasedAt ? curEntry.releasedAt.slice(5) : "";
         }
         const modeText = pluginModeText();
         const modeNode = $("plugin-mode");
@@ -14638,10 +14743,6 @@
         event.stopPropagation();
         setVersionPopoverOpen(false);
         $("header-version")?.focus();
-      });
-      $("version-notice-close")?.addEventListener("click", (event) => {
-        event.stopPropagation();
-        void dismissVersionNotice();
       });
       $("preset-manage-toggle").addEventListener("click", (event) => {
         event.stopPropagation();

@@ -161,6 +161,8 @@
 
 - 卡片运行小标签（0.9.40）：`appendRunPill` 的 `.run-label` 纯运行显示 `运行 N`，混合显示 `运行 X · 等待 Y / 报错 Z`，禁止再拼 `itemSuffix` 或 `T-xx` 编号上按钮面；具体事项编号只放 `pill.title` 悬停说明。
 
+- 版本提示（0.9.45 起）：不再使用独立升级横幅 `#version-notice`（HTML 已删，禁止恢复）；升级未读只显示 `#version-update-dot` 小红点，打开 `#version-popover` 时调 `persistSeenVersion` 并清除 `versionUpdatePending`。`#header-version` 保持 `border:none; background:transparent` 纯文字，不要改回胶囊框/底色；`PLUGIN_CHANGELOG` 条目必须带真实 `releasedAt: "YYYY-MM-DD HH:mm"`，弹窗 `<time class="version-entry-time">` 展示。
+
 ## 版本信息与本机生效
 
 - 标题右侧显示轻量版本号，点击打开版本与更新说明浮层；升级到未看过的新版本时显示一次小红点和一次性提示，关闭后记住该版本，首次安装不误报升级。使用 `assistant-model-batch.last-seen-version.v1` 记录已读版本。
