@@ -6466,6 +6466,14 @@
       border-color: rgba(24, 108, 142, 0.38);
       color: var(--primary, #186c8e);
     }
+
+    .bot-card .bot-title,
+    .bot-card .bot-avatar {
+      cursor: pointer;
+    }
+    .bot-card .bot-head {
+      cursor: default;
+    }
 </style>
 </head>
 <body>
@@ -7251,6 +7259,17 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.50",
+          releasedAt: "2026-12-31 11:28",
+          summary: "左侧标题单击直接开聊天，右侧单击展开、双击不误触",
+          items: [
+            "查看模式下卡片左侧标题区（Bot 名称和头像）单击即可直接打开该 Bot 的聊天窗口，响应更快；双击标题也只打开一次窗口（按原生点击次数识别，不用时间防抖，连按键盘 Enter 也不会被误拦）；",
+            "卡片头部右侧区域（标题以外的空白与状态区）单击延时展开/收起面板，若紧接着双击则自动取消这次单击展开，只执行打开 Bot 聊天窗口——彻底解决以前双击右侧时第一、二下各切换一次面板、展开收起乱跳的问题；",
+            "卡片内其它控件（运行状态 pill、待办 pill、右上打开对话小图标、启停开关、话题/会话、输入框、详情区按钮等）点击保持原功能，不会被误判成标题点击或右侧空白点击；",
+            "编辑模式保留原有单击 Bot 名称/模型行选择单卡编辑与双击打开聊天的逻辑（双击不会误弹单卡编辑框），鼠标悬停提示也已同步更新成新操作说明。",
+          ],
+        },
         {
           version: "0.9.49",
           releasedAt: "2026-12-31 11:05",
@@ -13691,26 +13710,45 @@
           card.classList.toggle("expanded", expanded);
           card.setAttribute("role", "listitem");
           card.tabIndex = 0;
+          const toggleCardPanels = () => {
+            if (runningSessionsFor(assistant).length) {
+              if (state.expandedRunBotIds.has(assistant.id)) state.expandedRunBotIds.delete(assistant.id);
+              else state.expandedRunBotIds.add(assistant.id);
+            }
+            if (attentionFor(assistant).length) {
+              if (state.expandedAttentionBotIds.has(assistant.id)) state.expandedAttentionBotIds.delete(assistant.id);
+              else state.expandedAttentionBotIds.add(assistant.id);
+            }
+            renderLiveState();
+          };
           card.addEventListener("click", (event) => {
             if (Date.now() < state.suppressCardClickUntil) return;
             if (event.target.closest?.(".card-quick")) return;
             if (event.target.matches?.('input[type="checkbox"]')) return;
-            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions,.attention-panel")) return;
+            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions,.attention-panel,.run-detail-card")) return;
+
+            // 查看模式左侧标题区（Bot 名称块与头像）：单击直接打开对应 Bot 聊天窗口
+            if (!state.editMode && event.target.closest?.(".bot-title, .bot-avatar")) {
+              cancelPendingCardClick();
+              if (event.detail <= 1) void openBotChat(currentAssistant(assistant));
+              return;
+            }
             if (event.detail > 1) {
               cancelPendingCardClick();
               return;
             }
             if (!state.editMode) {
+              // 右侧头部区域（标题以外的空白/状态区）：单击延时展开，若双击则取消展开只开聊天窗口
+              if (event.target.closest?.(".bot-head")) {
+                cancelPendingCardClick();
+                cardClickTimer = setTimeout(() => {
+                  cardClickTimer = null;
+                  toggleCardPanels();
+                }, CARD_CLICK_DELAY_MS);
+                return;
+              }
               cancelPendingCardClick();
-              if (runningSessionsFor(assistant).length) {
-                if (state.expandedRunBotIds.has(assistant.id)) state.expandedRunBotIds.delete(assistant.id);
-                else state.expandedRunBotIds.add(assistant.id);
-              }
-              if (attentionFor(assistant).length) {
-                if (state.expandedAttentionBotIds.has(assistant.id)) state.expandedAttentionBotIds.delete(assistant.id);
-                else state.expandedAttentionBotIds.add(assistant.id);
-              }
-              renderLiveState();
+              toggleCardPanels();
               return;
             }
             if (event.shiftKey && state.lastSelectedId) {
@@ -13768,10 +13806,12 @@
           });
           card.addEventListener("dblclick", (event) => {
             if (Date.now() < state.suppressCardClickUntil) return;
-            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions,.attention-panel")) return;
+            if (event.target.closest?.("button,input,select,textarea,a,label,.card-quick,.run-sessions,.attention-panel,.run-detail-card")) return;
             cancelPendingCardClick();
+            // 左侧标题已在第一次单击打开窗口，双击标题不再重复触发
+            if (!state.editMode && event.target.closest?.(".bot-title, .bot-avatar")) return;
             event.preventDefault();
-            openBotChat(currentAssistant(assistant));
+            void openBotChat(currentAssistant(assistant));
           });
           card.addEventListener("keydown", (event) => {
             if (event.target !== card) return;
@@ -13872,6 +13912,8 @@
           const title = document.createElement("div");
           title.className = "bot-title";
           addPart(title, "bot-name", assistant.name || assistant.id);
+          title.title = `单击打开 ${assistant.name || assistant.id} 的聊天窗口`;
+          avatar.title = `单击打开 ${assistant.name || assistant.id} 的聊天窗口`;
 
           let statusText = "";
           let statusTone = "";
@@ -13941,7 +13983,7 @@
             : "";
           card.title = state.editMode
             ? `${assistant.name || assistant.id} (${assistant.id}) · ${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${assistant.effort || "默认"}${targetTitle}${assistant.disabled ? "" : " · 可拖动排序"}`
-            : `${assistant.name || assistant.id} · 点按展开状态与待办，双击打开 Bot 对话`;
+            : `${assistant.name || assistant.id} · 左侧标题/头像单击打开聊天；右侧空白单击展开或收起、双击打开聊天窗口`;
           group.container.append(card);
           }
         }
@@ -14088,7 +14130,7 @@
             : "";
           card.title = state.editMode
             ? `${assistant.name || assistant.id} (${assistant.id}) · ${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${assistant.effort || "默认"}${targetTitle}${assistant.disabled ? "" : " · 可拖动排序"}`
-            : `${assistant.name || assistant.id} · 点按展开状态与待办，双击打开 Bot 对话`;
+            : `${assistant.name || assistant.id} · 左侧标题/头像单击打开聊天；右侧空白单击展开或收起、双击打开聊天窗口`;
         }
         const hasData = state.assistants.length > 0;
         const showEmpty = !state.loading && visible.length === 0;

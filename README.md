@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.49</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.50</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「查看模式」只读工作台，显示「相关 BOT」（主 Bot 固定显示）与待办处理；在列表上方切到「编辑模式」可批量或单独改模型，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,11 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.50 更新
+
+- **卡片左右分区点击交互（用户 #2212）**：查看模式下左侧标题区（`.bot-title` / `.bot-avatar`）单击直接调用 `openBotChat` 打开对应 Bot 聊天窗口（立即响应，不触发面板展开）。头部右侧区域（`.bot-head` 内非标题、非按钮空白）单击改为 `cardClickTimer` 延时（`CARD_CLICK_DELAY_MS = 250`）执行 `toggleCardPanels`，若第二次点击（`event.detail > 1`）或 `dblclick` 到来则取消延时定时器，只走 `dblclick` 打开聊天窗口，双击不再误切展开状态。
+- **防连开与控件隔离**：标题区单击仅在 `event.detail <= 1` 时打开，并在 `dblclick` 里跳过标题区，避免双击标题连开两个对话窗（不使用时间防抖，不拦截快速键盘 Enter 或连续点击按钮）。新左侧标题单击开聊天限定查看模式（`!state.editMode`），编辑模式保留标题/模型行选卡编辑习惯。排除选择器加入 `.run-detail-card`，卡片内所有按钮、链接、开关、详情卡按钮均保持原行为。编辑模式保留单击 `.bot-line` 延时 `openSingleCard` 与双击 `openBotChat` 的原逻辑（左侧标题区编辑模式同样单击直接开聊天）。
 
 ## 0.9.49 更新
 

@@ -18,6 +18,7 @@ const CASES = [
   ["ui-topic-nav.browser.mjs", "runTopicNavBrowserTest"],
   ["ui-error-summary.browser.mjs", "runErrorSummaryBrowserTest"],
   ["ui-ack-pinned.browser.mjs", "runAckPinnedBrowserTest"],
+  ["ui-card-zones.browser.mjs", "runCardZonesBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {
