@@ -6648,6 +6648,38 @@
         max-width: calc(100vw - 16px);
       }
     }
+
+    .run-sessions-row .run-item-tag-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      padding: 0 5px;
+      font-size: 10px;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+      border-radius: 4px;
+      border: 1px solid rgba(91, 141, 239, 0.30);
+      background: rgba(91, 141, 239, 0.10);
+      color: light-dark(#2b5fc7, #a8c4ff);
+      cursor: pointer;
+    }
+    .run-sessions-row .run-item-tag-btn:hover {
+      background: rgba(91, 141, 239, 0.18);
+    }
+    .run-sessions-row .run-item-tag-btn:focus-visible {
+      outline: 1px solid rgba(91, 141, 239, 0.65);
+      outline-offset: 1px;
+    }
+    body.density-compact .run-sessions-row .run-item-tag-btn {
+      order: 4;
+      flex: none;
+      margin-left: 0;
+    }
 </style>
 </head>
 <body>
@@ -7096,7 +7128,7 @@
               <section class="concept-card" style="margin-top:8px">
                 <h3>同一事项只显示一行，状态标签并排标题旁（0.9.53）</h3>
                 <p>同一件事（同一 <strong>T-xx 事项号</strong>或同一任务话题号）同时有「会话正在跑」和「待你看 / 等你回复」时，只合并显示成一行，不再上下重复列两次；卡片内容直接跟在 Bot 名称下，不再单放分区小标题行。</p>
-                <p class="concept-muted">第一行是彩色竖线、标题与状态软标签（左边 Bot 正在做什么如思考中/执行命令，右边事项状态如待你看/等你回复）以及「话题 / 会话」按钮；第二行只放与标题左沿对齐的进展正文和靠右的轮次/详情按钮，不再被标签挤偏。点「知道了」（或对勾）可收掉提示（8 秒可撤销）；「等你回复」事项的回复输入框照常保留在下方可直接输入，也可在详情卡底部收起或展开。</p>
+                <p class="concept-muted">第一行是彩色竖线、标题与状态软标签（左边 Bot 正在做什么如思考中/执行命令，右边事项状态如待你看/等你回复）、正式事项任务专属「事项」小标签（0.9.62 起，点击直达该事项自己的 T 编号事项页面；普通会话不显示）以及「话题 / 会话」按钮；第二行只放与标题左沿对齐的进展正文和靠右的轮次/详情按钮，不再被标签挤偏。点「知道了」（或对勾）可收掉提示（8 秒可撤销）；「等你回复」事项的回复输入框照常保留在下方可直接输入，也可在详情卡底部收起或展开。</p>
               </section>
 
               <section class="concept-card">
@@ -7331,6 +7363,7 @@
         sessionItems: {},
         itemLookupDone: new Set(),
         itemFetchInFlight: false,
+        openingItems: new Set(),
         lastItemFetch: 0,
         runSyncStates: {},
         syncingRunSessions: new Set(),
@@ -7433,6 +7466,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.62",
+          releasedAt: "2026-12-31 13:52",
+          summary: "绑定正式 T 编号事项的任务在第一行状态标签后新增「事项」标签，点击直达对应事项页面",
+          items: [
+            "绑定了正式 T 编号事项的运行任务（含按各自事项合并的行）在第一行标题与状态标签之后、「话题 / 会话」前显示 20px 高小圆角「事项」标签；无正式事项绑定的普通会话不显示；",
+            "点击「事项」按该行自己的事项编号打开事项详情页：桥接先用宿主 chatItems lookupNos 权威解析该 T 编号的事项根位置，再切到事项页签并打开对应事项，不用话题或会话顶替；找不到事项时给出明确提示且不乱跳；",
+            "保留「思考中 / 待你看 / 等你回复」等状态标签在标题后的原有顺序、精简模式顺序以及「话题 / 会话」原有跳转行为；长标题优先省略，多状态标签与 360px 手机窄屏不横向溢出。",
+          ],
+        },
         {
           version: "0.9.61",
           releasedAt: "2026-12-31 13:24",
@@ -12783,6 +12826,18 @@
           void openSessionByKey(button.dataset.sessionKey);
           return;
         }
+        if (action === "open-item") {
+          const rowEl = button.closest(".run-sessions-row");
+          const sk = button.dataset.sessionKey || rowEl?.dataset.sessionKey || "";
+          const session = state.liveSessions.find((entry) => entry.sessionKey === sk) || null;
+          const maId = rowEl?.dataset.mergedAttentionId || "";
+          const ma = maId ? state.attentionItems.find((entry) => entry.id === maId) || null : null;
+          const fallbackNo = Number(button.dataset.itemNo) || 0;
+          const target = (session ? resolveRunRowItemTarget(session, ma) : null)
+            || (fallbackNo > 0 ? { no: fallbackNo, itemId: button.dataset.itemId || `T-${fallbackNo}`, room: button.dataset.room || "", seq: Number(button.dataset.seq) || 0 } : null);
+          if (target) void openBoundItem(target);
+          return;
+        }
         if (action === "sync-model") {
           const assistant = state.assistants.find((item) => item.id === panel.dataset.runBot);
           const session = state.liveSessions.find(
@@ -12810,6 +12865,44 @@
         const own = Number(session?.taskRecord || 0);
         if (own > 0) return own;
         return Number(taskRecordForSession(session)) || 0;
+      }
+
+      function resolveRunRowItemTarget(session, mergedAttention = null) {
+        const key = session?.sessionKey || "";
+        const si = state.sessionItems?.[key];
+        if (si && Number(si.no) > 0) {
+          return {
+            no: Number(si.no),
+            itemId: `T-${Number(si.no)}`,
+            room: si.room || "",
+            seq: Number(si.seq) || 0,
+            title: si.title || session.title || "",
+          };
+        }
+        const bb = state.sessionBadges?.[key];
+        if (bb?.kind === "item" && Number(bb.no) > 0) {
+          return {
+            no: Number(bb.no),
+            itemId: `T-${Number(bb.no)}`,
+            room: bb.room || "",
+            seq: Number(bb.seq) || 0,
+            title: bb.title || session.title || "",
+          };
+        }
+        if (mergedAttention) {
+          const mNo = attentionItemNumber(mergedAttention);
+          const badgeIsItem = mergedAttention.badge?.kind === "item" || Number(mergedAttention.itemNo) > 0;
+          if (mNo > 0 && badgeIsItem) {
+            return {
+              no: mNo,
+              itemId: `T-${mNo}`,
+              room: mergedAttention.badge?.room || mergedAttention.room || "",
+              seq: Number(mergedAttention.badge?.seq) || 0,
+              title: mergedAttention.title || "",
+            };
+          }
+        }
+        return null;
       }
 
       function attentionItemNumber(item) {
@@ -13216,12 +13309,30 @@
           attStateEl.remove();
           attStateEl = null;
         }
-        // 第一行顺序：竖线 → 标题 → 运行状态标签 → 待看/合并状态标签 → 计划步数 chip；第二行只留正文与右侧统计组
+        const itemTarget = resolveRunRowItemTarget(session, mergedAttention);
+        let itemTagBtn = title.querySelector(".run-item-tag-btn") || row.querySelector(".run-item-tag-btn");
+        if (itemTarget && window.space?.service?.call) {
+          if (!itemTagBtn) itemTagBtn = runRowButton("run-item-tag-btn", "事项", "open-item");
+          itemTagBtn.textContent = "事项";
+          itemTagBtn.dataset.runAction = "open-item";
+          itemTagBtn.dataset.itemNo = String(itemTarget.no);
+          itemTagBtn.dataset.itemId = itemTarget.itemId;
+          itemTagBtn.dataset.sessionKey = session.sessionKey;
+          itemTagBtn.dataset.room = itemTarget.room || "";
+          itemTagBtn.dataset.seq = String(itemTarget.seq || 0);
+          itemTagBtn.title = `打开事项 ${itemTarget.itemId}${itemTarget.title ? ` · ${itemTarget.title}` : ""}（跳转到事项页面）`;
+          itemTagBtn.setAttribute("aria-label", itemTagBtn.title);
+        } else if (itemTagBtn) {
+          itemTagBtn.remove();
+          itemTagBtn = null;
+        }
+        // 第一行顺序：竖线 → 标题 → 运行状态标签 → 待看/合并状态标签 → 事项标签 → 计划步数 chip；第二行只留正文与右侧统计组
         const orderedTitleNodes = [
           slot,
           titleText,
           status,
           ...(attStateEl ? [attStateEl] : []),
+          ...(itemTagBtn ? [itemTagBtn] : []),
           ...(progress?.planShort && planChip ? [planChip] : []),
         ].filter(Boolean);
         title.append(...orderedTitleNodes);
@@ -13420,6 +13531,7 @@
               syncState: runSyncStateFor(session.sessionKey, syncTarget),
               target: sessionChatTarget(session.sessionKey),
               item: state.sessionItems?.[session.sessionKey] || null,
+              itemTarget: resolveRunRowItemTarget(session, ma),
               taskRecord: taskRecordForSession(session),
               progress: (() => {
                 const p = state.sessionProgress?.[session.sessionKey];
@@ -15058,6 +15170,36 @@
         }
         const attr = document.documentElement?.dataset?.display;
         return typeof attr === "string" ? attr : "";
+      }
+
+      async function openBoundItem(target) {
+        if (!target || !(Number(target.no) > 0)) return;
+        const openKey = String(target.no);
+        if (state.openingItems.has(openKey)) return;
+        if (!window.space?.service?.call) {
+          showBottomToast("当前 Mira 不支持打开事项页面", "error");
+          return;
+        }
+        cancelPendingCardClick();
+        state.openingItems.add(openKey);
+        try {
+          const display = currentSpaceDisplay();
+          const got = await space.service.call("mirasim", "open_item", {
+            itemNo: Number(target.no),
+            itemId: target.itemId || `T-${target.no}`,
+            room: target.room || "",
+            seq: Number(target.seq) || 0,
+            ...(display ? { display } : {}),
+          });
+          const data = unwrapServiceResult(got);
+          if (got?.isError || data?.ok === false) {
+            throw new Error(data?.message || `无法打开事项 T-${target.no}`);
+          }
+        } catch (error) {
+          showBottomToast(`无法打开事项：${serviceErrorText(error)}`, "error");
+        } finally {
+          state.openingItems.delete(openKey);
+        }
       }
 
       async function openTaskChat(room, seq) {

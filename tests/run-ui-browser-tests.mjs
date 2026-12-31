@@ -25,6 +25,7 @@ const CASES = [
   ["ui-width-stability.browser.mjs", "runWidthStabilityBrowserTest"],
   ["ui-bottom-toast.browser.mjs", "runBottomToastBrowserTest"],
   ["ui-pending-filter.browser.mjs", "runPendingFilterBrowserTest"],
+  ["ui-item-tag.browser.mjs", "runItemTagBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {

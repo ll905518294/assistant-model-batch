@@ -13,6 +13,7 @@ import {
   createSessionQueueMonitor,
   openBotChat,
   openChatCard,
+  openItemPage,
   pruneSnapshotMap,
   readChatTargets,
   readAttention,
@@ -295,6 +296,23 @@ const TOOLS = [
         room: { type: "string" },
         seq: { type: "integer" },
         sessionKey: { type: "string" },
+        display: { type: "string" },
+        shell: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "open_item",
+    description:
+      "Open the Mira item page (T-number item detail) for a formal item by its real item number.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        itemNo: { type: "integer", minimum: 1 },
+        itemId: { type: "string" },
+        room: { type: "string" },
+        seq: { type: "integer" },
         display: { type: "string" },
         shell: { type: "string" },
       },
@@ -597,6 +615,18 @@ async function callTool(name, args) {
     return toolResult(await openChatCard(cli, port, {
       room,
       seq,
+      display: typeof value.display === "string" ? value.display : "",
+      shell: typeof value.shell === "string" ? value.shell : "",
+    }));
+  }
+  if (name === "open_item") {
+    const port = await cli.resolvePort();
+    const value = asObject(args);
+    return toolResult(await openItemPage(cli, port, {
+      itemNo: value.itemNo,
+      itemId: typeof value.itemId === "string" ? value.itemId : "",
+      room: typeof value.room === "string" ? value.room : "",
+      seq: Number.isInteger(value.seq) ? value.seq : 0,
       display: typeof value.display === "string" ? value.display : "",
       shell: typeof value.shell === "string" ? value.shell : "",
     }));

@@ -20,6 +20,7 @@ import {
   modelAllowedForCredit,
   openBotChat,
   openChatCard,
+  openItemPage,
   pruneSnapshotMap,
   preflightUpdates,
   preflightSessionUpdates,
@@ -2050,7 +2051,259 @@ async function testPruneSnapshotMapCapAndTtl() {
 }
 
 await testPruneSnapshotMapCapAndTtl();
+function makeWsFrameDecoder(onText, socket) {
+  let buf = Buffer.alloc(0);
+  return (chunk) => {
+    buf = Buffer.concat([buf, chunk]);
+    for (;;) {
+      if (buf.length < 2) return;
+      const finOpcode = buf[0];
+      const opcode = finOpcode & 0x0f;
+      let len = buf[1] & 0x7f;
+      let offset = 2;
+      const masked = (buf[1] & 0x80) !== 0;
+      if (len === 126) {
+        if (buf.length < 4) return;
+        len = buf.readUInt16BE(2);
+        offset = 4;
+      } else if (len === 127) {
+        if (buf.length < 10) return;
+        len = Number(buf.readBigUInt64BE(2));
+        offset = 10;
+      }
+      const maskLen = masked ? 4 : 0;
+      if (buf.length < offset + maskLen + len) return;
+      let payload = buf.subarray(offset + maskLen, offset + maskLen + len);
+      if (masked) {
+        const mask = buf.subarray(offset, offset + 4);
+        payload = Buffer.from(payload);
+        for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];
+      }
+      buf = buf.subarray(offset + maskLen + len);
+      if (opcode === 8) { socket.write(Buffer.from([0x88, 0x00])); socket.end(); return; }
+      if (opcode === 9) {
+        // ping -> pong
+        const pong = Buffer.from([0x8a, 0x00]);
+        socket?.write?.(pong);
+      }
+      if (opcode === 1) onText(payload.toString("utf8"));
+    }
+  };
+}
+
+function encodeServerTextFrame(text) {
+  const payload = Buffer.from(text, "utf8");
+  let header;
+  if (payload.length < 126) {
+    header = Buffer.from([0x81, payload.length]);
+  } else if (payload.length < 65536) {
+    header = Buffer.alloc(4);
+    header[0] = 0x81;
+    header[1] = 126;
+    header.writeUInt16BE(payload.length, 2);
+  } else {
+    header = Buffer.alloc(10);
+    header[0] = 0x81;
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(payload.length), 2);
+  }
+  return Buffer.concat([header, payload]);
+}
+
+async function startLocalWsServer(onRequest) {
+  const http = await import("node:http");
+  const cryptoMod = await import("node:crypto");
+  const requests = [];
+  const sockets = new Set();
+  const server = http.createServer((req, res) => { res.statusCode = 404; res.end(); });
+  server.on("upgrade", (req, socket) => {
+    sockets.add(socket);
+    socket.on("close", () => sockets.delete(socket));
+    const key = String(req.headers["sec-websocket-key"] || "");
+    const accept = cryptoMod.createHash("sha1").update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
+    socket.write(
+      `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`,
+    );
+    const decoder = makeWsFrameDecoder((text) => {
+      const frame = JSON.parse(text);
+      requests.push({ url: req.url, frame });
+      const reply = onRequest(frame, req.url);
+      if (reply) socket.write(encodeServerTextFrame(JSON.stringify(reply)));
+    }, socket);
+    socket.on("data", (chunk) => decoder(chunk));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  return {
+    port,
+    requests,
+    close: () => { for (const so of sockets) so.destroy(); sockets.clear(); return new Promise((resolve) => server.close(resolve)); },
+  };
+}
+
+async function testOpenItemPage() {
+  const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "mira-open-item-test-"));
+  await fs.mkdir(path.join(tmpHome, "run"), { recursive: true });
+  await fs.writeFile(path.join(tmpHome, "run", "local-4970.token"), "item-ws-token\n", "utf8");
+  const env = { MIRASIM_HOME: tmpHome };
+
+  const makeCliForLookup = (refsOrThrow, calls) => ({
+    env,
+    async runJson(args) {
+      calls.push(args);
+      if (refsOrThrow instanceof Error) throw refsOrThrow;
+      return {
+        ok: true,
+        atom: "chatItems",
+        frames: [{ type: "chatItemList", ok: true, refs: refsOrThrow }],
+      };
+    },
+  });
+
+  const okResponder = (frame, expectedSeq, expectedRoom) => {
+    const cmd = frame.args.command;
+    if (cmd === "place.open") return { ok: true, result: { ok: true, text: "items" } };
+    if (cmd === "chat.open") return { ok: true, result: { ok: true, text: frame.args.value } };
+    if (cmd === "chat.state") return { ok: true, result: { ok: true, data: { thread: expectedSeq, room: expectedRoom, threadRoom: null } } };
+    if (cmd === "place.state") return { ok: true, result: { ok: true, data: { place: "items" } } };
+    return { ok: true, result: { ok: true } };
+  };
+
+  try {
+    // 1) Desktop item page: authoritative lookup overrides stale room/seq hints, routes via items place + item root
+    const cliCalls = [];
+    const cli = makeCliForLookup(
+      [{ no: 61, room: "room-real-item-61", seq: 2349 }],
+      cliCalls,
+    );
+    const sent = [];
+    const deskWs = makeFakeWsClass((frame) => okResponder(frame, 2349, "room-real-item-61"), sent);
+    const desk = await openItemPage(cli, 4970, {
+      itemId: "T-61",
+      room: "stale-room",
+      seq: 999,
+      display: "panel",
+      env,
+      wsImpl: deskWs,
+    });
+    assert.equal(desk.ok, true);
+    assert.equal(desk.itemNo, 61);
+    assert.equal(desk.room, "room-real-item-61");
+    assert.equal(desk.seq, 2349);
+    assert.equal(desk.route, "item-page");
+    assert.ok(cliCalls[0].some((x) => String(x).includes("chatItems")));
+    assert.deepEqual(JSON.parse(cliCalls[0][cliCalls[0].indexOf("--args") + 1]).lookupNos, [61]);
+    const cmds = sent.map((s) => [s.frame.args.command, s.frame.args.value]);
+    assert.deepEqual(cmds.slice(0, 3), [
+      ["place.open", "items"],
+      ["chat.open", "room-real-item-61#2349/beside"],
+      ["chat.state", ""],
+    ]);
+    assert.ok(sent.every((s) => s.frame.target === "main" && !("shell" in s.frame)));
+    assert.ok(!cmds.some(([, v]) => String(v).startsWith("stale-room")));
+
+    // 2) /beside fails -> fallback /thread on same item root, never a plain topic message seq
+    const fbSent = [];
+    const fbWs = makeFakeWsClass((frame) => {
+      if (frame.args.command === "chat.open" && frame.args.value.endsWith("/beside")) {
+        return { ok: true, result: { ok: false, error: "beside unsupported" } };
+      }
+      return okResponder(frame, 2349, "room-real-item-61");
+    }, fbSent);
+    const fb = await openItemPage(cli, 4970, { itemNo: 61, env, wsImpl: fbWs });
+    assert.equal(fb.ok, true);
+    assert.deepEqual(fbSent.filter((s) => s.frame.args.command === "chat.open").map((s) => s.frame.args.value), [
+      "room-real-item-61#2349/beside",
+      "room-real-item-61#2349/thread",
+    ]);
+
+    // 3) Read-back mismatch retries once and recovers to items item page
+    let chatStateReads = 0;
+    const retrySent = [];
+    const retryWs = makeFakeWsClass((frame) => {
+      if (frame.args.command === "chat.state") {
+        chatStateReads += 1;
+        const thread = chatStateReads === 1 ? 777 : 2349;
+        return { ok: true, result: { ok: true, data: { thread, room: "room-real-item-61", threadRoom: null } } };
+      }
+      return okResponder(frame, 2349, "room-real-item-61");
+    }, retrySent);
+    const retry = await openItemPage(cli, 4970, { itemNo: 61, env, wsImpl: retryWs });
+    assert.equal(retry.ok, true);
+    assert.equal(retrySent.filter((s) => s.frame.args.value === "room-real-item-61#2349/beside").length, 2);
+
+    // 4) Item number not found: refuses and never falls back to session or topic
+    const missSent = [];
+    const missCli = makeCliForLookup([], cliCalls);
+    const miss = await openItemPage(missCli, 4970, {
+      itemNo: 404,
+      room: "room-real-item-61",
+      seq: 2349,
+      env,
+      wsImpl: makeFakeWsClass(okResponder, missSent),
+    });
+    assert.equal(miss.ok, false);
+    assert.equal(miss.code, "item_not_found");
+    assert.equal(missSent.length, 0);
+
+    // 5) Phone display: client shells only, place.open before chat.open, no native main target
+    const phSent = [];
+    const phWs = makeFakeWsClass(
+      (frame) => frame.shell === "desktop-client"
+        ? { ok: false, shell: frame.shell, error: "no 'desktop-client' shell attached to this server" }
+        : { ok: true, result: { ok: true, data: frame.args.command === "chat.state" ? { thread: 2349, room: "room-real-item-61", threadRoom: null } : frame.args.command === "place.state" ? { place: "items" } : undefined, text: frame.args.value } },
+      phSent,
+    );
+    // place.state on mobile returns data.place undefined (placeMatches allows isPhone)
+    const ph = await openItemPage(cli, 4970, { itemNo: 61, display: "phone", env, wsImpl: phWs });
+    assert.equal(ph.ok, true);
+    assert.equal(phSent[0].frame.shell, "desktop-client");
+    assert.equal(phSent.at(-1).frame.shell, "mobile");
+    assert.ok(phSent.filter((s) => s.frame.shell === "mobile").every((s) => !("target" in s.frame)));
+    assert.ok(phSent.filter((s) => s.frame.shell === "mobile").some((s) => s.frame.args.value === "room-real-item-61#2349/thread"));
+
+    const invalid = await openItemPage(cli, 4970, { itemNo: 0, itemId: "", env, wsImpl: deskWs });
+    assert.equal(invalid.ok, false);
+    assert.equal(invalid.code, "invalid");
+
+    // 6) REAL WebSocket transport: default global WebSocket against real local RFC6455 server (no wsImpl stub)
+    const realHome = await fs.mkdtemp(path.join(os.tmpdir(), "mira-open-item-real-ws-"));
+    await fs.mkdir(path.join(realHome, "run"), { recursive: true });
+    const srv = await startLocalWsServer((frame) => {
+      assert.equal(frame.type, "shellOp");
+      assert.equal(frame.op, "interact");
+      const cmd = frame.args.command;
+      if (cmd === "place.open") return { type: "shellOp", op: "interact", ok: true, result: { ok: true, text: "items" } };
+      if (cmd === "chat.open") return { type: "shellOp", op: "interact", ok: true, result: { ok: true, text: frame.args.value } };
+      if (cmd === "chat.state") return { type: "shellOp", op: "interact", ok: true, result: { ok: true, data: { thread: 61, room: "room-live-ws", threadRoom: null } } };
+      if (cmd === "place.state") return { type: "shellOp", op: "interact", ok: true, result: { ok: true, data: { place: "items" } } };
+      return { type: "shellOp", op: "interact", ok: false, error: "unexpected command" };
+    });
+    try {
+      await fs.writeFile(path.join(realHome, "run", `local-${srv.port}.token`), "real-socket-token\n", "utf8");
+      const realCli = makeCliForLookup([{ no: 61, room: "room-live-ws", seq: 61 }], []);
+      const realRes = await openItemPage(realCli, srv.port, {
+        itemId: "T-61",
+        env: { MIRASIM_HOME: realHome },
+      });
+      assert.equal(realRes.ok, true);
+      assert.equal(realRes.room, "room-live-ws");
+      assert.ok(srv.requests.length >= 4, `real WS server received ${srv.requests.length} frames`);
+      assert.ok(srv.requests.every((r) => r.url === "/ws?token=real-socket-token"));
+      assert.equal(srv.requests[0].frame.args.command, "place.open");
+      assert.equal(srv.requests[1].frame.args.value, "room-live-ws#61/beside");
+    } finally {
+      await srv.close();
+      await fs.rm(realHome, { recursive: true, force: true });
+    }
+  } finally {
+    await fs.rm(tmpHome, { recursive: true, force: true });
+  }
+}
+
+
 await testOpenChatCard();
+await testOpenItemPage();
 await testOpenBotChat();
 await testChatTargetsForRunningSessions();
 await testFlowMappingForSessions();
@@ -2589,7 +2842,7 @@ async function testWebSocketDirectTransportAndLanes() {
   assert.equal(toolConcurrencyLane("set_bot_enabled"), "model");
   assert.equal(toolConcurrencyLane("reply_attention"), "triage");
   assert.equal(toolConcurrencyLane("act_attention"), "triage");
-  for (const name of ["get_snapshot", "get_attention", "get_session_targets", "get_session_items", "open_chat"]) {
+  for (const name of ["get_snapshot", "get_attention", "get_session_targets", "get_session_items", "open_chat", "open_item"]) {
     assert.equal(toolConcurrencyLane(name), "parallel", name);
   }
 

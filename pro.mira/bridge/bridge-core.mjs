@@ -755,6 +755,7 @@ async function shellOpOverWebSocket(port, frame, { env, wsImpl = globalThis.WebS
             : String(
               message.error || inner?.error || message.message || "打开话题未成功",
             ),
+          data: inner?.data,
         });
         return;
       }
@@ -771,10 +772,10 @@ async function shellOpOverWebSocket(port, frame, { env, wsImpl = globalThis.WebS
 async function requestShellChatOpen(
   cli,
   port,
-  { shell, target, place },
+  { shell, target, place, command = "chat.open" },
   { env, wsImpl = globalThis.WebSocket, timeoutMs },
 ) {
-  const args = { action: "ui", command: "chat.open", value: place };
+  const args = { action: "ui", command, value: place };
   const direct = await shellOpOverWebSocket(
     port,
     {
@@ -818,6 +819,7 @@ async function requestShellChatOpen(
     return {
       ok,
       error: ok ? "" : String(frame.error || inner?.error || "打开话题未成功"),
+      data: inner?.data,
     };
   } catch (error) {
     return {
@@ -893,6 +895,197 @@ async function openChatPlace(
     ok: false,
     code: "open_chat_failed",
     message: friendlyChatOpenError(lastError, fallbackMessage, isPhone),
+  };
+}
+
+function itemNoFromArgs(itemNo, itemId) {
+  const direct = positiveNumber(itemNo);
+  if (direct) return direct;
+  if (typeof itemId === "string") {
+    const match = /^T-(\d+)$/i.exec(itemId.trim());
+    if (match) return positiveNumber(Number(match[1]));
+  }
+  return 0;
+}
+
+function friendlyItemOpenError(lastError, itemNo, isPhone) {
+  const text = String(lastError || "").trim();
+  if (isPhone) {
+    if (!text || SHELL_NOT_ATTACHED_RE.test(text)) {
+      return "手机端暂未找到在线的事项跳转通道，请保持手机 Mira 在前台联网后重试。";
+    }
+    if (/超时|did not answer within/i.test(text)) {
+      return `手机端打开事项 T-${itemNo} 响应超时，请确认手机 Mira 在前台后重试。`;
+    }
+    return `手机端打开事项 T-${itemNo} 失败：${text.slice(0, 120)}`;
+  }
+  if (!text) return `无法打开事项 T-${itemNo} 页面。`;
+  return `无法打开事项 T-${itemNo} 页面（${text.slice(0, 120)}）`;
+}
+
+async function readItemRouteState(port, targetInfo, opts) {
+  const readOne = (command) => shellOpOverWebSocket(
+    port,
+    {
+      type: "shellOp",
+      op: "interact",
+      ...(targetInfo.shell ? { shell: targetInfo.shell } : {}),
+      ...(targetInfo.target ? { target: targetInfo.target } : {}),
+      args: { action: "ui", command, value: "" },
+    },
+    opts,
+  );
+  const [chatState, placeState] = await Promise.all([
+    readOne("chat.state"),
+    readOne("place.state"),
+  ]);
+  return { chatState, placeState };
+}
+
+export async function openItemPage(
+  cli,
+  port,
+  { itemNo: rawItemNo, itemId = "", room: hintRoom = "", seq: hintSeq = 0, display = "", shell = "", wsImpl, env, timeoutMs = SHELL_CHAT_OPEN_TIMEOUT_MS } = {},
+) {
+  const itemNo = itemNoFromArgs(rawItemNo, itemId);
+  if (!itemNo) {
+    return { ok: false, code: "invalid", message: "缺少有效的正式事项编号（T 编号）。" };
+  }
+
+  let resolved = null;
+  let lookupFailed = false;
+  try {
+    const out = await callAtom(cli, port, "chatItems", {
+      reqId: `open-item-${crypto.randomUUID()}`,
+      lookupNos: [itemNo],
+    }, 15000);
+    const frame = frameOf(out, "chatItemList");
+    if (frame.ok === false) {
+      lookupFailed = true;
+    } else {
+      const refs = Array.isArray(frame.refs) ? frame.refs : [];
+      const hit = refs.find((entry) =>
+        Number(entry?.no) === itemNo
+        && typeof entry?.room === "string"
+        && Boolean(entry.room.trim())
+        && Number.isInteger(Number(entry.seq))
+        && Number(entry.seq) > 0
+      );
+      if (!hit) {
+        return {
+          ok: false,
+          code: "item_not_found",
+          itemNo,
+          message: `未找到事项 T-${itemNo} 的页面位置（事项可能已删除或不在当前空间），不会改开话题或会话。`,
+        };
+      }
+      resolved = { room: hit.room.trim(), seq: Number(hit.seq) };
+    }
+  } catch {
+    lookupFailed = true;
+  }
+
+  if (!resolved && lookupFailed) {
+    const fallbackRoom = typeof hintRoom === "string" ? hintRoom.trim() : "";
+    const fallbackSeq = positiveNumber(hintSeq);
+    if (fallbackRoom && fallbackSeq) resolved = { room: fallbackRoom, seq: fallbackSeq };
+  }
+  if (!resolved) {
+    return {
+      ok: false,
+      code: "item_not_found",
+      itemNo,
+      message: `无法确认事项 T-${itemNo} 的页面地址。`,
+    };
+  }
+
+  const cleanShell = typeof shell === "string" ? shell.trim() : "";
+  const isPhone = display === "phone" || cleanShell === "mobile";
+  const shells = [];
+  const pushShell = (value) => {
+    if (!shells.includes(value)) shells.push(value);
+  };
+  if (isPhone) {
+    if (cleanShell && cleanShell !== "desktop" && cleanShell !== "native") pushShell(cleanShell);
+    pushShell("desktop-client");
+    pushShell("mobile");
+  } else if (cleanShell) {
+    pushShell(cleanShell);
+  } else {
+    pushShell("");
+  }
+
+  const opts = { env: env || cli?.env || process.env, wsImpl, timeoutMs };
+  const threadPlace = `${resolved.room}#${resolved.seq}/thread`;
+  const besidePlace = `${resolved.room}#${resolved.seq}/beside`;
+  const plainPlace = `${resolved.room}#${resolved.seq}`;
+  let lastError = "";
+
+  const sendUi = (shellName, target, command, place) =>
+    requestShellChatOpen(
+      cli,
+      port,
+      { shell: shellName || undefined, target, place, command },
+      opts,
+    );
+
+  for (const shellCandidate of shells) {
+    const target = shellCandidate ? undefined : "main";
+    const placeRes = await sendUi(shellCandidate, target, "place.open", "items");
+    const placeOpened = placeRes.ok;
+    const candidates = placeOpened
+      ? (isPhone ? [threadPlace, plainPlace] : [besidePlace, threadPlace, plainPlace])
+      : [plainPlace, threadPlace];
+
+    for (const place of candidates) {
+      const res = await sendUi(shellCandidate, target, "chat.open", place);
+      if (!res.ok) {
+        lastError = res.error || lastError;
+        if (SHELL_NOT_ATTACHED_RE.test(lastError)) break;
+        continue;
+      }
+
+      const routeMode = placeOpened && !isPhone ? "item-page" : "item-thread";
+      if (placeOpened && place !== plainPlace) {
+        try {
+          const { chatState, placeState } = await readItemRouteState(
+            port,
+            { shell: shellCandidate, target },
+            opts,
+          );
+          const chatData = chatState?.data;
+          const placeData = placeState?.data;
+          if (chatData && typeof chatData === "object" && "thread" in chatData) {
+            const threadMatches = Number(chatData.thread) === resolved.seq
+              && String(chatData.threadRoom || chatData.room || "") === resolved.room;
+            const placeMatches = isPhone || !placeData || placeData.place === "items";
+            if (!threadMatches || !placeMatches) {
+              await sendUi(shellCandidate, target, "place.open", "items");
+              const retry = await sendUi(shellCandidate, target, "chat.open", isPhone ? threadPlace : besidePlace);
+              if (!retry.ok) {
+                lastError = retry.error || lastError;
+                continue;
+              }
+            }
+          }
+        } catch {}
+      }
+      return {
+        ok: true,
+        itemNo,
+        itemId: `T-${itemNo}`,
+        room: resolved.room,
+        seq: resolved.seq,
+        route: routeMode,
+      };
+    }
+  }
+
+  return {
+    ok: false,
+    code: "open_item_failed",
+    itemNo,
+    message: friendlyItemOpenError(lastError, itemNo, isPhone),
   };
 }
 
