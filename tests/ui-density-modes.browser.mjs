@@ -125,10 +125,14 @@ export async function runDensityModesBrowserTest(page) {
       const attRow = [...document.querySelectorAll(".attention-row")].find((el) => el.dataset.attentionId === "solo-att");
       const attTops = [attRow.querySelector(".tree-bar-chip"), attRow.querySelector(".attention-state"), attRow.querySelector(".attention-title"), attRow.querySelector(".run-actions button")]
         .filter(Boolean).map((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
+      const attBtn = attRow.querySelector(".attention-row-toggle");
       return {
         rows: [...document.querySelectorAll(".run-sessions-row")].map(rowInfo),
         attSpread: Math.max(...attTops) - Math.min(...attTops),
         attHandleHidden: getComputedStyle(attRow.querySelector(".attention-handle")).display === "none",
+        attExpanded: attBtn?.getAttribute("aria-expanded"),
+        attBtnVisible: attBtn ? getComputedStyle(attBtn).display !== "none" && attBtn.getBoundingClientRect().width >= 19.5 : false,
+        attBtnRightGap: attBtn ? Math.abs(attBtn.getBoundingClientRect().right - attRow.getBoundingClientRect().right) : 99,
         docSW: document.documentElement.scrollWidth,
       };
     });
@@ -139,9 +143,23 @@ export async function runDensityModesBrowserTest(page) {
       assert.equal(r.doingHidden, true);
       assert.equal(r.replyHidden, true);
     }
-    assert.ok(layout.attSpread <= 2, `compact attention row on one line coarse=${coarse}: ${layout.attSpread}`);
-    assert.equal(layout.attHandleHidden, true);
+    assert.ok(layout.attSpread <= 2, `compact attention row first line intact coarse=${coarse}: ${layout.attSpread}`);
+    assert.equal(layout.attExpanded, "true", "0.9.81 起等你回复在精简模式也默认展开操作区 coarse=" + coarse);
+    assert.equal(layout.attHandleHidden, false, "默认展开时精简模式操作区可见 coarse=" + coarse);
+    assert.equal(layout.attBtnVisible, true, "精简模式展开箭头可见 coarse=" + coarse);
+    assert.ok(layout.attBtnRightGap <= 1.5, "精简模式箭头贴行最右 coarse=" + coarse);
     assert.ok(layout.docSW <= 360, `compact 360 no horizontal overflow coarse=${coarse}: ${layout.docSW}`);
+    await page.click('.attention-row[data-attention-id="solo-att"] .attention-row-toggle');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.attention-row[data-attention-id="solo-att"] .attention-handle')).display === "none");
+    const collapsedSpread = await page.evaluate(() => {
+      const attRow = document.querySelector('.attention-row[data-attention-id="solo-att"]');
+      const tops = [attRow.querySelector(".tree-bar-chip"), attRow.querySelector(".attention-state"), attRow.querySelector(".attention-title"), attRow.querySelector(".attention-row-toggle")]
+        .map((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
+      return Math.max(...tops) - Math.min(...tops);
+    });
+    assert.ok(collapsedSpread <= 2, `精简模式手动收起后恢复单行紧凑 coarse=${coarse}: ${collapsedSpread}`);
+    await page.click('.attention-row[data-attention-id="solo-att"] .attention-row-toggle');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.attention-row[data-attention-id="solo-att"] .attention-handle')).display !== "none");
   }
 
   // 3b) 精简模式下右侧统计分组（进度/排队/轮次）靠右挨在一起

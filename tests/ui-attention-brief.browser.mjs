@@ -215,8 +215,8 @@ export async function runAttentionBriefBrowserTest(page, { screenshotDir = "" } 
   assert.equal(initial.inlineAck, true);
   assert.equal(initial.handle, false);
   assert.equal(initial.input, false);
-  assert.equal(initial.askHasDefaultInput, true);
-  assert.equal(initial.askHasBriefToggle, false);
+  assert.equal(initial.askHasDefaultInput, true, "0.9.81 起等你回复默认展开回复框");
+  assert.equal(initial.askHasBriefToggle, true, "0.9.81 起等你回复行也有统一展开箭头");
   assert.ok(initial.briefLeft > initial.ackRight + 2, `展开箭头应在对勾右侧而非左侧: ${JSON.stringify(initial)}`);
   assert.ok(Math.abs(initial.briefRight - initial.rowRight) <= 1, `展开箭头应贴行右边缘: ${JSON.stringify(initial)}`);
   assert.ok(Math.abs(initial.briefRight - initial.sessionBtnRight) <= 1, `展开箭头右边缘应与「会话」按钮对齐: ${JSON.stringify(initial)}`);

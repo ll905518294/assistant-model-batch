@@ -32,6 +32,7 @@ const CASES = [
   ["ui-attention-brief.browser.mjs", "runAttentionBriefBrowserTest"],
   ["ui-defect-regressions.browser.mjs", "runDefectRegressionsBrowserTest"],
   ["ui-session-sync-slider.browser.mjs", "runSessionSyncSliderBrowserTest"],
+  ["ui-reply-row-expand.browser.mjs", "runReplyRowExpandBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {

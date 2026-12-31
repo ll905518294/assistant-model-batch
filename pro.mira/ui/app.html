@@ -7053,6 +7053,61 @@
       line-height: 1.3;
       font-variant-numeric: tabular-nums;
     }
+    .attention-row-toggle {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      border-radius: 4px;
+    }
+    .attention-row > .attention-handle[hidden] {
+      display: none !important;
+    }
+    .attention-reply-summary {
+      min-width: 0;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--foreground);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+    body.density-compact .attention-row.brief-open {
+      display: grid !important;
+      grid-template-columns: auto minmax(0, 1fr) auto auto 20px;
+      align-items: center;
+      column-gap: 5px;
+      row-gap: 4px;
+    }
+    body.density-compact .attention-row.brief-open .tree-bar-chip { grid-column: 1; grid-row: 1; }
+    body.density-compact .attention-row.brief-open .attention-title { grid-column: 2; grid-row: 1; min-width: 0; }
+    body.density-compact .attention-row.brief-open .attention-state { grid-column: 3; grid-row: 1; }
+    body.density-compact .attention-row.brief-open .attention-row-top .run-actions { grid-column: 4; grid-row: 1; }
+    body.density-compact .attention-row.brief-open .attention-row-toggle {
+      grid-column: 5;
+      grid-row: 1;
+      margin: 0;
+    }
+    body.density-compact .attention-row.brief-open > .attention-handle,
+    body.density-compact .attention-row.brief-open > .attention-brief-card {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      width: 100% !important;
+      min-width: 0;
+      margin: 0;
+    }
+    body.density-compact .attention-row.brief-open > .attention-handle {
+      display: grid !important;
+      padding-top: 3px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .attention-brief-toggle svg {
+        transition: none;
+      }
+    }
 </style>
 </head>
 <body>
@@ -7359,6 +7414,13 @@
               <span>默认开启：有「等你处理 / 待你看」时自动展开，关闭后尊重手动折叠。</span>
             </div>
             <button id="attention-auto-expand-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭待我处理会话自动展开" title="点击关闭待我处理会话自动展开"></button>
+          </div>
+          <div class="run-animation-setting">
+            <div class="run-animation-copy">
+              <strong>等你回答卡片默认展开</strong>
+              <span>默认开启：「等你回复 / 待拍板」行直接展开回复与选项；点行尾箭头收起后不被刷新重置。</span>
+            </div>
+            <button id="reply-cards-default-open-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭等你回答卡片默认展开" title="点击关闭等你回答卡片默认展开"></button>
           </div>
           <div class="run-animation-setting">
             <div class="run-animation-copy">
@@ -7781,6 +7843,7 @@
         runAnimation: true,
         runAutoExpand: true,
         attentionAutoExpand: true,
+        replyCardsDefaultOpen: true,
         attentionAutoExpandedOnce: false,
         attentionSignature: "",
         attentionDrafts: {},
@@ -7804,6 +7867,7 @@
         manualCollapsedAll: false,
         expandedDetailSessions: new Set(),
         expandedAttentionIds: new Set(),
+        attentionRowOpenOverrides: Object.create(null),
         sessionToolBusy: {},
         inboxUndo: null,
         inboxUndoItems: [],
@@ -7839,6 +7903,7 @@
       const RUN_ANIMATION_STORAGE_KEY = "assistant-model-batch.run-animation.v1";
       const RUN_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.run-auto-expand.v1";
       const ATTENTION_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.attention-auto-expand.v1";
+      const REPLY_CARDS_DEFAULT_OPEN_STORAGE_KEY = "assistant-model-batch.reply-cards-default-open.v1";
       const BOOST_ACTIVE_CARDS_STORAGE_KEY = "assistant-model-batch.boost-active-cards.v1";
       const INCLUDE_ARCHIVED_STORAGE_KEY = "assistant-model-batch.include-archived.v1";
       const DISMISSED_ERRORS_STORAGE_KEY = "assistant-model-batch.dismissed-errors.v1";
@@ -7853,6 +7918,28 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.82",
+          releasedAt: "2027-01-01 05:05",
+          summary: "汇总发布：行首竖线加宽、展开按钮居右、会话模型同步滑杆与「等你回答」默认展开",
+          items: [
+            "行首彩色竖线与点击区域加宽：竖线视觉由 4px 加宽到 6px，原生可点击按钮加宽到 12×20px（负右边距补偿使净占位仍为 8px），左沿对齐与标题间距不变，点蓝条直达事项内部更稳；",
+            "展开小箭头统一放在最右侧：普通「待你看」概况箭头排在「知道了」对勾之后并贴行尾，运行行详情箭头排在对勾/错误按钮之后，键盘 Enter 切换后焦点保留在新按钮上；",
+            "「同步更新近期活跃会话模型」与 0.1–24 小时滑杆：开关完成改名，时间范围由三档下拉改为 0.1–24 小时滑杆（步进 0.1，默认 0.5 小时即 30 分钟），纯净与编辑模式的设置面板都能查看调节并持久保存，兼容旧 10m/30m/1h 配置；",
+            "「等你回答」卡片统一展开/收起：带问题或选项的待办卡片也有统一向下箭头，默认展开直接看说明和回复；设置「显示」新增「等你回答卡片默认展开」开关（默认开启），手动展开/收起状态在轮询刷新中保持；",
+            "同时集成 0.9.76–0.9.78 已完成的 11 项稳定性修复（头像保存预检、失败重放原动作、置顶恢复、底部提示避让应用按钮、网页/手机跳转、桥接写请求防重放、输入法保护等）。"
+          ],
+        },
+        {
+          version: "0.9.81",
+          releasedAt: "2027-01-01 04:36",
+          summary: "「等你回答」卡片支持统一展开/收起、默认展开，并在设置中提供默认展开开关",
+          items: [
+            "「等你回复」与带选项的待办卡片新增与「待你看」一致的向下展开箭头（行尾最右侧），默认展开回复区和完整说明，点箭头或收起后本轮手动选择不被轮询重置；",
+            "设置「显示」分组新增「等你回答卡片默认展开」开关（默认开启，持久化保存），关闭后此类卡片默认收起为紧凑行、仍可单卡展开；",
+            "精简模式下展开态切为整齐两行网格，回复输入、对勾、开关按钮互不挤压，适配桌面与 360px 手机窄屏。"
+          ],
+        },
         {
           version: "0.9.80",
           releasedAt: "2027-01-01 04:20",
@@ -7882,7 +7969,7 @@
             "待办重试与置顶保护：置顶或延后失败后点「重试」会重放原动作，不再误执行「知道了」收掉事项，重试成功后错误提示正常消失；置顶事项「知道了」在解顶后失败会自动尝试恢复置顶，撤销收掉置顶事项时也会恢复原置顶；",
             "「全部知道」范围对齐：按钮计数与实际提交统一只取当前可见 Bot 的「待你看 / 知会」，不再夹带纯净模式下隐藏的停用 Bot 或其他不可见事项；",
             "底部提示不再挡「应用」：编辑模式下底部撤销与操作提示栈自动抬升到「应用」按钮栏上方，不遮挡也不拦截点击；纯净模式恢复原底部位置；",
-            "网页与手机跳转更稳：非 Electron 浏览器网页打开话题 / Bot 对话显式指定当前网页客户端壳（desktop-client），壳不在线时给出中文提示而不再乱弹电脑桌面窗口；手机 UA 兜底按 phone 路由；手机话题定位支持真实 mx-kinds 标签容器与未确认进入话题视图时如实提示而不再假报成功；",
+            "网页与手机跳转更稳：非 Electron 浏览器网页打开话题 / Bot 对话显式指定当前网页客户端壳（desktop-client），壳不在线时给出中文提示而不再乱弹电脑桌面窗口；手机 UA 兜底按 phone 路由；手机话题定位支持真实 mx-kinds 标签容器与未读角标文本，未确认进入话题视图时如实提示而不再假报成功；",
             "桥接连接与同步更可靠：WS 连接异常后清理端口缓存，只读请求重解析端口后回退 CLI，写请求不盲目重放以防重复提交；保存与同步使用最新解析端口；单会话「同步此模型」写入前重读真实会话，不同账号前缀不再误判为同一模型；流量统计失败加入 30 秒退避避免每轮空等；",
             "中文输入与列表体验细节：输入法组词期间的 Enter / Escape 不误发回复、不保存预设、不关闭弹层；会话 watch 推送不再绕过 2.5 秒限频；鼠标悬停卡片列表期间暂缓自动上移重排，移出后再应用，减少点错卡片。"
           ],
@@ -8572,8 +8659,7 @@
             "任务交接时纸飞机飞向执行 Bot，完成后反向飞回；",
             "双击 Bot 卡片更快打开对应对话。",
           ],
-        },
-      ];
+        },];
 
       function clearResultDismiss() {
         if (resultDismissTimer) {
@@ -11410,6 +11496,42 @@
           : "点击开启待我处理会话自动展开";
       }
 
+      function resolveReplyCardsDefaultOpen(raw) {
+        if (typeof raw === "boolean") return raw;
+        if (raw && typeof raw === "object" && "enabled" in raw) return Boolean(raw.enabled);
+        return true;
+      }
+
+      async function loadReplyCardsDefaultOpen() {
+        try {
+          const raw = await space.storage?.get?.(REPLY_CARDS_DEFAULT_OPEN_STORAGE_KEY);
+          state.replyCardsDefaultOpen = resolveReplyCardsDefaultOpen(raw);
+        } catch {
+          state.replyCardsDefaultOpen = true;
+        }
+      }
+
+      async function persistReplyCardsDefaultOpen() {
+        try {
+          await space.storage?.set?.(REPLY_CARDS_DEFAULT_OPEN_STORAGE_KEY, {
+            version: 1,
+            enabled: state.replyCardsDefaultOpen === true,
+          });
+        } catch {}
+      }
+
+      function updateReplyCardsDefaultOpenToggle() {
+        const button = $("reply-cards-default-open-toggle");
+        if (!button) return;
+        const on = state.replyCardsDefaultOpen !== false;
+        button.setAttribute("aria-checked", on ? "true" : "false");
+        button.setAttribute(
+          "aria-label",
+          on ? "关闭等你回答卡片默认展开" : "开启等你回答卡片默认展开",
+        );
+        button.title = on ? "点击关闭等你回答卡片默认展开" : "点击开启等你回答卡片默认展开";
+      }
+
       function resolveBoostActiveCards(raw) {
         if (typeof raw === "boolean") return raw;
         if (raw && typeof raw === "object" && "enabled" in raw) return raw.enabled !== false;
@@ -12875,6 +12997,76 @@
         });
       }
 
+      function attentionRowPanelDomId(item) {
+        return `attention-row-panel-${String(item.id).replace(/\s+/g, "-")}`;
+      }
+
+      function attentionChooseActionsFor(item) {
+        return (Array.isArray(item?.actions) ? item.actions : [])
+          .filter((entry) =>
+            entry.kind !== "dismiss"
+            && entry.id !== "dismiss"
+            && entry.risk !== "high",
+          )
+          .slice(0, 2);
+      }
+
+      function attentionRowIsBriefKind(item) {
+        return !attentionNeedsReply(item) && attentionChooseActionsFor(item).length === 0;
+      }
+
+      function isAttentionRowExpanded(item) {
+        const overrides = state.attentionRowOpenOverrides || {};
+        if (Object.prototype.hasOwnProperty.call(overrides, item.id)) return Boolean(overrides[item.id]);
+        if (attentionRowIsBriefKind(item)) return state.expandedAttentionIds.has(item.id);
+        return state.replyCardsDefaultOpen !== false;
+      }
+
+      function setAttentionRowExpanded(item, open) {
+        if (!state.attentionRowOpenOverrides || typeof state.attentionRowOpenOverrides !== "object") {
+          state.attentionRowOpenOverrides = Object.create(null);
+        }
+        const keys = Object.keys(state.attentionRowOpenOverrides);
+        if (keys.length >= 300 && !Object.prototype.hasOwnProperty.call(state.attentionRowOpenOverrides, item.id)) {
+          delete state.attentionRowOpenOverrides[keys[0]];
+        }
+        state.attentionRowOpenOverrides[item.id] = Boolean(open);
+        if (open) state.expandedAttentionIds.add(item.id);
+        else state.expandedAttentionIds.delete(item.id);
+      }
+
+      function makeAttentionRowToggleButton(item, expanded) {
+        const isBrief = attentionRowIsBriefKind(item);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "attention-icon-btn attention-brief-toggle attention-row-toggle";
+        button.dataset.attentionRowToggle = item.id;
+        button.dataset.attentionBriefToggle = item.id;
+        button.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+        button.title = expanded
+          ? (isBrief ? "收起概况（收起详情与判断区）" : "收起回复与操作区（再点可重新展开）")
+          : (isBrief ? "展开概况：浏览完整说明后直接判断「可以收掉」或「留言调整」" : "展开回复与操作区：查看完整问题并直接回复");
+        button.setAttribute("aria-label", isBrief
+          ? (expanded ? "收起概况" : `展开概况：${item.title || item.id}`)
+          : (expanded ? "收起回复与操作区" : `展开回复与操作区：${item.title || item.id}`));
+        button.setAttribute("aria-expanded", expanded ? "true" : "false");
+        button.setAttribute("aria-controls", attentionRowPanelDomId(item));
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (button.disabled) return;
+          const rowEl = button.closest(".attention-row");
+          const keepFocus = document.activeElement === button || Boolean(rowEl?.contains(document.activeElement));
+          button.focus();
+          setAttentionRowExpanded(item, !expanded);
+          renderLiveState();
+          if (keepFocus) {
+            const freshRow = document.querySelector(`.attention-row[data-attention-id="${CSS.escape(String(item.id))}"]`);
+            freshRow?.querySelector(".attention-row-toggle")?.focus();
+          }
+        });
+        return button;
+      }
+
       function attentionNeedsReply(item) {
         return item?.bucket === "must_decide" || item?.waitState === "asking";
       }
@@ -13192,7 +13384,7 @@
             item.suggestedReplies || [],
             item.pinned === true,
             state.inboxActionBusy[item.id] || "",
-            state.expandedAttentionIds.has(item.id),
+            isAttentionRowExpanded(item),
             item.sessionKey ? (state.sessionMeta?.[item.sessionKey]?.preview || "") : "",
           ]),
           states: items.map((item) => state.attentionActionStates[item.id] || null),
@@ -13367,35 +13559,11 @@
           });
           doing.append(pinBtn, snoozeBtn);
 
-          const chooseActions = (Array.isArray(item.actions) ? item.actions : [])
-            .filter((entry) =>
-              entry.kind !== "dismiss"
-              && entry.id !== "dismiss"
-              && entry.risk !== "high",
-            )
-            .slice(0, 2);
+          const chooseActions = attentionChooseActionsFor(item);
 
           if (!needsReply && chooseActions.length === 0) {
-            const briefOpen = state.expandedAttentionIds.has(item.id);
-            const briefBtn = document.createElement("button");
-            briefBtn.type = "button";
-            briefBtn.className = "attention-icon-btn attention-brief-toggle";
-            briefBtn.dataset.attentionBriefToggle = item.id;
-            briefBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
-            briefBtn.title = briefOpen ? "收起概况（收起详情与判断区）" : "展开概况：浏览完整说明后直接判断「可以收掉」或「留言调整」";
-            briefBtn.setAttribute("aria-label", briefOpen ? "收起概况" : `展开概况：${item.title || item.id}`);
-            briefBtn.setAttribute("aria-expanded", briefOpen ? "true" : "false");
-            briefBtn.addEventListener("click", (event) => {
-              event.stopPropagation();
-              const hadFocus = document.activeElement === briefBtn;
-              if (state.expandedAttentionIds.has(item.id)) state.expandedAttentionIds.delete(item.id);
-              else state.expandedAttentionIds.add(item.id);
-              renderLiveState();
-              if (hadFocus) {
-                const freshRow = document.querySelector(`.attention-row[data-attention-id="${CSS.escape(String(item.id))}"]`);
-                freshRow?.querySelector(".attention-brief-toggle")?.focus();
-              }
-            });
+            const briefOpen = isAttentionRowExpanded(item);
+            const briefBtn = makeAttentionRowToggleButton(item, briefOpen);
             const ackWrap = document.createElement("span");
             ackWrap.className = "attention-doing-actions";
             ackWrap.append(makeInlineAckIconButton(
@@ -13410,6 +13578,7 @@
             if (briefOpen) {
               const card = document.createElement("div");
               card.className = "attention-brief-card";
+              card.id = attentionRowPanelDomId(item);
               card.addEventListener("click", (event) => event.stopPropagation());
 
               const summaryText = attentionBriefSummaryText(item);
@@ -13488,10 +13657,24 @@
               row.append(card);
             }
           } else {
+            const rowOpen = isAttentionRowExpanded(item);
+            const briefBtn = makeAttentionRowToggleButton(item, rowOpen);
+            doing.append(briefBtn);
             row.append(doing);
+            row.classList.toggle("brief-open", rowOpen);
             const handle = document.createElement("div");
             handle.className = "attention-handle";
+            handle.id = attentionRowPanelDomId(item);
+            handle.hidden = !rowOpen;
             handle.addEventListener("click", (event) => event.stopPropagation());
+            const handleSummaryText = attentionBriefSummaryText(item);
+            const cleanRowTitle = cleanAttentionBriefText(item.title);
+            if (handleSummaryText && handleSummaryText !== cleanRowTitle) {
+              const summaryEl = document.createElement("div");
+              summaryEl.className = "attention-reply-summary";
+              summaryEl.textContent = handleSummaryText;
+              handle.append(summaryEl);
+            }
             let replyInput = null;
             if (needsReply) {
               const replyLine = document.createElement("div");
@@ -16737,6 +16920,7 @@
       function render({ skipRows = false } = {}) {
         updateEditModeUi();
         updateAttentionAutoExpandToggle();
+        updateReplyCardsDefaultOpenToggle();
         updateBoostActiveCardsToggle();
         renderAgentFilter();
         renderModelAndEffort();
@@ -17377,6 +17561,12 @@
         void persistBoostActiveCards();
         renderLiveState();
       });
+      $("reply-cards-default-open-toggle")?.addEventListener("click", () => {
+        state.replyCardsDefaultOpen = !state.replyCardsDefaultOpen;
+        updateReplyCardsDefaultOpenToggle();
+        void persistReplyCardsDefaultOpen();
+        renderLiveState();
+      });
       $("density-mode-group")?.addEventListener("click", (event) => {
         const btn = event.target.closest?.("[data-density]");
         if (!btn) return;
@@ -17595,6 +17785,7 @@
           runAnimation: state.runAnimation,
           runAutoExpand: state.runAutoExpand,
           attentionAutoExpand: state.attentionAutoExpand,
+          replyCardsDefaultOpen: state.replyCardsDefaultOpen,
           boostActiveCards: state.boostActiveCards,
           flowAnimation: state.flowAnimation,
           multiColumn: state.multiColumn,
@@ -17643,6 +17834,7 @@
         await loadRunAnimation();
         await loadRunAutoExpand();
         await loadAttentionAutoExpand();
+        await loadReplyCardsDefaultOpen();
         await loadBoostActiveCards();
         await loadIncludeArchived();
         await loadDismissedErrors();
@@ -17652,6 +17844,7 @@
         await loadFlowAnimation();
         await loadCardLayout();
         updateAttentionAutoExpandToggle();
+        updateReplyCardsDefaultOpenToggle();
         updateBoostActiveCardsToggle();
         updateIncludeArchivedToggle();
         updateEditModeUi();
@@ -17677,6 +17870,7 @@
             loadRunAnimation(),
             loadRunAutoExpand(),
             loadAttentionAutoExpand(),
+            loadReplyCardsDefaultOpen(),
             loadBoostActiveCards(),
             loadIncludeArchived(),
             loadDismissedErrors(),
