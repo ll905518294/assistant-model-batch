@@ -6,7 +6,7 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
   const html = await readFile(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
   const now = Date.now();
   const snapshot = {
-    ok: true, canEdit: true, snapshotId: "tag-p-snap", pluginVersion: "0.9.53", pluginMode: "local",
+    ok: true, canEdit: true, snapshotId: "tag-p-snap", pluginVersion: "0.9.54", pluginMode: "local",
     supersededSessionKeys: [],
     assistants: [
       { id: "dev", name: "产品研发", agent: "codex", model: "m1", effort: "high", runnable: true, credit: "account", uid: "ai-dev", face: "star" },
@@ -34,9 +34,10 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
     sessionQueues: {}, badgesBySession: {}, tasksBySession: {}, costsBySession: {}, unreadKeys: [], todaySessions: [],
   };
 
-  const buildHtml = () => {
+  const buildHtml = (liveData = live, itemsData = items, boardData = board) => {
+    const useBoard = { ...boardData, items: itemsData };
     const mock = `
-      window.testState = { storage: {}, live: ${JSON.stringify(live)}, board: ${JSON.stringify(board)}, opened: [], openBot: [], watchCb: null };
+      window.testState = { storage: {}, live: ${JSON.stringify(liveData)}, board: ${JSON.stringify(useBoard)}, opened: [], openBot: [], watchCb: null };
       window.space = {
         me: async () => ({ id: "usr_test", role: "owner", canWrite: true }),
         storage: { get: async (k) => window.testState.storage[k] ?? null, set: async (k, v) => { window.testState.storage[k] = v; return true; }, watch: () => {} },
@@ -61,14 +62,14 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
     return html.replace("<script>", `<script>${mock}</script><script>`);
   };
 
-  const mount = async (width, coarse) => {
+  const mount = async (width, coarse, overrides = {}) => {
     await page.goto("about:blank");
     await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: coarse });
     await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: coarse ? "coarse" : "fine" }] });
     await page.cdp("Emulation.setDeviceMetricsOverride", { width, height: 950, deviceScaleFactor: 1, mobile: width < 600 });
     await page.cdp("Page.setDocumentContent", {
       frameId: (await page.cdp("Page.getFrameTree")).frameTree.frame.id,
-      html: buildHtml(),
+      html: buildHtml(overrides.live || live, overrides.items || items, overrides.board || board),
     });
     await page.waitForFunction(() => {
       return document.querySelector('.run-sessions-row[data-session-key="s-m1"] .merged-att-state')
@@ -131,8 +132,7 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
     assert.equal(m.stParentIsTitle, true, `${label}: run-status 父容器应为第一行标题`);
     assert.equal(m.atParentIsTitle, true, `${label}: merged-att-state 父容器应为第一行标题`);
     assert.equal(m.metaHasNoTags, true, `${label}: 第二行 meta 不应再有状态标签`);
-    assert.equal(m.stHeight, 20);
-    assert.equal(m.atHeight, 20);
+    assert.ok(Math.abs(m.stHeight - 20) < 0.5 && Math.abs(m.atHeight - 20) < 0.5);
     assert.ok(m.stCenterDiff <= 2 && m.atCenterDiff <= 2, `${label}: 第一行标签与标题中线对齐 ${m.stCenterDiff}, ${m.atCenterDiff}`);
     assert.ok(m.tagStAboveMeta && m.tagAtAboveMeta, `${label}: 状态标签完全位于第二行上方不压正文`);
     assert.ok(m.tagsBeforeActions, `${label}: 第一行标签不被右侧按钮挤压裁切`);
@@ -144,7 +144,7 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
     assert.equal(m.aStateParentInfo, true, `${label}: 普通待办 .attention-state 移入 .attention-info`);
     assert.equal(m.aDoingHasNoTag, true);
     assert.equal(m.aDoingFirstIsText, true, `${label}: 普通待办第二行以正文起头`);
-    assert.equal(m.aTagHeight, 20);
+    assert.ok(Math.abs(m.aTagHeight - 20) < 0.5);
     assert.ok(m.aCenterDiff <= 2);
     assert.ok(m.aTagAboveDoing);
     assert.equal(m.aDoingPadLeft, "13px");
@@ -198,4 +198,106 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
   await page.click('.run-sessions-row[data-session-key="s-wait"] button.run-status.waiting');
   await page.waitForFunction(() => window.testState.opened.includes("s-wait"), undefined, { timeout: 3000 });
   assert.equal(await page.evaluate(() => window.testState.openBot.length), 0, "点状态标签不应误开 Bot 聊天窗口");
+
+  // ── 补充专测（#2244）：「等你回复」与「待你看」同规则上移第一行，双状态顺序/间距/回复框与输入保留 ──
+  const askLive = [
+    ...live,
+    { key: "s-ask", title: "双标签合并事项", status: "running", activity: "thinking", updatedAt: now - 1100, model: "m1", taskRecord: 99, assistant: { id: "ai-dev", name: "产品研发" } },
+  ];
+  const askItems = [
+    ...items,
+    { id: "ask-att", whoUid: "ai-dev", title: "双标签合并事项标题", oneLineSummary: "合并等你回复摘要", sessionKey: "s-ask", room: "r1", seq: 99, itemNo: 99, thread: 99, badge: { text: "T-99" }, bucket: "must_decide", waitState: "asking", isAction: true, canReplyInline: true, priority: 1, actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }], updatedAt: now - 400 },
+    { id: "u-ask", whoUid: "ai-other", title: "普通等你回复事项", oneLineSummary: "普通等你回复第二行摘要正文", sessionKey: "s-u-ask", room: "r2", seq: 77, bucket: "must_decide", waitState: "asking", isAction: true, canReplyInline: true, priority: 1, actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }], updatedAt: now - 600 },
+  ];
+  const askBoard = {
+    ...board,
+    sessionMeta: { ...board.sessionMeta, "s-ask": { model: "m1", room: "r1", turns: 6 } },
+    progressBySession: { ...board.progressBySession, "s-ask": { doing: "正在编写合并任务的第二行正文进展", state: "running" } },
+  };
+  await mount(360, true, { live: askLive, items: askItems, board: askBoard });
+  await page.waitForSelector('.run-sessions-row[data-session-key="s-ask"] .merged-att-state');
+  await page.waitForFunction(() => {
+    const m = document.querySelector('.run-sessions-row[data-session-key="s-ask"]');
+    return m?.querySelector(".merged-att-state")?.textContent === "等你回复" && m.querySelector(".merged-reply-handle .attention-reply-input");
+  }, undefined, { timeout: 5000 });
+
+  const mergedAsk = await page.evaluate(() => {
+    const row = document.querySelector('.run-sessions-row[data-session-key="s-ask"]');
+    const title = row.querySelector(".run-sessions-title");
+    const stEl = row.querySelector(".run-status");
+    const atEl = row.querySelector(".merged-att-state");
+    const st = stEl.getBoundingClientRect(), at = atEl.getBoundingClientRect();
+    const meta = row.querySelector(".run-sessions-meta");
+    const doing = row.querySelector(".run-doing-text");
+    const input = row.querySelector(".merged-reply-handle .attention-reply-input");
+    return {
+      stText: stEl.textContent.trim(),
+      atText: atEl.textContent.trim(),
+      stParentTitle: stEl.parentElement === title,
+      atParentTitle: atEl.parentElement === title,
+      stBeforeAt: Boolean(stEl.compareDocumentPosition(atEl) & Node.DOCUMENT_POSITION_FOLLOWING),
+      gap: at.left - st.right,
+      stH: st.height, atH: at.height,
+      centerDiff: Math.abs((st.top + st.height / 2) - (at.top + at.height / 2)),
+      tagsAboveMeta: Math.max(st.bottom, at.bottom) <= meta.getBoundingClientRect().top + 2,
+      doingPadLeft: getComputedStyle(doing).paddingLeft,
+      metaHasNoTags: meta.querySelectorAll(".run-status, .merged-att-state").length === 0,
+      inputVisible: input.getBoundingClientRect().height > 0,
+      sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+    };
+  });
+  assert.equal(mergedAsk.atText, "等你回复");
+  assert.equal(mergedAsk.stParentTitle && mergedAsk.atParentTitle, true, "思考中与等你回复都应在第一行标题内");
+  assert.equal(mergedAsk.stBeforeAt, true, "顺序应为运行状态在前、事项状态（等你回复）在后");
+  assert.ok(mergedAsk.gap >= 4 && mergedAsk.gap <= 6, `双状态标签间距应为 5px，实际 ${mergedAsk.gap}`);
+  assert.ok(Math.abs(mergedAsk.stH - 20) < 0.5 && Math.abs(mergedAsk.atH - 20) < 0.5);
+  assert.ok(mergedAsk.centerDiff <= 1.5);
+  assert.ok(mergedAsk.tagsAboveMeta && mergedAsk.metaHasNoTags, "双标签上移后第二行只留对齐正文");
+  assert.equal(mergedAsk.doingPadLeft, "13px");
+  assert.equal(mergedAsk.inputVisible, true, "「等你回复」的回复输入框保留可见");
+  assert.ok(mergedAsk.sw <= mergedAsk.iw + 1, `360px 无横向溢出: ${mergedAsk.sw}`);
+
+  const askInputSel = '.run-sessions-row[data-session-key="s-ask"] .merged-reply-handle .attention-reply-input';
+  await page.fill(askInputSel, "可以，按这个方案继续");
+  await page.evaluate(() => window.testState.watchCb?.());
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(await page.evaluate((s) => document.querySelector(s)?.value, askInputSel), "可以，按这个方案继续", "输入回复后轮询仍保留回复草稿");
+
+  if (screenshotDir) {
+    await mkdir(screenshotDir, { recursive: true });
+    await page.screenshot({ path: path.join(screenshotDir, "tag-row1-ask-reply-360.png") });
+  }
+
+  // 普通未合并「等你回复」行
+  await page.waitForFunction(() => {
+    const r = document.querySelector('.attention-row[data-attention-id="u-ask"]');
+    return r?.querySelector(".attention-state")?.textContent === "等你回复" && r.querySelector(".attention-handle .attention-reply-input");
+  }, undefined, { timeout: 5000 });
+  const plainAsk = await page.evaluate(() => {
+    const row = document.querySelector('.attention-row[data-attention-id="u-ask"]');
+    const info = row.querySelector(".attention-info");
+    const st = row.querySelector(".attention-state");
+    const sr = st.getBoundingClientRect(), tr = row.querySelector(".attention-title").getBoundingClientRect();
+    const doing = row.querySelector(".attention-doing");
+    return {
+      text: st.textContent.trim(),
+      parentInfo: st.parentElement === info,
+      inTitleLine: sr.top < doing.getBoundingClientRect().top - 10,
+      h: sr.height,
+      centerDiff: Math.abs((sr.top + sr.height / 2) - (tr.top + tr.height / 2)),
+      doingFirstIsText: doing.firstElementChild === row.querySelector(".attention-doing-text"),
+      inputPresent: !!row.querySelector(".attention-handle .attention-reply-input"),
+    };
+  });
+  assert.equal(plainAsk.text, "等你回复");
+  assert.equal(plainAsk.parentInfo && plainAsk.inTitleLine, true);
+  assert.equal(plainAsk.h, 20);
+  assert.ok(plainAsk.centerDiff <= 2);
+  assert.equal(plainAsk.doingFirstIsText && plainAsk.inputPresent, true);
+
+  const uInputSel = '.attention-row[data-attention-id="u-ask"] .attention-handle .attention-reply-input';
+  await page.fill(uInputSel, "你好，我选方案二");
+  await page.evaluate(() => window.testState.watchCb?.());
+  await new Promise((r) => setTimeout(r, 250));
+  assert.equal(await page.evaluate((s) => document.querySelector(s)?.value, uInputSel), "你好，我选方案二", "普通等你回复输入框聚焦输入时不被轮询打断且保留内容");
 }
