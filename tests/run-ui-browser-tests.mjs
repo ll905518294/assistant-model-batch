@@ -28,6 +28,7 @@ const CASES = [
   ["ui-item-bar-route.browser.mjs", "runItemBarRouteBrowserTest"],
   ["ui-reply-and-expand.browser.mjs", "runReplyAndExpandBrowserTest"],
   ["ui-unbound-sessions.browser.mjs", "runUnboundSessionsBrowserTest"],
+  ["ui-boost-cards.browser.mjs", "runBoostCardsBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {
