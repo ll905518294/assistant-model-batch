@@ -272,6 +272,11 @@ const TOOLS = [
         pinned: { type: "boolean" },
         until: { type: "number" },
         preset: { type: "string", enum: ["1h", "3h", "tonight", "tomorrow"] },
+        restorePinnedIds: {
+          type: "array",
+          items: { type: "string" },
+          maxItems: 50,
+        },
       },
       required: ["action"],
       additionalProperties: false,
@@ -336,6 +341,7 @@ const TOOLS = [
         uid: { type: "string" },
         userId: { type: "string" },
         display: { type: "string" },
+        shell: { type: "string" },
       },
       required: ["id"],
       additionalProperties: false,
@@ -403,47 +409,62 @@ async function applyBatch(args) {
       message: "配置快照已过期，请刷新后重新确认。",
     };
   }
-  const updates = args.updates === undefined ? [] : args.updates;
-  if (!Array.isArray(updates)) {
-    return {
-      ok: false,
-      code: "invalid",
-      message: "updates 必须是数组。",
-    };
-  }
-  if (
-    args.sessionUpdates !== undefined
-    && !Array.isArray(args.sessionUpdates)
-  ) {
-    return {
-      ok: false,
-      code: "invalid",
-      message: "sessionUpdates 必须是数组。",
-    };
-  }
-  if (
-    updates.length === 0
-    && (!Array.isArray(args.sessionUpdates) || args.sessionUpdates.length === 0)
-  ) {
-    return {
-      ok: false,
-      code: "invalid",
-      message: "没有需要保存的 Bot 或任务会话。",
-    };
-  }
+  try {
+    const updates = args.updates === undefined ? [] : args.updates;
+    if (!Array.isArray(updates)) {
+      return {
+        ok: false,
+        code: "invalid",
+        message: "updates 必须是数组。",
+      };
+    }
+    if (
+      args.sessionUpdates !== undefined
+      && !Array.isArray(args.sessionUpdates)
+    ) {
+      return {
+        ok: false,
+        code: "invalid",
+        message: "sessionUpdates 必须是数组。",
+      };
+    }
+    if (
+      updates.length === 0
+      && (!Array.isArray(args.sessionUpdates) || args.sessionUpdates.length === 0)
+    ) {
+      return {
+        ok: false,
+        code: "invalid",
+        message: "没有需要保存的 Bot 或任务会话。",
+      };
+    }
 
-  const result = await applyUpdates(cli, {
-    port: snapshot.port,
-    snapshot,
-    updates,
-    sessionUpdates: Array.isArray(args.sessionUpdates) ? args.sessionUpdates : [],
-    sessionRange: typeof args.sessionRange === "string" ? args.sessionRange : "",
-    ...(args.sessionRangeHours !== undefined
-      ? { sessionRangeHours: args.sessionRangeHours }
-      : {}),
-  });
-  snapshots.delete(snapshotId);
-  return result;
+    let port = snapshot.port;
+    try {
+      port = await cli.resolvePort();
+    } catch {
+      port = snapshot.port;
+    }
+    try {
+      return await applyUpdates(cli, {
+        port,
+        snapshot,
+        updates,
+        sessionUpdates: Array.isArray(args.sessionUpdates) ? args.sessionUpdates : [],
+        sessionRange: typeof args.sessionRange === "string" ? args.sessionRange : "",
+        ...(args.sessionRangeHours !== undefined
+          ? { sessionRangeHours: args.sessionRangeHours }
+          : {}),
+      });
+    } catch {
+      return toolFailure(
+        "apply_batch_failed",
+        "批量保存中途异常中断，部分 Bot 可能已写入。旧快照已清理，请刷新确认最新配置后重试。",
+      );
+    }
+  } finally {
+    snapshots.delete(snapshotId);
+  }
 }
 
 async function callTool(name, args) {
@@ -454,7 +475,11 @@ async function callTool(name, args) {
     );
   }
   if (name === "get_snapshot") return toolResult(await getSnapshot());
-  if (name === "apply_batch") return toolResult(await applyBatch(asObject(args)));
+  if (name === "apply_batch") {
+    const result = await applyBatch(asObject(args));
+    if (result && Array.isArray(result.content) && result.structuredContent) return result;
+    return toolResult(result);
+  }
   if (name === "get_session_targets") {
     const value = asObject(args);
     const keys = (Array.isArray(value.sessionKeys) ? value.sessionKeys : [])
@@ -546,6 +571,7 @@ async function callTool(name, args) {
       pinned: value.pinned,
       until: value.until,
       preset: value.preset,
+      restorePinnedIds: value.restorePinnedIds,
     });
     return toolResult(result, result.ok === false);
   }
@@ -596,12 +622,20 @@ async function callTool(name, args) {
     }
     pruneSnapshots();
     const snapshotId = typeof value.snapshotId === "string" ? value.snapshotId : "";
-    let snapshot = snapshotId ? snapshots.get(snapshotId) : null;
-    const port = snapshot?.port || await cli.resolvePort();
-    if (!snapshot) snapshot = await readSnapshot(cli, port);
+    const snapshot = snapshotId ? snapshots.get(snapshotId) : null;
+    let port = snapshot?.port || 0;
+    try {
+      port = await cli.resolvePort();
+    } catch {
+      port = snapshot?.port || 0;
+    }
+    if (!port) {
+      return toolFailure("bridge_error", "未找到正在运行的 Mira 本机实例，请先打开 Mira 桌面应用。");
+    }
+    const freshSnapshot = snapshot || await readSnapshot(cli, port);
     const result = await syncSessionModel(cli, {
       port,
-      snapshot,
+      snapshot: freshSnapshot,
       sessionKey,
       model,
       agent: typeof value.agent === "string" ? value.agent : "",
@@ -649,6 +683,7 @@ async function callTool(name, args) {
       uid: value.uid,
       userId: value.userId,
       display: typeof value.display === "string" ? value.display : "",
+      shell: typeof value.shell === "string" ? value.shell : "",
     }));
   }
   if (name === "set_bot_enabled") {

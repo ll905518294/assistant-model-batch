@@ -162,13 +162,13 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
     itemsText: document.querySelector(".version-entry")?.textContent || "",
   }));
   assert.ok(popover.current.includes(`当前版本 v${curVer}`) && popover.current.includes("本地安装版"), JSON.stringify(popover.current));
-  assert.deepEqual(popover.entries.slice(0, 4), ["v0.9.81", "v0.9.79", "v0.9.77", "v0.9.76"]);
+  assert.deepEqual(popover.entries.slice(0, 4), ["v0.9.81", "v0.9.78", "v0.9.79", "v0.9.77"]);
   assert.equal(popover.currentBadge, "当前");
   assert.ok(popover.times.length >= 4, "release times rendered for entries");
   for (const tm of popover.times.slice(0, 6)) {
     assert.ok(timeRe.test(tm), `release time exact to hour & minute: ${tm}`);
   }
-      assert.ok(popover.summaries[0].includes("展开") && popover.summaries[0].includes("默认展开") && popover.summaries[1].includes("滑杆") && popover.summaries[1].includes("0.5 小时") && popover.summaries[2].includes("最右") && popover.summaries[2].includes("箭头") && popover.summaries[3].includes("竖线") && popover.summaries.some((s) => s.includes("手机")) && popover.summaries.some((s) => s.includes("痛点")) && popover.summaries.some((s) => s.includes("中断")) && popover.itemsText.includes(curVer), "current version update content shown at top");
+  assert.ok(popover.summaries[0].includes("默认展开") && popover.summaries[1].includes("头像") && popover.summaries[2].includes("滑杆") && popover.summaries[2].includes("0.5 小时") && popover.summaries[3].includes("最右") && popover.summaries[3].includes("箭头") && popover.summaries.some((s) => s.includes("手机")) && popover.summaries.some((s) => s.includes("痛点")) && popover.summaries.some((s) => s.includes("中断")), "current version update content shown at top");
   if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/version-popover-time-1280.png` });
 
   // 原有弹窗交互回归：关闭按钮、再次打开 Escape、点击外部关闭

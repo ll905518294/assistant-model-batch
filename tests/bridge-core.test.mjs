@@ -18,6 +18,8 @@ import {
   imageMimeFromBytes,
   itemFromChatEvents,
   modelAllowedForCredit,
+  modelsSame,
+  normalizeModelId,
   openBotChat,
   openChatCard,
   openItemPage,
@@ -1259,6 +1261,25 @@ function makeMobileDomFake(onClickEvent, sink, opts = {}) {
       return { ok: true, shell: "mobile", result: { ok: false, error: `unknown ui command '${a.command}'` } };
     }
     if (a.action === "list") {
+      const sel = String(a.selector || "");
+      if (opts.emptyList) {
+        return { ok: true, shell: "mobile", result: { ok: true, matched: 0, elements: [] } };
+      }
+      if (opts.kindsOnly && sel === "[data-mx-kinds]") {
+        return {
+          ok: true, shell: "mobile",
+          result: {
+            ok: true, matched: 2,
+            elements: [
+              { role: "tab", text: opts.unreadTopicTab ? "话题未读" : "话题", selector: '[data-mx-kind="thread"]' },
+              { role: "tab", text: "全部", selector: '[data-mx-kind="all"]' },
+            ],
+          },
+        };
+      }
+      if (opts.kindsOnly && sel !== "[data-mx-kinds]") {
+        return { ok: true, shell: "mobile", result: { ok: true, matched: 0, elements: [] } };
+      }
       return {
         ok: true, shell: "mobile",
         result: {
@@ -1272,19 +1293,17 @@ function makeMobileDomFake(onClickEvent, sink, opts = {}) {
     }
     if (a.action === "click") {
       const sel = String(a.selector || "");
-      if (sel === "#filter-topics") state.topicTabOpen = true;
-      if (sel === "#filter-all") state.topicTabOpen = false;
+      onClickEvent?.(sel);
+      if (sel === "#filter-topics" || sel === '[data-mx-kind="thread"]') state.topicTabOpen = true;
+      if (sel === "#filter-all" || sel === '[data-mx-kind="all"]') state.topicTabOpen = false;
       if (sel.startsWith("[data-chat-thread-item=")) {
         state.threadOpened = true;
-        onClickEvent?.(sel);
       }
       if (sel.startsWith("[data-chat-room-row=")) {
         state.roomOpened = true;
-        onClickEvent?.(sel);
       }
       if (sel.startsWith("[data-chat-thread-summary=")) {
         state.threadOpened = true;
-        onClickEvent?.(sel);
       }
       return { ok: true, shell: "mobile", result: { ok: true, matched: 1, text: "clicked" } };
     }
@@ -1303,7 +1322,7 @@ function makeMobileDomFake(onClickEvent, sink, opts = {}) {
       matched = opts.summaryMissing ? 0 : (state.roomOpened ? 1 : 0);
       text = matched ? "1 条回复" : "";
     } else if (sel === "[data-chat-thread-view], [data-chat-thread-panel]") {
-      matched = state.threadOpened ? 1 : 0;
+      matched = (!opts.threadViewMissing && state.threadOpened) ? 1 : 0;
     }
     return { ok: true, shell: "mobile", result: { ok: true, matched, text } };
   };
@@ -1347,6 +1366,48 @@ async function testOpenMobileNativeViaInteractDirect() {
     assert.equal(r3.ok, false);
     assert.match(r3.error, /手机端消息列表中未找到/);
     assert.doesNotMatch(r3.error, /unknown ui command/);
+
+    // Topic tab with unread marker inside [data-mx-kinds] and no section container
+    const kindsClicked = [];
+    const fakeKinds = makeMobileDomFake((sel) => kindsClicked.push(sel), [], {
+      kindsOnly: true,
+      unreadTopicTab: true,
+    });
+    const rKinds = await openMobileNativeViaInteract(4970, {
+      room: "room-k", seq: 901, openThread: true, sleepImpl: async () => {},
+    }, { env, wsImpl: makeFakeWsClass(fakeKinds.onFrame, []) });
+    assert.equal(rKinds.ok, true);
+    assert.equal(rKinds.route, "mobile-thread-item");
+    assert.equal(rKinds.verified, true);
+    assert.ok(
+      kindsClicked.includes('[data-mx-kind="thread"]'),
+      `带未读文本的话题 tab 应点到 data-mx-kind: ${JSON.stringify(kindsClicked)}`,
+    );
+    assert.ok(kindsClicked.includes('[data-chat-thread-item="room-k#901"]'));
+
+    // List returns nothing -> direct doClick [data-mx-kind="thread"] fallback
+    const emptyClicked = [];
+    const fakeEmpty = makeMobileDomFake((sel) => emptyClicked.push(sel), [], { emptyList: true });
+    const rEmpty = await openMobileNativeViaInteract(4970, {
+      room: "room-e", seq: 902, openThread: true, sleepImpl: async () => {},
+    }, { env, wsImpl: makeFakeWsClass(fakeEmpty.onFrame, []) });
+    assert.equal(rEmpty.ok, true);
+    assert.equal(rEmpty.route, "mobile-thread-item");
+    assert.ok(emptyClicked.includes('[data-mx-kind="thread"]'));
+
+    // Thread view never appears -> ok:false with mobile_thread_unverified, never ok:true
+    const unverifiedClicked = [];
+    const fakeUnverified = makeMobileDomFake((sel) => unverifiedClicked.push(sel), [], {
+      threadViewMissing: true,
+    });
+    const rUnverified = await openMobileNativeViaInteract(4970, {
+      room: "room-u", seq: 77, openThread: true, sleepImpl: async () => {},
+    }, { env, wsImpl: makeFakeWsClass(fakeUnverified.onFrame, []) });
+    assert.equal(rUnverified.ok, false);
+    assert.equal(rUnverified.code, "mobile_thread_unverified");
+    assert.match(rUnverified.error, /未能确认已进入目标话题视图/);
+    assert.doesNotMatch(rUnverified.error, /unknown ui command/);
+    assert.ok(unverifiedClicked.includes('[data-chat-thread-item="room-u#77"]'));
   } finally {
     await fs.rm(tmpHome, { recursive: true, force: true });
   }
@@ -3201,4 +3262,477 @@ async function testSessionQueueMonitorPushAndDedupe() {
 
 testQueuePromptPreviews();
 await testSessionQueueMonitorPushAndDedupe();
+
+async function testAvatarUrlDoesNotPollutePreflightOrSave() {
+  const cli = makeFakeCli([makeAssistant()]);
+  const snapshot = await snapshotFrom(cli);
+  const withAvatar = {
+    ...snapshot,
+    assistants: snapshot.assistants.map((item) => ({
+      ...item,
+      avatarUrl: "data:image/png;base64,AAAA",
+    })),
+  };
+  const current = await cli.runJson(["--port", "4970", "call", "chatAssistants", "--args", "{}"]);
+  const pre = preflightUpdates(withAvatar, current.frames[0].assistants, [
+    { id: "matrix", model: "shared/model", effort: "high" },
+  ]);
+  assert.equal(pre.problems.length, 0, JSON.stringify(pre.problems));
+  assert.equal(pre.plans.length, 1);
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot: withAvatar,
+    updates: [{ id: "matrix", model: "shared/model", effort: "high" }],
+  });
+  assert.equal(result.ok, true, JSON.stringify(result));
+  const saveCall = cli.calls.filter((args) => args.includes("chatAssistantsSave")).at(-1);
+  const parsed = JSON.parse(saveCall[saveCall.indexOf("--args") + 1]);
+  assert.equal(Object.prototype.hasOwnProperty.call(parsed.upsert, "avatarUrl"), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(parsed.ifMatch, "avatarUrl"), false);
+}
+
+async function testAttentionDismissPinCompensation() {
+  const makePinnedRow = (id) => ({
+    id,
+    disposition: "pending",
+    pinned: true,
+    actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }],
+  });
+
+  const acts1 = [];
+  const pinnedState1 = { value: true };
+  const cli1 = makeTriageCli({
+    pending: [makePinnedRow("tr_comp1")],
+    onAct: (parsed) => {
+      acts1.push(parsed.act);
+      if (parsed.act.kind === "pin") {
+        pinnedState1.value = parsed.act.pinned === true;
+        return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: true, summary: "pin" }] };
+      }
+      return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: false, error: "io" }] };
+    },
+  });
+  const res1 = await actAttentionItem(cli1, 4970, { id: "tr_comp1", action: "dismiss" });
+  assert.equal(res1.ok, false);
+  assert.equal(res1.code, "io");
+  assert.equal(res1.pinRestored, true);
+  assert.match(res1.message, /已恢复原来的置顶状态/);
+  assert.equal(pinnedState1.value, true);
+  assert.deepEqual(acts1.map((a) => `${a.kind}:${a.pinned ?? ""}`), ["pin:false", "dismiss:", "pin:true"]);
+
+  const acts2 = [];
+  const cli2 = makeTriageCli({
+    pending: [makePinnedRow("tr_comp2")],
+    onAct: (parsed) => {
+      acts2.push(parsed.act);
+      if (parsed.act.kind === "pin" && parsed.act.pinned === true) {
+        return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: false, error: "io" }] };
+      }
+      if (parsed.act.kind === "pin") {
+        return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: true, summary: "unpinned" }] };
+      }
+      return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: false, error: "io" }] };
+    },
+  });
+  const res2 = await actAttentionItem(cli2, 4970, { id: "tr_comp2", action: "dismiss" });
+  assert.equal(res2.ok, false);
+  assert.equal(res2.code, "io");
+  assert.equal(res2.unpinned, true);
+  assert.equal(res2.pinRestored, false);
+  assert.match(res2.message, /原置顶已取消且未能自动恢复/);
+  assert.deepEqual(acts2.map((a) => `${a.kind}:${a.pinned ?? ""}`), ["pin:false", "dismiss:", "pin:true"]);
+
+  const cli3 = makeTriageCli({ pending: [makePinnedRow("tr_comp3")] });
+  const res3 = await actAttentionItem(cli3, 4970, { id: "tr_comp3", action: "dismiss" });
+  assert.equal(res3.ok, true);
+  assert.equal(res3.unpinned, true);
+  assert.equal(res3.wasPinned, true);
+
+  const acts4 = [];
+  const cli4 = makeTriageCli({
+    pending: [makePinnedRow("tr_comp4")],
+    onAct: (parsed) => {
+      acts4.push(parsed.act);
+      if (parsed.act.kind === "pin") {
+        return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: true, summary: "pin" }] };
+      }
+      throw new Error("socket dropped");
+    },
+  });
+  const res4 = await actAttentionItem(cli4, 4970, { id: "tr_comp4", action: "dismiss" });
+  assert.equal(res4.ok, false);
+  assert.equal(res4.code, "act-failed");
+  assert.equal(res4.pinRestored, true);
+  assert.match(res4.message, /socket dropped/);
+  assert.match(res4.message, /已恢复原来的置顶状态/);
+  assert.deepEqual(acts4.map((a) => a.kind), ["pin", "dismiss", "pin"]);
+}
+
+async function testWsErrorFrameAndCliFallback() {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "mira-cli-fallback-"));
+  const origWs = globalThis.WebSocket;
+  try {
+    const home = path.join(tmp, ".mirasim");
+    await fs.mkdir(path.join(home, "run"), { recursive: true });
+    await fs.writeFile(path.join(home, "run", "local-4970.token"), "tok\n", "utf8");
+
+    class ErrorFrameWs {
+      constructor() { this.handlers = {}; queueMicrotask(() => this.emit("open", {})); }
+      addEventListener(type, cb) { (this.handlers[type] ||= []).push(cb); }
+      emit(type, payload) { for (const cb of this.handlers[type] || []) cb(payload); }
+      send(raw) {
+        const frame = JSON.parse(raw);
+        queueMicrotask(() => this.emit("message", {
+          data: JSON.stringify({ type: "error", reqId: frame.reqId, message: "host rejected: bad args" }),
+        }));
+      }
+      close() {}
+    }
+    globalThis.WebSocket = ErrorFrameWs;
+    const cliErr = createCli({
+      env: { MIRASIM_HOME: home, MIRASIM_BRIDGE_TRANSPORT: "ws" },
+      exec: async () => { throw new Error("exec should not run"); },
+    });
+    const started = Date.now();
+    await assert.rejects(
+      cliErr.runJson([
+        "--port", "4970", "call", "triageAct", "--args",
+        JSON.stringify({ reqId: "fixed-err-1", act: { kind: "pin", id: "tr_1", pinned: true } }),
+      ], 4000),
+      /host rejected: bad args/,
+    );
+    assert.ok(Date.now() - started < 1000, "匹配 reqId 的 error 帧应迅速 reject 而非等满 timeout");
+
+    class MismatchWs extends ErrorFrameWs {
+      send(raw) {
+        const frame = JSON.parse(raw);
+        queueMicrotask(() => {
+          this.emit("message", { data: JSON.stringify({ type: "error", reqId: "other-request", message: "stale" }) });
+          this.emit("message", { data: JSON.stringify({ type: "triageView", reqId: frame.reqId, view: { pending: [] } }) });
+        });
+      }
+    }
+    globalThis.WebSocket = MismatchWs;
+    const cliMismatch = createCli({
+      env: { MIRASIM_HOME: home, MIRASIM_BRIDGE_TRANSPORT: "ws" },
+      exec: async () => { throw new Error("exec should not run"); },
+    });
+    const view = await cliMismatch.runJson([
+      "--port", "4970", "call", "triageView", "--args", JSON.stringify({ reqId: "fixed-view-1" }),
+    ], 4000);
+    assert.equal(view.frames[0].type, "triageView");
+
+    let socketFails = true;
+    const connections = { count: 0 };
+    class FlakyWs {
+      constructor() {
+        this.handlers = {};
+        connections.count += 1;
+        queueMicrotask(() => this.emit(socketFails ? "error" : "open", {}));
+      }
+      addEventListener(type, cb) { (this.handlers[type] ||= []).push(cb); }
+      emit(type, payload) { for (const cb of this.handlers[type] || []) cb(payload); }
+      send(raw) {
+        if (socketFails) return;
+        const frame = JSON.parse(raw);
+        queueMicrotask(() => {
+          if (frame.type === "chatAssistants") {
+            this.emit("message", { data: JSON.stringify({ type: "chatAssistantList", ok: true, reqId: frame.reqId, assistants: [] }) });
+          } else if (frame.type === "listSessions") {
+            this.emit("message", { data: JSON.stringify({ type: "sessions", sessions: [{ sessionKey: "codex:ws-1" }] }) });
+          }
+        });
+      }
+      close() {}
+    }
+    globalThis.WebSocket = FlakyWs;
+    const execCalls = [];
+    const cli = createCli({
+      env: { MIRASIM_HOME: home, MIRASIM_BRIDGE_TRANSPORT: "ws" },
+      exec: async (command, args) => {
+        execCalls.push(args);
+        if (args.includes("chatAssistants")) {
+          return { stdout: JSON.stringify({ ok: true, frames: [{ type: "chatAssistantList", ok: true, assistants: [] }] }) };
+        }
+        if (args.includes("sessions")) {
+          return { stdout: JSON.stringify([{ sessionKey: "codex:cli-1" }]) };
+        }
+        throw new Error(`unexpected exec: ${args.join(" ")}`);
+      },
+    });
+    const cached = await cli.resolvePort();
+    assert.equal(cached, 4970);
+    assert.equal(execCalls.length, 1);
+    const sessions = await cli.runJson(["--port", "4970", "sessions", "--limit", "300", "--full"], 2000);
+    assert.deepEqual(sessions, [{ sessionKey: "codex:cli-1" }]);
+    assert.ok(execCalls.some((args) => args.includes("sessions")));
+
+    execCalls.length = 0;
+    await assert.rejects(
+      cli.runJson([
+        "--port", "4970", "call", "setSessionModel", "--args",
+        JSON.stringify({ reqId: "w-1", sessionKey: "s", model: "m" }),
+      ], 2000),
+      /连接中断，未自动重试写操作/,
+    );
+    assert.equal(execCalls.length, 0, "写 atom 连接失败时绝不通过 CLI 重放");
+    const again = await cli.resolvePort();
+    assert.equal(again, 4970);
+    assert.equal(execCalls.length, 1, "写失败后 cachedPort 已清空，需要重新探测");
+  } finally {
+    globalThis.WebSocket = origWs;
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+}
+
+async function testSyncSessionModelFreshRead() {
+  assert.equal(modelsSame("account:acctA~m", "account:acctB~m"), false);
+  assert.equal(modelsSame("account:acctA~m", " ACCOUNT:acctA~M "), true);
+  assert.equal(normalizeModelId("account:acctA~m"), "account:accta~m");
+
+  const cli = makeFakeCli(
+    [makeAssistant()],
+    [makeSession({ sessionKey: "codex:fresh-unchanged", model: "group/mg-dgz" })],
+  );
+  const snapshot = await snapshotFrom(cli);
+  cli.sessions[0].model = "shared/model";
+  const unchanged = await syncSessionModel(cli, {
+    port: 4970,
+    snapshot,
+    sessionKey: "codex:fresh-unchanged",
+    model: "shared/model",
+    agent: "codex",
+  });
+  assert.equal(unchanged.ok, true, JSON.stringify(unchanged));
+  assert.equal(unchanged.unchanged, true);
+  assert.equal(unchanged.effortCleared, false);
+  assert.match(unchanged.message, /会话当前已是目标模型，未做修改/);
+  assert.equal(cli.calls.filter((args) => args.includes("setSessionModel")).length, 0);
+
+  const cli2 = makeFakeCli(
+    [makeAssistant()],
+    [makeSession({ sessionKey: "codex:fresh-write", model: "group/mg-dgz" })],
+  );
+  const snapshot2 = await snapshotFrom(cli2);
+  cli2.sessions[0].model = "gpt-6.2-sol";
+  const written = await syncSessionModel(cli2, {
+    port: 4970,
+    snapshot: snapshot2,
+    sessionKey: "codex:fresh-write",
+    model: "shared/model",
+    agent: "codex",
+  });
+  assert.equal(written.ok, true, JSON.stringify(written));
+  assert.equal(written.model, "shared/model");
+  assert.equal(cli2.sessions[0].model, "shared/model");
+  assert.equal(cli2.calls.filter((args) => args.includes("setSessionModel")).length, 1);
+
+  const cli3 = makeFakeCli(
+    [makeAssistant()],
+    [makeSession({ sessionKey: "codex:fresh-throw", model: "group/mg-dgz" })],
+  );
+  const snapshot3 = await snapshotFrom(cli3);
+  const originalRun3 = cli3.runJson;
+  cli3.runJson = async (args) => {
+    if (args.includes("sessions")) throw new Error("sessions down");
+    return originalRun3(args);
+  };
+  const before3 = cli3.calls.length;
+  const unavailable = await syncSessionModel(cli3, {
+    port: 4970,
+    snapshot: snapshot3,
+    sessionKey: "codex:fresh-throw",
+    model: "shared/model",
+    agent: "codex",
+  });
+  assert.equal(unavailable.ok, false);
+  assert.equal(unavailable.code, "session-list-unavailable");
+  assert.equal(unavailable.message, "暂时无法读取最新会话状态，请稍后重试");
+  assert.equal(
+    cli3.calls.slice(before3).filter((args) => args.includes("setSessionModel")).length,
+    0,
+  );
+}
+
+async function testApplyPartialOnSaveThrowAndTimeBudget() {
+  const cli = makeFakeCli([
+    makeAssistant(),
+    makeAssistant({ id: "developer", name: "Developer", uid: "ai-developer" }),
+  ]);
+  const originalRun = cli.runJson;
+  cli.runJson = async (args) => {
+    if (args.includes("chatAssistantsSave")) {
+      const parsed = JSON.parse(args[args.indexOf("--args") + 1]);
+      if (parsed.upsert?.id === "developer") {
+        cli.calls.push(args);
+        throw new Error("host dropped connection");
+      }
+    }
+    return originalRun(args);
+  };
+  const snapshot = await snapshotFrom(cli);
+  const result = await applyUpdates(cli, {
+    port: 4970,
+    snapshot,
+    updates: [
+      { id: "matrix", model: "shared/model", effort: "high" },
+      { id: "developer", model: "shared/model", effort: "high" },
+    ],
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "apply_failed");
+  assert.equal(result.partial, true);
+  assert.equal(result.applied, 1);
+  assert.equal(result.results.length, 2);
+  assert.equal(result.results[0].ok, true);
+  assert.equal(result.results[1].ok, false);
+  assert.equal(result.results[1].code, "save-failed");
+  assert.equal(cli.assistants[0].model, "shared/model");
+  assert.equal(cli.assistants[1].model, "group/mg-dgz");
+
+  const budgetCli = makeFakeCli(
+    [
+      makeAssistant(),
+      makeAssistant({ id: "developer", name: "Developer", uid: "ai-developer" }),
+    ],
+    [makeSession({ sessionKey: "codex:budget-session", model: "old/model" })],
+  );
+  const budgetSnapshot = await snapshotFrom(budgetCli);
+  const times = [0, 0, 1000];
+  const nowFn = () => (times.length ? times.shift() : 1000);
+  const before = budgetCli.calls.length;
+  const budgetResult = await applyUpdates(budgetCli, {
+    port: 4970,
+    snapshot: budgetSnapshot,
+    updates: [
+      { id: "matrix", model: "gpt-6.2-sol" },
+      { id: "developer", model: "shared/model" },
+    ],
+    sessionUpdates: [{ sessionKey: "codex:budget-session" }],
+    sessionRange: "1h",
+    maxDurationMs: 100,
+    nowFn,
+  });
+  assert.equal(budgetResult.ok, false);
+  assert.equal(budgetResult.code, "apply_failed");
+  assert.equal(budgetResult.partial, true);
+  assert.equal(budgetResult.stoppedEarly, true);
+  assert.equal(budgetResult.timeBudgetExceeded, true);
+  assert.match(budgetResult.message, /时间预算上限/);
+  assert.equal(budgetResult.results[0].ok, true);
+  assert.equal(budgetResult.results[1].ok, false);
+  assert.equal(budgetResult.results[1].code, "batch-time-budget");
+  assert.match(budgetResult.results[1].reason, /时间预算上限/);
+  assert.ok(
+    budgetResult.sessionSkips.some(
+      (skip) => skip.sessionKey === "codex:budget-session" && skip.code === "batch-time-budget",
+    ),
+  );
+  const after = budgetCli.calls.slice(before);
+  assert.equal(after.filter((args) => args.includes("chatAssistantsSave")).length, 1);
+  assert.equal(after.filter((args) => args.includes("setSessionModel")).length, 0);
+
+  // strict write-after verification uses normalized model comparison
+  const normCli = makeFakeCli([makeAssistant()], [
+    makeSession({ sessionKey: "codex:norm-session", model: "group/mg-dgz" }),
+  ]);
+  const normOriginal = normCli.runJson;
+  normCli.runJson = async (args) => {
+    const out = await normOriginal(args);
+    if (args.includes("chatAssistantsSave")) {
+      normCli.assistants[0].model = " SHARED/Model ";
+    }
+    return out;
+  };
+  const normSnapshot = await snapshotFrom(normCli);
+  normCli.sessions[0].model = " Group/MG-DGZ ";
+  const normResult = await applyUpdates(normCli, {
+    port: 4970,
+    snapshot: normSnapshot,
+    updates: [{ id: "matrix", model: "shared/model" }],
+    sessionUpdates: [{ sessionKey: "codex:norm-session" }],
+    sessionRange: "1h",
+  });
+  assert.equal(normResult.ok, true, JSON.stringify(normResult));
+  assert.equal(normResult.sessionApplied, 1);
+  assert.equal(normCli.sessions[0].model, "shared/model");
+}
+
+async function testOpenChatDesktopClientAndCliFallback() {
+  const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "mira-open-chat-extra-"));
+  await fs.mkdir(path.join(tmpHome, "run"), { recursive: true });
+  await fs.writeFile(path.join(tmpHome, "run", "local-4970.token"), "tok\n", "utf8");
+  const env = { MIRASIM_HOME: tmpHome };
+  try {
+    const noCli = {
+      env,
+      async runJson(args) { throw new Error(`Unexpected CLI: ${args.join(" ")}`); },
+    };
+    const wsNoDesktopClient = makeFakeWsClass(
+      () => ({ ok: false, shell: "desktop-client", error: "no 'desktop-client' shell attached to this server" }),
+      [],
+    );
+    const res = await openChatCard(noCli, 4970, {
+      room: "r", seq: 1, shell: "desktop-client", env, wsImpl: wsNoDesktopClient,
+    });
+    assert.equal(res.ok, false);
+    assert.match(res.message, /未注册可跳转的桌面壳/);
+    assert.doesNotMatch(res.message, /shell attached/);
+
+    const cliCalls = [];
+    const okCli = {
+      env,
+      async runJson(args) {
+        cliCalls.push(args);
+        return { ok: true, frames: [{ type: "shellOp", ok: true, result: { ok: true, text: "opened" } }] };
+      },
+    };
+    const wsConnectFail = makeFakeWsClass(
+      () => ({ ok: false, error: "无法连接 Mira 本机宿主" }),
+      [],
+    );
+    const viaCli = await openChatCard(okCli, 4970, { room: "r2", seq: 2, env, wsImpl: wsConnectFail });
+    assert.equal(viaCli.ok, true);
+    assert.equal(cliCalls.length, 1);
+    assert.ok(cliCalls[0].includes("shellOp"));
+
+    const dcCalls = [];
+    const dcCli = {
+      env,
+      async runJson(args) { dcCalls.push(args); throw new Error("should not call CLI"); },
+    };
+    const dcRes = await openChatCard(dcCli, 4970, {
+      room: "r3", seq: 3, shell: "desktop-client", env, wsImpl: wsConnectFail,
+    });
+    assert.equal(dcRes.ok, false);
+    assert.equal(dcCalls.length, 0);
+
+    const timeoutCalls = [];
+    const timeoutCli = {
+      env,
+      async runJson(args) {
+        timeoutCalls.push(args);
+        return { ok: true, frames: [{ type: "shellOp", ok: true, result: { ok: true } }] };
+      },
+    };
+    const wsTimeout = makeFakeWsClass(
+      () => ({ ok: false, error: "打开话题响应超时" }),
+      [],
+    );
+    const timeoutRes = await openChatCard(timeoutCli, 4970, { room: "r4", seq: 4, env, wsImpl: wsTimeout });
+    assert.equal(timeoutRes.ok, false);
+    assert.equal(timeoutCalls.length, 0);
+    assert.match(timeoutRes.message, /超时/);
+  } finally {
+    await fs.rm(tmpHome, { recursive: true, force: true });
+  }
+}
+
+await testAvatarUrlDoesNotPollutePreflightOrSave();
+await testAttentionDismissPinCompensation();
+await testWsErrorFrameAndCliFallback();
+await testSyncSessionModelFreshRead();
+await testApplyPartialOnSaveThrowAndTimeBudget();
+await testOpenChatDesktopClientAndCliFallback();
+
 console.log("bridge-core tests passed");

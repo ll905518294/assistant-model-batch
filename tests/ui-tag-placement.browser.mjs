@@ -31,7 +31,7 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
       "s-m1": { doing: "正在处理合并任务正文进展", state: "running" },
       "s-wait": { doing: "等待你确认下一步操作", state: "waiting" },
     },
-    sessionQueues: {}, badgesBySession: {}, tasksBySession: {}, costsBySession: {}, unreadKeys: [], todaySessions: [],
+    sessionQueues: {}, badgesBySession: {}, tasksBySession: { "s-m1": { thread: 88, room: "r1" } }, costsBySession: {}, unreadKeys: [], todaySessions: [],
   };
 
   const buildHtml = (liveData = live, itemsData = items, boardData = board) => {
@@ -236,6 +236,7 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
   const askBoard = {
     ...board,
     sessionMeta: { ...board.sessionMeta, "s-ask": { model: "m1", room: "r1", turns: 6 } },
+    tasksBySession: { ...(board.tasksBySession || {}), "s-ask": { thread: 99, room: "r1" } },
     progressBySession: { ...board.progressBySession, "s-ask": { doing: "正在编写合并任务的第二行正文进展", state: "running" } },
   };
   await mount(360, true, { live: askLive, items: askItems, board: askBoard });
