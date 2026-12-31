@@ -129,6 +129,9 @@ export async function runReplyAndExpandBrowserTest(page, { screenshotDir = "" } 
       const btn = row.querySelector('.detail-inline-reply-btn');
       return {
         btnText: btn.textContent,
+        identityHint: row.querySelector(".reply-identity-hint")?.textContent || "",
+        hintBeforeLine: Boolean(row.querySelector(".reply-identity-hint") && row.querySelector(".reply-identity-hint").nextElementSibling?.classList.contains("attention-reply-line")),
+        sendTitle: row.querySelector(".attention-reply-line .attention-btn.primary")?.title || "",
         inputH: inp.getBoundingClientRect().height,
         inputDisplay: getComputedStyle(inp).display,
         handleDisplay: getComputedStyle(row.querySelector('.merged-reply-handle')).display,
@@ -137,6 +140,9 @@ export async function runReplyAndExpandBrowserTest(page, { screenshotDir = "" } 
       };
     });
     assert.equal(openState.btnText, "收起回复框", `${width}px 打开后按钮文案应为收起回复框`);
+    assert.ok(openState.identityHint.includes("以你的身份回复到") && openState.identityHint.includes("room-m"), `回复框上方身份与目标提示: ${openState.identityHint}`);
+    assert.equal(openState.hintBeforeLine, true, "身份与目标提示位于输入框与发送按钮之前");
+    assert.ok(openState.sendTitle.includes("以你的身份") && openState.sendTitle.includes("room-m"));
     assert.ok(openState.inputH > 15 && openState.inputDisplay !== "none" && openState.handleDisplay !== "none", `输入框真实可见: ${JSON.stringify(openState)}`);
     assert.equal(openState.focused, true, "点开就地回复后输入框自动获得焦点");
     assert.ok(openState.sw <= openState.iw + 1, `${width}px 展开回复框无横向溢出`);
@@ -301,4 +307,21 @@ export async function runReplyAndExpandBrowserTest(page, { screenshotDir = "" } 
     await page.waitForFunction((n) => window.testState.chatCalls.length >= n, beforeChat + 1, { timeout: 1500 });
     assert.equal(await othOpen(), false, `${label} 单击标题文字仍只开聊天不切面板`);
   }
+
+  // 批量处理按钮上方身份与目标提示（编辑模式显示、纯净模式隐藏）
+  await setViewport(1280, false);
+  await mount("panel");
+  await page.click("#edit-mode-toggle");
+  await page.waitForFunction(() => document.body.classList.contains("edit-mode") || document.querySelector("#batch-apply-hint")?.hidden === false, undefined, { timeout: 5000 });
+  const batchHintInfo = await page.evaluate(() => {
+    const h = document.querySelector("#batch-apply-hint");
+    return { hidden: h.hidden, display: getComputedStyle(h).display, h: h.getBoundingClientRect().height, text: h.textContent, posBeforeApply: Boolean(h.compareDocumentPosition(document.querySelector("#apply")) & Node.DOCUMENT_POSITION_FOLLOWING) };
+  });
+  assert.equal(batchHintInfo.hidden, false, "编辑模式批量提示可见");
+  assert.notEqual(batchHintInfo.display, "none");
+  assert.ok(batchHintInfo.h > 10);
+  assert.ok(batchHintInfo.text.includes("以你的身份") && batchHintInfo.text.includes("目标"), `批量提示文案: ${batchHintInfo.text}`);
+  assert.equal(batchHintInfo.posBeforeApply, true, "批量身份与目标提示位于应用按钮之前");
+  await page.click("#view-mode-toggle");
+  await page.waitForFunction(() => document.querySelector("#batch-apply-hint")?.hidden === true, undefined, { timeout: 5000 });
 }

@@ -2498,6 +2498,7 @@ function enrichBoardAttentionItem(raw, context) {
     whoName: typeof raw.whoName === "string" ? raw.whoName.trim() : "",
     sessionKey: attentionSessionKey(raw),
     room: typeof origin.room === "string" ? origin.room.trim() : "",
+    roomName: typeof origin.roomName === "string" ? origin.roomName.trim() : "",
     seq: Number.isFinite(origin.seq) && origin.seq > 0 ? origin.seq : 0,
     bucket,
     waitState,

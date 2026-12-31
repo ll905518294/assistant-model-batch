@@ -6700,6 +6700,35 @@
       cursor: pointer;
       user-select: none;
     }
+
+    .reply-identity-hint {
+      font-size: 10px;
+      height: 14px;
+      line-height: 14px;
+      color: var(--muted-foreground, #64748b);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+      margin-bottom: 2px;
+      padding-left: 1px;
+    }
+    .batch-apply-hint {
+      grid-column: 1 / -1;
+      font-size: 10.5px;
+      height: 14px;
+      line-height: 14px;
+      color: var(--muted-foreground, #64748b);
+      margin: 3px 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: none;
+    }
+    .batch-apply-hint[hidden],
+    body:not(.edit-mode) .batch-apply-hint {
+      display: none !important;
+    }
 </style>
 </head>
 <body>
@@ -6913,6 +6942,7 @@
 
     </section>
 
+    <div id="batch-apply-hint" class="batch-apply-hint" hidden>以你的身份在本机执行批量处理</div>
     <section class="action-row" aria-label="保存">
       <div class="selection-actions">
         <button id="select-all" type="button">全选</button>
@@ -7486,6 +7516,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.65",
+          releasedAt: "2026-12-31 14:32",
+          summary: "落实社区审核意见：补齐令牌/文件/CLI 边界说明，回复与批量处理按钮前明示本人身份与目标",
+          items: [
+            "README「安全与边界」如实补充：读取本机 run/local-<端口>.token 令牌用于直连本机 WebSocket（官方插件 SDK 未开放对应能力）、只读访问会话接替记录/助手会话索引/未读标记/头像缓存文件、通过 mirasim ui-cli 子进程调用宿主原子，以及批量处理与回复均由宿主接口以你本人身份校验执行；",
+            "所有回复输入框（普通待办与合并行就地回复）上方固定显示「以你的身份回复到：目标房间 #序号」，悬停可见完整房间 ID 与目标位置，发送按钮 title 同步明示目标后再发送；",
+            "编辑模式底部批量「应用」按钮上方固定显示「以你的身份在本机执行 → 目标：…」（含 Bot 数量、名单摘要与同步会话数，悬停看详情）；顶栏「全部知道」图标 title/aria 同步明确以你的身份及具体知会范围。本版包含 0.9.64 收件箱同源实时进展与 0.9.63/0.9.62 全部内容。",
+          ],
+        },
         {
           version: "0.9.64",
           releasedAt: "2026-12-31 14:26",
@@ -9357,10 +9397,10 @@
         if (ackAll) {
           ackAll.hidden = !(fyiCount > 0 && (view === "all" || view === "action"));
           ackAll.disabled = Boolean(state.inboxActionBusy["batch:ack_many"]);
-          ackAll.setAttribute("aria-label", state.inboxActionBusy["batch:ack_many"] ? "正在全部收起" : `全部知道（${fyiCount} 条待你看）`);
+          ackAll.setAttribute("aria-label", state.inboxActionBusy["batch:ack_many"] ? "正在以你的身份收起知会" : `以你的身份全部知道（${fyiCount} 条待你看）`);
           ackAll.title = state.inboxActionBusy["batch:ack_many"]
-            ? "正在收起…"
-            : `把当前 ${fyiCount} 条「知会 / 待你看」标为知道了（不影响需要你回复的事项，可在 8 秒内撤销）`;
+            ? "正在以你的身份收起…"
+            : `以你的身份批量标为「知道了」：目标为当前列表中的 ${fyiCount} 条「知会 / 待你看」消息（不含等你回复事项；操作后 8 秒内可逐条撤销）`;
         }
 
         const p0 = state.inboxBoard?.p0;
@@ -12675,8 +12715,9 @@
                 "attention-btn primary",
                 sendLabel,
                 () => { void submitAttentionAction(item, "reply"); },
+                makeReplySendTitle(item),
               ));
-              handle.append(replyLine);
+              handle.append(replyIdentityHint(item), replyLine);
             }
 
             const extraLine = document.createElement("div");
@@ -12993,6 +13034,21 @@
         return { pairs, unmergedAttention: todo.filter((item) => !usedItems.has(item.id)) };
       }
 
+      function replyIdentityHint(item) {
+        const hint = document.createElement("div");
+        hint.className = "reply-identity-hint";
+        const target = item.roomName || item.room || "原事项话题";
+        const seqRef = item.thread || item.seq || 0;
+        const targetShort = `${target}${seqRef ? ` #${seqRef}` : ""}`;
+        hint.textContent = `以你的身份回复到：${targetShort}`;
+        hint.title = `将以你本人的身份，把下方输入框内容回复到「${target}」（房间 ${item.room || "未知"}${seqRef ? `，目标序号 ${seqRef}` : ""}）；点击发送或按 Enter 后生效`;
+        return hint;
+      }
+
+      function makeReplySendTitle(item) {
+        return `以你的身份发送回复到「${item.roomName || item.room || "原事项话题"}」（不是以 Bot 身份，发送后同步到目标话题）`;
+      }
+
       function isMergedReplyOpen(key, item) {
         if (Object.prototype.hasOwnProperty.call(state.mergedReplyOverride, key)) {
           return Boolean(state.mergedReplyOverride[key]);
@@ -13077,8 +13133,8 @@
             }
           });
           const sendLabel = busy && st?.mode === "reply" ? "发送中…" : st?.error && st?.mode === "reply" ? "重试发送" : "发送";
-          line.append(input, mkBtn("attention-btn primary", sendLabel, () => { void submitAttentionAction(item, "reply"); }));
-          handle.append(line);
+          line.append(input, mkBtn("attention-btn primary", sendLabel, () => { void submitAttentionAction(item, "reply"); }, makeReplySendTitle(item)));
+          handle.append(replyIdentityHint(item), line);
         }
         const extra = document.createElement("div");
         extra.className = "attention-extra-line";
@@ -15760,6 +15816,24 @@
             : plan.changes.length
               ? `应用到 ${plan.changes.length} 个 Bot`
               : "应用";
+
+        const batchHint = $("batch-apply-hint");
+        if (batchHint) {
+          batchHint.hidden = !state.editMode;
+          if (state.editMode) {
+            const names = (Array.isArray(plan.changes) ? plan.changes : [])
+              .slice(0, 4)
+              .map((entry) => entry?.name || entry?.title || entry?.id || entry?.botId || "")
+              .filter(Boolean);
+            const targetText = plan.changes.length
+              ? `${plan.changes.length} 个 Bot${names.length ? `（如 ${names.join("、")}${plan.changes.length > names.length ? " 等" : ""}）` : "（当前勾选卡片）"}`
+              : sessionCount
+                ? `${sessionCount} 个已选同步会话（Bot 默认模型不变）`
+                : "右侧勾选卡片的 Bot 模型及勾选会话（当前无待应用变更）";
+            batchHint.textContent = `以你的身份在本机执行 → 目标：${targetText}`;
+            batchHint.title = `批量按钮「${applyButton.textContent}」将以你本人的身份通过宿主接口修改/同步以下内容：${targetText}`;
+          }
+        }
 
         let helperText = "";
         if (state.applying) {
