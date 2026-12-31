@@ -6,7 +6,7 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
   const html = await readFile(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
   const now = Date.now();
   const snapshot = {
-    ok: true, canEdit: true, snapshotId: "tag-p-snap", pluginVersion: "0.9.54", pluginMode: "local",
+    ok: true, canEdit: true, snapshotId: "tag-p-snap", pluginVersion: "0.9.57", pluginMode: "local",
     supersededSessionKeys: [],
     assistants: [
       { id: "dev", name: "产品研发", agent: "codex", model: "m1", effort: "high", runnable: true, credit: "account", uid: "ai-dev", face: "star" },
@@ -100,6 +100,7 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
 
     return {
       stParentIsTitle: row.querySelector(".run-status").parentElement === row.querySelector(".run-sessions-title"),
+      titleBeforeTags: titleText.left < st.left - 1 && titleText.left < at.left - 1,
       atParentIsTitle: row.querySelector(".merged-att-state").parentElement === row.querySelector(".run-sessions-title"),
       metaHasNoTags: meta.querySelectorAll(".run-status, .merged-att-state").length === 0,
       stHeight: st.height, atHeight: at.height,
@@ -113,6 +114,7 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
       titleLeftOffset: titleText.left - rowR.left,
       doingTopBelowTitle: dr.top >= titleText.bottom - 1,
 
+      aTitleBeforeState: aTitle.left < aState.left - 1,
       aStateParentInfo: aInfo.querySelector(".attention-state") === aRow.querySelector(".attention-state") && aRow.querySelector(".attention-state").parentElement === aInfo,
       aDoingHasNoTag: aDoing.querySelectorAll(".attention-state").length === 0,
       aDoingFirstIsText: aDoing.firstElementChild === aRow.querySelector(".attention-doing-text"),
@@ -130,6 +132,8 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
 
   const assertDetail = (m, label) => {
     assert.equal(m.stParentIsTitle, true, `${label}: run-status 父容器应为第一行标题`);
+    assert.equal(m.titleBeforeTags, true, `${label}: 详细模式标签必须在标题文字后面（titleText.left < status.left）`);
+    assert.equal(m.aTitleBeforeState, true, `${label}: 普通待办标签也必须在标题文字后面`);
     assert.equal(m.atParentIsTitle, true, `${label}: merged-att-state 父容器应为第一行标题`);
     assert.equal(m.metaHasNoTags, true, `${label}: 第二行 meta 不应再有状态标签`);
     assert.ok(Math.abs(m.stHeight - 20) < 0.5 && Math.abs(m.atHeight - 20) < 0.5);
@@ -175,15 +179,35 @@ export async function runTagPlacementBrowserTest(page, { screenshotDir = "" } = 
         const parts = [r.querySelector(".run-id-slot"), r.querySelector(".run-status"), r.querySelector(".merged-att-state"), r.querySelector(".run-sessions-title-text")].map((el) => {
           const b = el.getBoundingClientRect(); return b.top + b.height / 2;
         });
+        const attR = [...document.querySelectorAll(".attention-row")].find((el) => el.querySelector(".attention-state"));
+        const attTitleLeft = attR.querySelector(".attention-title").getBoundingClientRect().left;
+        const attStateLeft = attR.querySelector(".attention-state").getBoundingClientRect().left;
         return {
+          titleLeft: r.querySelector(".run-sessions-title-text").getBoundingClientRect().left,
+          stLeft: r.querySelector(".run-status").getBoundingClientRect().left,
+          atLeft: r.querySelector(".merged-att-state").getBoundingClientRect().left,
+          attTitleLeft, attStateLeft,
           spread: Math.max(...parts) - Math.min(...parts),
           doingDisplay: getComputedStyle(r.querySelector(".run-doing-text")).display,
           sw: document.documentElement.scrollWidth, iw: window.innerWidth,
         };
       });
       assert.ok(compact.spread <= 2, `精简模式标签与标题仍单行对齐: ${compact.spread}`);
+      assert.ok(compact.titleLeft < compact.stLeft - 1 && compact.titleLeft < compact.atLeft - 1, `精简模式标题文字必须在状态标签前面: ${JSON.stringify(compact)}`);
+      assert.ok(compact.attTitleLeft < compact.attStateLeft - 1, `精简模式普通待办也是标题在前、标签在后: ${JSON.stringify(compact)}`);
+      if (screenshotDir) await page.screenshot({ path: path.join(screenshotDir, "tag-compact-order-360.png") });
       assert.equal(compact.doingDisplay, "none");
       assert.ok(compact.sw <= compact.iw + 1);
+      await page.click('.run-sessions-row[data-session-key="s-m1"] .detail-toggle');
+      await page.waitForSelector('.run-sessions-row[data-session-key="s-m1"] .run-detail-card');
+      const cardPos = await page.evaluate(() => {
+        const r = document.querySelector('.run-sessions-row[data-session-key="s-m1"]');
+        return r.querySelector(".run-detail-card").getBoundingClientRect().top >= r.querySelector(".run-sessions-title-text").getBoundingClientRect().bottom - 1;
+      });
+      assert.equal(cardPos, true, "精简模式展开详情卡时详情卡仍位于首行下方");
+      await page.click('.run-sessions-row[data-session-key="s-m1"] .detail-toggle');
+      await page.waitForFunction(() => !document.querySelector('.run-sessions-row[data-session-key="s-m1"] .run-detail-card'));
+
       await page.click("#sync-settings-toggle");
       await page.click("#density-detail-btn");
       await page.click("#sync-settings-close");

@@ -160,10 +160,9 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
     "运行 3",
   );
   assert.equal(
-    await page.evaluate(() => Number(getComputedStyle(
-      document.querySelector('[data-bot-id="ui-test"] .bot-open-btn'),
-    ).opacity)),
-    0,
+    await page.evaluate(() => document.querySelector('[data-bot-id="ui-test"] .bot-open-btn')),
+    null,
+    "0.9.57 已移除卡片右上角打开聊天小图标",
   );
   const pillStability = await page.evaluate(async () => {
     const before = document.querySelector('[data-bot-id="ui-test"] .run-pill');
@@ -271,32 +270,21 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
     dragHandleHover.handleRight <= dragHandleHover.avatarLeft + 1,
     `drag handle is not left of the avatar: ${JSON.stringify(dragHandleHover)}`,
   );
-  const openButtonHover = await page.evaluate(() => Number(getComputedStyle(
-    document.querySelector('[data-bot-id="ui-test-2"] .bot-open-btn'),
-  ).opacity));
-  assert.ok(openButtonHover > 0, "hovering the card did not reveal the open button");
-  await page.click('[data-bot-id="ui-test-2"] .bot-open-btn');
+  assert.equal(await page.evaluate(() => document.querySelectorAll(".bot-open-btn").length), 0, "no bot-open-btn icon in DOM");
+  const beforeTitleChat = await page.evaluate(() =>
+    window.testCalls.filter((item) => item.tool === "open_bot_chat" && item.args.id === "ui-test-2").length);
+  await page.dblclick('[data-bot-id="ui-test-2"] .bot-line');
   await page.waitForFunction(
-    () => window.testCalls.some((item) =>
-      item.tool === "open_bot_chat" && item.args.id === "ui-test-2"),
-    undefined,
-    { timeout: 5000 },
-  );
-  await page.evaluate(() => {
-    document.querySelector('[data-bot-id="ui-test-2"] .bot-open-btn').focus();
-  });
-  await page.keyboard.press("Enter");
-  await page.waitForFunction(
-    () => window.testCalls.filter((item) =>
-      item.tool === "open_bot_chat" && item.args.id === "ui-test-2").length >= 2,
-    undefined,
+    (before) => window.testCalls.filter((item) =>
+      item.tool === "open_bot_chat" && item.args.id === "ui-test-2").length === before + 1,
+    beforeTitleChat,
     { timeout: 5000 },
   );
   assert.equal(
     await page.evaluate(() =>
       Boolean(document.querySelector('[data-bot-id="ui-test-2"] .card-quick'))),
     false,
-    "pressing Enter on a card button opened the editor",
+    "编辑模式双击模型行打开聊天不会误开单卡编辑器",
   );
   await page.cdp("CSS.forcePseudoState", {
     nodeId: dragCard,

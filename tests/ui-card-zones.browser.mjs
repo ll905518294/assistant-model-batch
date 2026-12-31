@@ -6,7 +6,7 @@ export async function runCardZonesBrowserTest(page, { screenshotDir = "" } = {})
   const html = await readFile(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
   const now = Date.now();
   const snapshot = {
-    ok: true, canEdit: true, snapshotId: "card-zones-snap", pluginVersion: "0.9.50", pluginMode: "local",
+    ok: true, canEdit: true, snapshotId: "card-zones-snap", pluginVersion: "0.9.57", pluginMode: "local",
     supersededSessionKeys: [],
     assistants: [
       { id: "matrix", name: "Mira Bot", agent: "codex", model: "m1", effort: "high", runnable: true, credit: "account", uid: "ai-matrix", face: "mira" },
@@ -172,16 +172,14 @@ export async function runCardZonesBrowserTest(page, { screenshotDir = "" } = {})
     assert.equal(await devPanelOpen(), false, `${label} 收起态双击右侧不应被单击延时误展开`);
     assert.equal((await botChatCalls()).length, before + 1, `${label} 收起态双击右侧只打开一次聊天`);
 
-    // 5) 顶部小图标按钮 .bot-open-btn 原交互保持
-    before = (await botChatCalls()).length;
-    await page.click('.bot-card[data-bot-id="dev"] .bot-open-btn');
-    await page.waitForFunction((n) => window.testCalls.filter((c) => c.tool === "open_bot_chat").length >= n, before + 1, { timeout: 1500 });
-    assert.equal((await botChatCalls()).length, before + 1, `${label} 原 .bot-open-btn 图标按钮保持可用`);
-    assert.equal(await devPanelOpen(), false, `${label} 点 .bot-open-btn 不触发展开`);
+    // 5) 0.9.57 移除了右上角重复打开聊天图标：DOM 中不存在 .bot-open-btn，且既定交互不受影响
+    assert.equal(await page.evaluate(() => document.querySelectorAll(".bot-open-btn").length), 0, `${label} 右上角打开聊天小图标已清理`);
+    assert.equal(await page.evaluate(() => !document.querySelector(".bot-head-right")?.querySelector("svg")?.closest(".bot-open-btn")), true);
 
     if (width === 360) {
+      const beforeMobileOpen = (await botChatCalls()).length;
       await page.click('.bot-card[data-bot-id="dev"] .bot-title .bot-name');
-      await page.waitForFunction((n) => window.testCalls.filter((c) => c.tool === "open_bot_chat").length >= n, before + 2, { timeout: 1500 });
+      await page.waitForFunction((n) => window.testCalls.filter((c) => c.tool === "open_bot_chat").length >= n, beforeMobileOpen + 1, { timeout: 1500 });
       assert.equal(await devPanelOpen(), false, "手机左侧标题打开聊天不展开面板");
       const pm = await blankPoint();
       await singleClickAt(pm.x, pm.y);

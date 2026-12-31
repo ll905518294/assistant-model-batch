@@ -1373,48 +1373,6 @@
       flex: none;
     }
 
-    .bot-open-btn {
-      display: inline-grid;
-      width: 20px;
-      height: 20px;
-      min-height: 0;
-      padding: 0;
-      place-items: center;
-      flex: none;
-      border: 1px solid transparent;
-      border-radius: 6px;
-      background: transparent;
-      color: var(--muted-foreground);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .12s, background .12s, color .12s;
-    }
-
-    .bot-open-btn svg {
-      display: block;
-      width: 13px;
-      height: 13px;
-    }
-
-    .bot-open-btn:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--primary) 12%, transparent);
-      color: var(--primary);
-    }
-
-    .bot-card:hover .bot-open-btn,
-    .bot-card:focus-within .bot-open-btn,
-    .bot-open-btn:focus-visible {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    @media (hover: none) {
-      .bot-open-btn {
-        opacity: .72;
-        pointer-events: auto;
-      }
-    }
-
     .bot-switch {
       position: relative;
       width: 26px;
@@ -3677,7 +3635,6 @@
     .filter-grid input,
     .drag-handle,
     .disabled-toggle,
-    .bot-open-btn,
     .compare-field,
     .compare-new,
     .quick-trigger,
@@ -5997,24 +5954,24 @@
       flex: none;
     }
 
-    body.density-compact .run-sessions-row .run-status {
-      order: 2;
-      flex: none;
-    }
-
-    body.density-compact .run-sessions-row .merged-att-state {
-      order: 3;
-      flex: none;
-    }
-
     body.density-compact .run-sessions-row .run-sessions-title-text {
-      order: 4;
-      flex: 1 1 80px;
+      order: 2;
+      flex: 0 1 auto;
       min-width: 40px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       cursor: pointer;
+    }
+
+    body.density-compact .run-sessions-row .run-status {
+      order: 3;
+      flex: none;
+    }
+
+    body.density-compact .run-sessions-row .merged-att-state {
+      order: 4;
+      flex: none;
     }
 
     body.density-compact .run-sessions-row .run-plan-chip {
@@ -6075,19 +6032,19 @@
       flex: none;
     }
 
-    body.density-compact .attention-row .attention-state {
-      order: 2;
-      flex: none;
-    }
-
     body.density-compact .attention-row .attention-title {
-      order: 3;
-      flex: 1 1 60px;
+      order: 2;
+      flex: 0 1 auto;
       min-width: 40px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       cursor: pointer;
+    }
+
+    body.density-compact .attention-row .attention-state {
+      order: 3;
+      flex: none;
     }
 
     body.density-compact .attention-row .attention-doing-text,
@@ -6138,7 +6095,7 @@
     }
 
     body.density-compact .run-sessions-row .run-sessions-title-text {
-      flex: 1 1 50px;
+      flex: 0 1 auto;
       min-width: 36px;
     }
 
@@ -6166,7 +6123,7 @@
     }
 
     body.density-compact .run-sessions-row .run-sessions-title-text {
-      flex: 1 1 24px;
+      flex: 0 1 auto;
       min-width: 24px;
     }
 
@@ -6514,6 +6471,14 @@
       flex: 1 1 auto;
       min-width: 0;
       padding-left: 13px;
+    }
+
+    /* 0.9.56 非编辑精简模式禁止弹性换行（避免 flex-basis 分行把标签挤到第二行），短标题标签紧贴标题 */
+    body.density-compact:not(.edit-mode) .run-sessions-row:not(.detail-open) {
+      flex-wrap: nowrap;
+    }
+    body.density-compact .run-sessions-row .run-sessions-title-text {
+      flex: 0 1 auto;
     }
 </style>
 </head>
@@ -7300,6 +7265,35 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.57",
+          releasedAt: "2026-12-31 12:31",
+          summary: "移除卡片右上角重复的打开聊天小图标，界面更干净",
+          items: [
+            "删掉每张 Bot 卡片右上角的「打开聊天」外链小图标（原来悬停或触屏才显示的小方框图标）——现在直接单击左侧标题或头像就能打开该 Bot 聊天窗口，图标属于重复入口，去掉后卡片头部更清爽；",
+            "同步清理了该图标专属的创建代码、图标内嵌 SVG、悬停显示样式、无障碍标签和原位刷新时的相关维护逻辑，不留下无用占位或空白间距；",
+            "既定卡片交互全部保持不变：左侧标题/头像单击开聊天、右侧空白单击展开收起、右侧双击只打开聊天不误触展开，「话题 / 会话」、状态小标签和启停开关照常可用。",
+          ],
+        },
+        {
+          version: "0.9.56",
+          releasedAt: "2026-12-31 12:25",
+          summary: "精简模式短标题也紧贴状态标签，标签统一跟在标题文字后面",
+          items: [
+            "把精简模式里残留的标题弹性拉伸规则统一收齐，并在查看精简模式下用单行不换行布局（编辑模式保留操作栏换行），确保短标题时状态标签紧紧跟在标题文字后面（不隔大段空白也不掉下一行），长标题照旧省略号截断并完整保留标签；",
+            "普通待办行、合并行、运行行在精简与详细两种模式下顺序完全一致：彩色竖线 → 标题 → 状态标签（思考中/执行命令/待你看/等你回复）→ 右侧话题/会话或详情按钮。",
+          ],
+        },
+        {
+          version: "0.9.55",
+          releasedAt: "2026-12-31 12:22",
+          summary: "修正精简模式顺序：状态标签统一在标题文字后面而非前面",
+          items: [
+            "修正「标签跑到标题前面」的位置错误：之前详细模式已经是「竖线 → 标题 → 状态标签」，但精简模式（单行模式）的排序参数还是旧规则，把标签排到了标题前面。现在精简模式与详细模式完全一致——运行行、合并行、普通待办行统一为「彩色竖线 → 标题文字 → 状态标签（思考中/执行命令/待你看/等你回复）」；",
+            "标题过长时优先省略标题文字并保留完整状态标签，右侧「话题 / 会话」等按钮位置与点击功能不变，多个状态标签同时出现时按固定顺序并排、间距一致，手机 360px 窄屏不横向溢出；",
+            "补了两种模式下「标题坐标严格在标签左边」的自动化断言，防止以后调整样式再把顺序写反。",
+          ],
+        },
         {
           version: "0.9.54",
           releasedAt: "2026-12-31 12:07",
@@ -12577,6 +12571,7 @@
               ? "error"
               : "running";
         row.className = `run-sessions-row status-${tone}${mergedAttention ? " merged-state-row" : ""}`;
+        row.classList.toggle("detail-open", state.expandedDetailSessions.has(session.sessionKey));
         row.dataset.sessionKey = session.sessionKey;
         row.dataset.mergedAttentionId = mergedAttention ? mergedAttention.id : "";
 
@@ -13003,21 +12998,6 @@
         button.addEventListener("click", (event) => {
           event.stopPropagation();
           toggleBotEnabled(currentAssistant(assistant));
-        });
-        return button;
-      }
-
-      function makeBotOpenButton(assistant) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "bot-open-btn";
-        const label = `打开 ${assistant.name || assistant.id} 的对话`;
-        button.title = label;
-        button.setAttribute("aria-label", label);
-        button.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 4.5h4.5V9M15.2 4.8l-6 6M14.5 11.4v3.1a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        button.addEventListener("click", (event) => {
-          event.stopPropagation();
-          openBotChat(currentAssistant(assistant));
         });
         return button;
       }
@@ -14128,7 +14108,6 @@
             flag.classList.add("compact", "bot-status");
             right.append(flag);
           }
-          right.append(makeBotOpenButton(assistant));
 
           const runningForBot = runningSessionsFor(assistant);
           const attentionForBot = attentionFor(assistant);
@@ -14308,14 +14287,7 @@
           if (statusText) {
             const flag = makeBadge(statusText, statusTone);
             flag.classList.add("compact", "bot-status");
-            const openButton = right.querySelector(".bot-open-btn");
-            right.insertBefore(flag, openButton || right.firstChild);
-          }
-          const openButton = right.querySelector(".bot-open-btn");
-          if (openButton) {
-            const label = `打开 ${assistant.name || assistant.id} 的对话`;
-            openButton.title = label;
-            openButton.setAttribute("aria-label", label);
+            right.insertBefore(flag, right.firstChild);
           }
           content.querySelectorAll(".bot-line, .bot-compare").forEach((node) => node.remove());
           head.after(...makeCardInfoNodes(assistant, target, hasTarget, changed));
