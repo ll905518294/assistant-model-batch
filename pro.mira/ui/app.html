@@ -7300,6 +7300,16 @@
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.61",
+          releasedAt: "2026-12-31 13:24",
+          summary: "修复「待处理」筛选口径与计数：「待你看」和「等你回复」统一计入待处理，与卡片状态和数量一致",
+          items: [
+            "修复「待处理」筛选一直为空或漏项的问题：原先直接套用了收件箱内部「必须拍板/动作项 isAction」口径，普通「待你看」事项（isAction=false）被排除，导致卡片和顶部摘要显示「待你看 N」，切到「待处理」却找不到这些 Bot、标签角标也不显示数量；",
+            "现在「待处理」统一包含所有等待你处理的事项——既有「等你回复」，也有「待你看」；只显示拥有这些事项的 Bot，仅运行中或没有事项的 Bot 自动隐藏；",
+            "「待处理」标签上的数量角标改为当前可见 Bot 名下待处理事项总数（纯净模式下不含已停用 Bot 的事项），与卡片「待你看 / 等你处理」状态标签数量、切进「待处理」后实际看到的事项条数保持一致；处理完成或捞回后角标与列表同步增减。",
+          ],
+        },
+        {
           version: "0.9.59",
           releasedAt: "2026-12-31 12:58",
           summary: "区分用户手动中断与真实报错：无错误记录的中断会话不再误标红报错",
@@ -8347,9 +8357,22 @@
       }
 
       function attentionItemIsAction(item) {
-        if (!item) return false;
-        if (typeof item.isAction === "boolean") return item.isAction;
-        return attentionNeedsReply(item) || Number(item.priority) === 0 || item.waitState === "failed";
+        return Boolean(item);
+      }
+
+      function visibleBotAttentionItems() {
+        const byId = new Map();
+        for (const assistant of orderedAssistants()) {
+          if (!state.editMode && assistant.disabled) continue;
+          for (const item of attentionFor(assistant)) {
+            if (item?.id != null) byId.set(item.id, item);
+          }
+        }
+        return [...byId.values()];
+      }
+
+      function actionItemCount() {
+        return visibleBotAttentionItems().filter(attentionItemIsAction).length;
       }
 
       function attentionForView(assistant) {
@@ -8859,7 +8882,7 @@
         if (state.inboxBoard?.boardLead) bar.title = state.inboxBoard.boardLead;
         else bar.removeAttribute("title");
 
-        const actionCount = state.attentionItems.filter(attentionItemIsAction).length;
+        const actionCount = actionItemCount();
         const runningCount = state.liveSessions.filter((session) => isActiveLiveSession(session)).length;
         const snoozedCount = state.inboxBoard.kept?.length || 0;
         const setCount = (id, n) => {
@@ -13154,9 +13177,10 @@
         } else {
           text = "运行状态已关闭";
         }
-        if (state.attentionReady && state.attentionItems.length) {
-          const replyCount = state.attentionItems.filter((item) => attentionNeedsReply(item)).length;
-          const fyiOnlyCount = state.attentionItems.length - replyCount;
+        const summaryAttention = visibleBotAttentionItems();
+        if (state.attentionReady && summaryAttention.length) {
+          const replyCount = summaryAttention.filter((item) => attentionNeedsReply(item)).length;
+          const fyiOnlyCount = summaryAttention.length - replyCount;
           if (replyCount > 0) text += ` · 等你处理 ${replyCount}`;
           if (fyiOnlyCount > 0) text += ` · 待你看 ${fyiOnlyCount}`;
         }

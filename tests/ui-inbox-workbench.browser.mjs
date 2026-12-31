@@ -293,7 +293,8 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
   }));
   assert.equal(actionView.active, "true");
   assert.equal(actionView.runPanels, 0);
-  assert.deepEqual(actionView.attIds, ["tr_reply"]);
+  assert.deepEqual([...actionView.attIds].sort(), ["tr_fyi", "tr_reply"]);
+  assert.equal(await page.evaluate(() => document.querySelector("#inbox-count-action")?.textContent), " 2");
 
   await page.click('[data-inbox-view="running"]');
   const runningView = await page.evaluate(() => ({
