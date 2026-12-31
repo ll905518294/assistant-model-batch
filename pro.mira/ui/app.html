@@ -6514,6 +6514,140 @@
     body:not(.edit-mode) .bot-head .bot-title {
       min-width: 0;
     }
+
+    /* 0.9.60 临时操作反馈统一底部浮动提示栈：不挤压列表、不改变页面高度与滚动位置 */
+    .bottom-toast-stack {
+      position: fixed;
+      left: 50%;
+      bottom: max(10px, env(safe-area-inset-bottom, 0px));
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      width: min(460px, calc(100vw - 20px));
+      max-width: calc(100vw - 20px);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .inbox-undo-bar,
+    .op-toast-list {
+      position: static;
+      inset: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    .inbox-undo-item.op-toast-item,
+    .op-toast-item {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      min-width: 0;
+      min-height: 32px;
+      margin: 0;
+      padding: 5px 7px 5px 10px;
+      border: 1px solid var(--border, #d8dee6);
+      border-radius: 6px;
+      background: var(--background, #fff);
+      color: var(--foreground, #1f2328);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+    .inbox-undo-item.op-toast-item {
+      border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+    }
+    .op-toast-item.success {
+      border-color: color-mix(in srgb, var(--ok) 32%, var(--border));
+    }
+    .op-toast-item.error {
+      border-color: color-mix(in srgb, var(--bad) 38%, var(--border));
+    }
+    .op-toast-dot {
+      flex: none;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+    .op-toast-item.success .op-toast-dot {
+      background: var(--ok);
+    }
+    .op-toast-item.error .op-toast-dot {
+      background: var(--bad);
+    }
+    .inbox-undo-bar .undo-text,
+    .op-toast-item .op-toast-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .inbox-undo-item .inbox-undo-btn.op-toast-action {
+      flex: none;
+      height: 24px;
+      min-height: 24px;
+      max-height: 24px;
+      padding: 0 8px;
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--primary) 9%, var(--background));
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      pointer-events: auto;
+    }
+    .inbox-undo-item .inbox-undo-close.op-toast-close,
+    .op-toast-item .op-toast-close {
+      flex: none;
+      width: 22px;
+      min-width: 22px;
+      height: 22px;
+      min-height: 22px;
+      max-height: 22px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 14px;
+      line-height: 1;
+      box-shadow: none;
+      pointer-events: auto;
+    }
+    .inbox-undo-item .inbox-undo-btn.op-toast-action:hover {
+      background: color-mix(in srgb, var(--primary) 15%, var(--background));
+      color: var(--primary);
+    }
+    .inbox-undo-item .inbox-undo-close.op-toast-close:hover,
+    .op-toast-item .op-toast-close:hover {
+      background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+      color: var(--foreground);
+    }
+    .flow-toast {
+      bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + var(--bottom-toast-offset, 0px));
+    }
+    @media (max-width: 420px) {
+      .bottom-toast-stack {
+        bottom: max(8px, env(safe-area-inset-bottom, 0px));
+        width: calc(100vw - 16px);
+        max-width: calc(100vw - 16px);
+      }
+    }
 </style>
 </head>
 <body>
@@ -6611,11 +6745,6 @@
       </div>
 
       <div class="scroll-area">
-        <div id="inbox-undo-bar" class="inbox-undo-bar" role="status" hidden>
-          <span id="inbox-undo-text" class="undo-text"></span>
-          <button id="inbox-undo-btn" type="button" class="inbox-undo-btn">撤销</button>
-          <button id="inbox-undo-close" class="inbox-undo-close" type="button" aria-label="关闭撤销提示" title="关闭">×</button>
-        </div>
         <div id="inbox-p0-banner" class="inbox-banner" role="alert" hidden>
           <span class="p0-tag">紧急</span>
           <span id="inbox-p0-title" class="p0-title"></span>
@@ -6746,6 +6875,10 @@
   <svg id="flow-overlay" aria-hidden="true"></svg>
   <p id="flow-live" class="flow-live" aria-live="polite"></p>
   <div id="flow-toast" class="flow-toast" role="status" hidden></div>
+  <div id="bottom-toast-stack" class="bottom-toast-stack" aria-label="底部操作提示">
+    <div id="inbox-undo-bar" class="inbox-undo-bar" aria-label="可撤销操作" hidden></div>
+    <div id="op-toast-list" class="op-toast-list" aria-live="polite" hidden></div>
+  </div>
 
   <div id="sync-settings-overlay" class="guide-overlay sync-settings-overlay" hidden>
     <section class="guide-sheet sync-settings-sheet" role="dialog" aria-modal="true" aria-labelledby="sync-settings-title">
@@ -7256,7 +7389,8 @@
         expandedDetailSessions: new Set(),
         sessionToolBusy: {},
         inboxUndo: null,
-        inboxUndoTimer: null,
+        inboxUndoItems: [],
+        opToasts: [],
         inboxActionBusy: {},
         snoozeMenuFor: "",
         attentionActionStates: {},
@@ -7306,7 +7440,18 @@
           items: [
             "修复「待处理」筛选一直为空或漏项的问题：原先直接套用了收件箱内部「必须拍板/动作项 isAction」口径，普通「待你看」事项（isAction=false）被排除，导致卡片和顶部摘要显示「待你看 N」，切到「待处理」却找不到这些 Bot、标签角标也不显示数量；",
             "现在「待处理」统一包含所有等待你处理的事项——既有「等你回复」，也有「待你看」；只显示拥有这些事项的 Bot，仅运行中或没有事项的 Bot 自动隐藏；",
-            "「待处理」标签上的数量角标改为当前可见 Bot 名下待处理事项总数（纯净模式下不含已停用 Bot 的事项），与卡片「待你看 / 等你处理」状态标签数量、切进「待处理」后实际看到的事项条数保持一致；处理完成或捞回后角标与列表同步增减。",
+            "「待处理」标签上的数量角标与顶部摘要的「等你处理 / 待你看」计数统一取当前可见 Bot 名下的待办（纯净模式下不含已停用 Bot 的事项），与卡片「待你看 / 等你处理」标签数量、切进「待处理」后实际看到的事项条数保持一致；处理完成或捞回后角标、摘要与列表同步增减。",
+          ],
+        },
+        {
+          version: "0.9.60",
+          releasedAt: "2026-12-31 13:20",
+          summary: "操作反馈统一移到界面底部浮动提示，不挤压列表或引起跳动",
+          items: [
+            "「已处理 / 撤销 / 关闭」反馈条从列表上方移到界面底部浮动显示，不再占用列表空间或推动卡片位置；新增、关闭或自动消失提示时，列表高度、滚动位置和外框尺寸保持不变；",
+            "处理成功、失败与撤销恢复等临时反馈统一收口到底部轻提示栈：小圆角轻边框卡片带状态小圆点、关闭按钮与自动消失（成功 4 秒、失败 6.5 秒、撤销 8 秒），鼠标悬停或键盘聚焦时暂停计时，移开后继续；",
+            "连续快速处理多条事项时，各条撤销提示在底部并列堆叠且各自独立计时、独立撤销，不会再出现后一条覆盖前一条导致无法捞回的情况；单条提示移除后焦点与剩余按钮互不干扰；",
+            "底部提示栈与纸飞机流转提示自动错开高度，互不遮挡；360px 手机窄屏下提示宽度自适应屏幕、长文案省略并可悬停查看全文，不出现横向溢出。",
           ],
         },
         {
@@ -8403,23 +8548,249 @@
         return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
       }
 
-      function showInboxUndo({ ids, label }) {
-        if (!Array.isArray(ids) || !ids.length) return;
-        if (state.inboxUndoTimer) clearTimeout(state.inboxUndoTimer);
-        state.inboxUndo = { ids: [...ids], label: label || "已处理" };
-        state.inboxUndoTimer = setTimeout(() => {
-          state.inboxUndoTimer = null;
-          state.inboxUndo = null;
-          renderInboxBoardWidgets();
-        }, 8000);
-        renderInboxBoardWidgets();
+      const INBOX_UNDO_AUTO_DISMISS_MS = 8000;
+      const OP_TOAST_AUTO_DISMISS_MS = { success: 4000, info: 4000, error: 6500 };
+      const MAX_UNDO_STACK_ITEMS = 4;
+      const MAX_OP_TOAST_ITEMS = 4;
+      let bottomToastSeq = 0;
+      let bottomStackHover = false;
+      let bottomStackFocus = false;
+
+      function armBottomEntryTimer(entry, onExpire, ms) {
+        window.clearTimeout(entry.timer);
+        entry.remainingMs = ms;
+        entry.startedAt = Date.now();
+        entry.paused = false;
+        entry.timer = window.setTimeout(() => {
+          entry.timer = null;
+          entry.paused = false;
+          onExpire(entry.key);
+        }, ms);
       }
 
-      function hideInboxUndo() {
-        if (state.inboxUndoTimer) clearTimeout(state.inboxUndoTimer);
-        state.inboxUndoTimer = null;
-        state.inboxUndo = null;
-        renderInboxBoardWidgets();
+      function pauseBottomEntryTimer(entry) {
+        if (entry.paused || entry.timer == null) return;
+        window.clearTimeout(entry.timer);
+        entry.timer = null;
+        entry.remainingMs = Math.max(300, entry.remainingMs - (Date.now() - entry.startedAt));
+        entry.paused = true;
+      }
+
+      function resumeBottomEntryTimer(entry, onExpire) {
+        if (!entry.paused) return;
+        armBottomEntryTimer(entry, onExpire, entry.remainingMs);
+      }
+
+      function updateBottomTimerPause() {
+        const pause = bottomStackHover || bottomStackFocus;
+        for (const entry of state.inboxUndoItems) {
+          if (pause) pauseBottomEntryTimer(entry);
+          else resumeBottomEntryTimer(entry, dismissInboxUndo);
+        }
+        for (const item of state.opToasts) {
+          if (pause) pauseBottomEntryTimer(item);
+          else resumeBottomEntryTimer(item, dismissBottomToast);
+        }
+      }
+
+      function syncBottomToastOffset() {
+        const stack = $("bottom-toast-stack");
+        const height = stack ? stack.getBoundingClientRect().height : 0;
+        document.documentElement.style.setProperty(
+          "--bottom-toast-offset",
+          height > 1 ? `${Math.ceil(height) + 6}px` : "0px",
+        );
+      }
+
+      function buildBottomToastNode(item) {
+        const node = document.createElement("div");
+        node.className = `op-toast-item ${item.kind}`;
+        node.dataset.toastKey = item.key;
+        node.setAttribute("role", item.kind === "error" ? "alert" : "status");
+        const dot = document.createElement("span");
+        dot.className = "op-toast-dot";
+        dot.setAttribute("aria-hidden", "true");
+        const text = document.createElement("span");
+        text.className = "op-toast-text";
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "op-toast-close";
+        close.dataset.toastClose = item.key;
+        close.setAttribute("aria-label", "关闭提示");
+        close.title = "关闭";
+        close.textContent = "×";
+        node.append(dot, text, close);
+        return node;
+      }
+
+      function renderOpToasts() {
+        const list = $("op-toast-list");
+        if (!list) return;
+        const byKey = new Map([...list.children].map((node) => [node.dataset.toastKey, node]));
+        const keep = new Set(state.opToasts.map((item) => item.key));
+        for (const node of [...list.children]) {
+          if (!keep.has(node.dataset.toastKey)) node.remove();
+        }
+        state.opToasts.forEach((item, index) => {
+          let node = byKey.get(item.key);
+          if (!node) {
+            node = buildBottomToastNode(item);
+            byKey.set(item.key, node);
+          }
+          const textEl = node.querySelector(".op-toast-text");
+          if (textEl.textContent !== item.message) {
+            textEl.textContent = item.message;
+            textEl.title = item.message;
+          }
+          node.querySelector(".op-toast-close").dataset.toastClose = item.key;
+          if (list.children[index] !== node) list.insertBefore(node, list.children[index] || null);
+        });
+        list.hidden = state.opToasts.length === 0;
+        syncBottomToastOffset();
+      }
+
+      function showBottomToast(message, kind = "info") {
+        const text = String(message || "").trim();
+        if (!text) return "";
+        const tone = kind === "success" || kind === "error" ? kind : "info";
+        const item = {
+          key: `t${++bottomToastSeq}`,
+          message: text,
+          kind: tone,
+          timer: null,
+          remainingMs: OP_TOAST_AUTO_DISMISS_MS[tone],
+          startedAt: 0,
+          paused: false,
+        };
+        state.opToasts.push(item);
+        while (state.opToasts.length > MAX_OP_TOAST_ITEMS) {
+          const dropped = state.opToasts.shift();
+          window.clearTimeout(dropped?.timer);
+        }
+        renderOpToasts();
+        armBottomEntryTimer(item, dismissBottomToast, item.remainingMs);
+        updateBottomTimerPause();
+        return item.key;
+      }
+
+      function dismissBottomToast(key) {
+        const idx = state.opToasts.findIndex((entry) => entry.key === key);
+        if (idx < 0) return;
+        window.clearTimeout(state.opToasts[idx].timer);
+        state.opToasts.splice(idx, 1);
+        renderOpToasts();
+      }
+
+      function syncLegacyInboxUndo() {
+        const latest = state.inboxUndoItems.at(-1) || null;
+        state.inboxUndo = latest ? { ids: [...latest.ids], label: latest.label } : null;
+      }
+
+      function buildInboxUndoNode(entry) {
+        const node = document.createElement("div");
+        node.className = "inbox-undo-item op-toast-item";
+        node.dataset.undoKey = entry.key;
+        node.setAttribute("role", "status");
+        const text = document.createElement("span");
+        text.className = "undo-text op-toast-text";
+        const undoBtn = document.createElement("button");
+        undoBtn.type = "button";
+        undoBtn.className = "inbox-undo-btn op-toast-action";
+        undoBtn.dataset.undoAct = "undo";
+        undoBtn.textContent = "撤销";
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "inbox-undo-close op-toast-close";
+        close.dataset.undoAct = "close";
+        close.setAttribute("aria-label", "关闭撤销提示");
+        close.title = "关闭";
+        close.textContent = "×";
+        node.append(text, undoBtn, close);
+        return node;
+      }
+
+      function renderInboxUndoStack() {
+        const bar = $("inbox-undo-bar");
+        if (!bar) return;
+        const byKey = new Map([...bar.children].map((node) => [node.dataset.undoKey, node]));
+        const keep = new Set(state.inboxUndoItems.map((entry) => entry.key));
+        for (const node of [...bar.children]) {
+          if (!keep.has(node.dataset.undoKey)) node.remove();
+        }
+        state.inboxUndoItems.forEach((entry, index) => {
+          let node = byKey.get(entry.key);
+          if (!node) {
+            node = buildInboxUndoNode(entry);
+            byKey.set(entry.key, node);
+          }
+          const isLatest = index === state.inboxUndoItems.length - 1;
+          const text = node.querySelector(".undo-text");
+          if (text.textContent !== entry.label) {
+            text.textContent = entry.label;
+            text.title = entry.label;
+          }
+          const undoBtn = node.querySelector(".inbox-undo-btn");
+          const closeBtn = node.querySelector(".inbox-undo-close");
+          undoBtn.dataset.undoKey = entry.key;
+          closeBtn.dataset.undoKey = entry.key;
+          if (isLatest) {
+            text.id = "inbox-undo-text";
+            undoBtn.id = "inbox-undo-btn";
+            closeBtn.id = "inbox-undo-close";
+          } else {
+            text.removeAttribute("id");
+            undoBtn.removeAttribute("id");
+            closeBtn.removeAttribute("id");
+          }
+          if (bar.children[index] !== node) bar.insertBefore(node, bar.children[index] || null);
+        });
+        bar.hidden = state.inboxUndoItems.length === 0;
+        syncBottomToastOffset();
+      }
+
+      function showInboxUndo({ ids, label }) {
+        if (!Array.isArray(ids) || !ids.length) return;
+        const entry = {
+          key: `u${++bottomToastSeq}`,
+          ids: [...ids],
+          label: label || "已处理",
+          timer: null,
+          remainingMs: INBOX_UNDO_AUTO_DISMISS_MS,
+          startedAt: 0,
+          paused: false,
+        };
+        state.inboxUndoItems.push(entry);
+        while (state.inboxUndoItems.length > MAX_UNDO_STACK_ITEMS) {
+          const dropped = state.inboxUndoItems.shift();
+          window.clearTimeout(dropped?.timer);
+        }
+        armBottomEntryTimer(entry, dismissInboxUndo, entry.remainingMs);
+        syncLegacyInboxUndo();
+        renderInboxUndoStack();
+        updateBottomTimerPause();
+      }
+
+      function dismissInboxUndo(key) {
+        const idx = state.inboxUndoItems.findIndex((entry) => entry.key === key);
+        if (idx < 0) return;
+        window.clearTimeout(state.inboxUndoItems[idx].timer);
+        state.inboxUndoItems.splice(idx, 1);
+        syncLegacyInboxUndo();
+        renderInboxUndoStack();
+      }
+
+      function runInboxUndo(key) {
+        const idx = state.inboxUndoItems.findIndex((entry) => entry.key === key);
+        if (idx < 0) return;
+        const [entry] = state.inboxUndoItems.splice(idx, 1);
+        window.clearTimeout(entry.timer);
+        syncLegacyInboxUndo();
+        renderInboxUndoStack();
+        const ids = entry.ids;
+        void submitInboxExtraAction(
+          { action: ids.length === 1 ? "reopen" : "reopen_many", id: ids[0], ids },
+          { reopenIds: ids, silentUndo: true, fromUndo: true },
+        );
       }
 
       function closeSnoozeMenu() {
@@ -8479,21 +8850,21 @@
           const got = await space.service.call("mirasim", "act_inbox", payload);
           const data = unwrapServiceResult(got);
           if (got?.isError || data?.ok === false) {
+            const failText = data?.message || (payload.id ? "操作失败，请重试。" : "收件箱操作失败");
             if (payload.id) {
               state.attentionActionStates[payload.id] = {
                 busy: false,
                 mode: "inbox-extra",
-                error: data?.message || "操作失败，请重试。",
+                error: failText,
               };
-            } else {
-              space.ui?.toast?.(data?.message || "收件箱操作失败");
             }
+            showBottomToast(failText, "error");
             return;
           }
           if (payload.action === "pin") {
             const target = state.attentionItems.find((entry) => entry.id === payload.id);
             if (target) target.pinned = payload.pinned !== false;
-            space.ui?.toast?.(data?.message || (payload.pinned !== false ? "已置顶" : "已取消置顶"));
+            showBottomToast(data?.message || (payload.pinned !== false ? "已置顶" : "已取消置顶"), "success");
           } else if (meta.removeItemId) {
             state.handledAttentionAt[meta.removeItemId] = Date.now();
             state.attentionItems = state.attentionItems.filter((entry) => entry.id !== meta.removeItemId);
@@ -8516,7 +8887,7 @@
             const reopenSet = new Set(meta.reopenIds);
             state.inboxBoard.recent = (state.inboxBoard.recent || []).filter((row) => !reopenSet.has(row.id));
             state.inboxBoard.kept = (state.inboxBoard.kept || []).filter((row) => !reopenSet.has(row.id));
-            space.ui?.toast?.(data?.message || "已恢复待处理");
+            showBottomToast(data?.message || (meta.fromUndo ? "已撤销，已恢复待处理" : "已恢复待处理"), "success");
           } else if (payload.action === "ack_many" && Array.isArray(data?.ids)) {
             for (const id of data.ids) state.handledAttentionAt[id] = Date.now();
             const idSet = new Set(data.ids);
@@ -8529,7 +8900,7 @@
           state.attentionPollAt = 0;
           void pollAttention(true);
         } catch (error) {
-          space.ui?.toast?.(`操作失败：${serviceErrorText(error)}`);
+          showBottomToast(`操作失败：${serviceErrorText(error)}`, "error");
         } finally {
           delete state.inboxActionBusy[busyKey];
           renderLiveState();
@@ -8614,7 +8985,7 @@
           const got = await space.service.call("mirasim", actionTool, payload);
           const data = unwrapServiceResult(got);
           if (got?.isError || data?.ok === false) {
-            space.ui?.toast?.(data?.message || "操作未成功，请重试");
+            showBottomToast(data?.message || "操作未成功，请重试", "error");
             return;
           }
           if (kind === "unread") {
@@ -8629,11 +9000,11 @@
             const todayRow = (state.todaySessions || []).find((row) => row.sessionKey === sessionKey);
             if (todayRow) todayRow.archived = nextArchived;
           }
-          space.ui?.toast?.(data.message || (kind === "unread" ? "已更新未读标记" : "已更新归档状态"));
+          showBottomToast(data.message || (kind === "unread" ? "已更新未读标记" : "已更新归档状态"), "success");
           state.attentionPollAt = 0;
           void pollAttention(true);
         } catch (error) {
-          space.ui?.toast?.(`操作失败：${serviceErrorText(error)}`);
+          showBottomToast(`操作失败：${serviceErrorText(error)}`, "error");
         } finally {
           delete state.sessionToolBusy[sessionKey];
           renderLiveState();
@@ -8915,11 +9286,7 @@
           }
         }
 
-        const undoBar = $("inbox-undo-bar");
-        if (undoBar) {
-          undoBar.hidden = !state.inboxUndo;
-          if (state.inboxUndo) $("inbox-undo-text").textContent = state.inboxUndo.label;
-        }
+        renderInboxUndoStack();
 
         const keptPanel = $("inbox-kept-panel");
         if (keptPanel) {
@@ -9448,12 +9815,12 @@
 
       function previewFlowAnimation() {
         if (prefersReducedFlowMotion()) {
-          space.ui?.toast?.("任务流转动画已关闭，或系统开启了减少动态效果。");
+          showBottomToast("任务流转动画已关闭，或系统开启了减少动态效果。", "info");
           return;
         }
         const pair = previewFlowPair();
         if (!pair) {
-          space.ui?.toast?.("至少需要两个 Bot 才能预览流转动画。");
+          showBottomToast("至少需要两个 Bot 才能预览流转动画。", "info");
           return;
         }
         setSyncSettingsOpen(false);
@@ -11586,7 +11953,7 @@
         try {
           await space.ui.openSession(sessionKey);
         } catch (error) {
-          space.ui?.toast?.(`无法打开会话：${serviceErrorText(error)}`);
+          showBottomToast(`无法打开会话：${serviceErrorText(error)}`, "error");
         }
       }
 
@@ -11924,7 +12291,6 @@
           if (effectiveMode === "dismiss" && item.sessionKey) {
             markSessionErrorDismissed(item.sessionKey);
           }
-          space.ui?.toast?.(okMessage);
           showInboxUndo({
             ids: [itemId],
             label: `${effectiveMode === "reply" ? "已回复" : "已处理"}「${(item.title || "事项").slice(0, 24)}」`,
@@ -13150,7 +13516,7 @@
           if (local && data.assistant) local.disabled = data.assistant.disabled === true;
           await load({ preserveSelection: true });
         } catch (error) {
-          space.ui?.toast?.(serviceErrorText(error));
+          showBottomToast(serviceErrorText(error), "error");
         } finally {
           state.togglingBotId = "";
           if (!state.loading) renderLiveState();
@@ -14697,7 +15063,7 @@
       async function openTaskChat(room, seq) {
         const target = normalizeChatTarget(room, seq);
         if (!target) {
-          space.ui?.toast?.("该任务暂无可打开的话题位置");
+          showBottomToast("该任务暂无可打开的话题位置", "error");
           return;
         }
         try {
@@ -14712,7 +15078,7 @@
             throw new Error(data?.message || "打开任务话题失败");
           }
         } catch (error) {
-          space.ui?.toast?.(`无法打开话题：${serviceErrorText(error)}`);
+          showBottomToast(`无法打开话题：${serviceErrorText(error)}`, "error");
         }
       }
 
@@ -14720,7 +15086,7 @@
         if (!assistant || state.openingBotChatId) return;
         cancelPendingCardClick();
         if (!window.space?.service?.call) {
-          space.ui?.toast?.("当前 Mira 不支持打开 Bot 对话窗口");
+          showBottomToast("当前 Mira 不支持打开 Bot 对话窗口", "error");
           return;
         }
         state.openingBotChatId = assistant.id;
@@ -14737,7 +15103,7 @@
             throw new Error(data?.message || "无法打开 Bot 对话窗口");
           }
         } catch (error) {
-          space.ui?.toast?.(serviceErrorText(error));
+          showBottomToast(serviceErrorText(error), "error");
         } finally {
           state.openingBotChatId = "";
         }
@@ -15787,16 +16153,38 @@
         if (!ids.length) return;
         void submitInboxExtraAction({ action: "ack_many", ids }, { undoLabel: `已收起 ${ids.length} 条知会` });
       });
-      $("inbox-undo-btn")?.addEventListener("click", () => {
-        const ids = state.inboxUndo?.ids || [];
-        if (!ids.length) return;
-        hideInboxUndo();
-        void submitInboxExtraAction(
-          { action: ids.length === 1 ? "reopen" : "reopen_many", id: ids[0], ids },
-          { reopenIds: ids, silentUndo: true },
-        );
+      $("inbox-undo-bar")?.addEventListener("click", (event) => {
+        const btn = event.target.closest?.("[data-undo-act]");
+        if (!btn) return;
+        const key = btn.dataset.undoKey || btn.closest("[data-undo-key]")?.dataset.undoKey || "";
+        if (!key) return;
+        if (btn.dataset.undoAct === "close") dismissInboxUndo(key);
+        else runInboxUndo(key);
       });
-      $("inbox-undo-close")?.addEventListener("click", hideInboxUndo);
+      $("op-toast-list")?.addEventListener("click", (event) => {
+        const btn = event.target.closest?.("[data-toast-close]");
+        if (!btn) return;
+        dismissBottomToast(btn.dataset.toastClose || "");
+      });
+      const bottomStackEl = $("bottom-toast-stack");
+      bottomStackEl?.addEventListener("mouseenter", () => {
+        bottomStackHover = true;
+        updateBottomTimerPause();
+      });
+      bottomStackEl?.addEventListener("mouseleave", () => {
+        bottomStackHover = false;
+        updateBottomTimerPause();
+      });
+      bottomStackEl?.addEventListener("focusin", () => {
+        bottomStackFocus = true;
+        updateBottomTimerPause();
+      });
+      bottomStackEl?.addEventListener("focusout", () => {
+        setTimeout(() => {
+          bottomStackFocus = Boolean(bottomStackEl.contains(document.activeElement));
+          updateBottomTimerPause();
+        }, 0);
+      });
       $("inbox-p0-open")?.addEventListener("click", () => {
         const p0 = state.inboxBoard?.p0;
         if (p0?.room && p0?.seq) void openTaskChat(p0.room, p0.seq);

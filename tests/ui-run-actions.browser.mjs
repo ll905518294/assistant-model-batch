@@ -508,8 +508,8 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
   await page.evaluate(() => { window.testState.rejectOpenSession = true; });
   await page.click(".run-sessions-row:nth-child(2) .run-actions button:first-child");
   await page.waitForFunction(
-    () => window.testCalls.some((item) =>
-      item.tool === "toast" && item.message.includes("无法打开会话")),
+    () => [...document.querySelectorAll("#bottom-toast-stack .op-toast-item.error")]
+      .some((node) => node.textContent.includes("无法打开会话")),
     undefined,
     { timeout: 5000 },
   );
