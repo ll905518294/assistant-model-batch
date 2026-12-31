@@ -2935,6 +2935,7 @@ function extractInlineFunctions(names) {
 function testInlineWorkbenchRules() {
   const rules = extractInlineFunctions([
     "resolveAttentionAutoExpand",
+    "resolveReplyCardsDefaultOpen",
     "sessionIsActiveForDisplay",
     "sortActiveSessionsForDisplay",
     "botHasRelevantActivity",
@@ -2949,6 +2950,13 @@ function testInlineWorkbenchRules() {
   assert.equal(rules.resolveAttentionAutoExpand(false), false);
   assert.equal(rules.resolveAttentionAutoExpand({ enabled: false }), false);
   assert.equal(rules.resolveAttentionAutoExpand({ enabled: true }), true);
+  assert.equal(rules.resolveReplyCardsDefaultOpen(null), true);
+  assert.equal(rules.resolveReplyCardsDefaultOpen(undefined), true);
+  assert.equal(rules.resolveReplyCardsDefaultOpen({ version: 1 }), true);
+  assert.equal(rules.resolveReplyCardsDefaultOpen(false), false);
+  assert.equal(rules.resolveReplyCardsDefaultOpen(true), true);
+  assert.equal(rules.resolveReplyCardsDefaultOpen({ enabled: false }), false);
+  assert.equal(rules.resolveReplyCardsDefaultOpen({ enabled: true }), true);
 
   const now = 1_800_000_000_000;
   const hidden = new Set(["codex:replaced"]);

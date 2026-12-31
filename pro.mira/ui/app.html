@@ -7049,6 +7049,61 @@
       line-height: 1.3;
       font-variant-numeric: tabular-nums;
     }
+    .attention-row-toggle {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      border-radius: 4px;
+    }
+    .attention-row > .attention-handle[hidden] {
+      display: none !important;
+    }
+    .attention-reply-summary {
+      min-width: 0;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--foreground);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+    body.density-compact .attention-row.brief-open {
+      display: grid !important;
+      grid-template-columns: auto minmax(0, 1fr) auto auto 20px;
+      align-items: center;
+      column-gap: 5px;
+      row-gap: 4px;
+    }
+    body.density-compact .attention-row.brief-open .tree-bar-chip { grid-column: 1; grid-row: 1; }
+    body.density-compact .attention-row.brief-open .attention-title { grid-column: 2; grid-row: 1; min-width: 0; }
+    body.density-compact .attention-row.brief-open .attention-state { grid-column: 3; grid-row: 1; }
+    body.density-compact .attention-row.brief-open .attention-row-top .run-actions { grid-column: 4; grid-row: 1; }
+    body.density-compact .attention-row.brief-open .attention-row-toggle {
+      grid-column: 5;
+      grid-row: 1;
+      margin: 0;
+    }
+    body.density-compact .attention-row.brief-open > .attention-handle,
+    body.density-compact .attention-row.brief-open > .attention-brief-card {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      width: 100% !important;
+      min-width: 0;
+      margin: 0;
+    }
+    body.density-compact .attention-row.brief-open > .attention-handle {
+      display: grid !important;
+      padding-top: 3px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .attention-brief-toggle svg {
+        transition: none;
+      }
+    }
 </style>
 </head>
 <body>
@@ -7355,6 +7410,13 @@
               <span>默认开启：有「等你处理 / 待你看」时自动展开，关闭后尊重手动折叠。</span>
             </div>
             <button id="attention-auto-expand-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭待我处理会话自动展开" title="点击关闭待我处理会话自动展开"></button>
+          </div>
+          <div class="run-animation-setting">
+            <div class="run-animation-copy">
+              <strong>等你回答卡片默认展开</strong>
+              <span>默认开启：「等你回复 / 待拍板」行直接展开回复与选项；点行尾箭头收起后不被刷新重置。</span>
+            </div>
+            <button id="reply-cards-default-open-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭等你回答卡片默认展开" title="点击关闭等你回答卡片默认展开"></button>
           </div>
           <div class="run-animation-setting">
             <div class="run-animation-copy">
@@ -7777,6 +7839,7 @@
         runAnimation: true,
         runAutoExpand: true,
         attentionAutoExpand: true,
+        replyCardsDefaultOpen: true,
         attentionAutoExpandedOnce: false,
         attentionSignature: "",
         attentionDrafts: {},
@@ -7800,6 +7863,7 @@
         manualCollapsedAll: false,
         expandedDetailSessions: new Set(),
         expandedAttentionIds: new Set(),
+        attentionRowOpenOverrides: Object.create(null),
         sessionToolBusy: {},
         inboxUndo: null,
         inboxUndoItems: [],
@@ -7835,6 +7899,7 @@
       const RUN_ANIMATION_STORAGE_KEY = "assistant-model-batch.run-animation.v1";
       const RUN_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.run-auto-expand.v1";
       const ATTENTION_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.attention-auto-expand.v1";
+      const REPLY_CARDS_DEFAULT_OPEN_STORAGE_KEY = "assistant-model-batch.reply-cards-default-open.v1";
       const BOOST_ACTIVE_CARDS_STORAGE_KEY = "assistant-model-batch.boost-active-cards.v1";
       const INCLUDE_ARCHIVED_STORAGE_KEY = "assistant-model-batch.include-archived.v1";
       const DISMISSED_ERRORS_STORAGE_KEY = "assistant-model-batch.dismissed-errors.v1";
@@ -7848,6 +7913,17 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.81",
+          releasedAt: "2027-01-01 04:23",
+          summary: "「等你回复 / 待拍板」卡片补齐展开/收起，默认展开并可在设置中调节",
+          items: [
+            "「等你回复」及带决策选项的待办行补齐行尾最右侧展开/收起小箭头，与普通「待你看」行的箭头图标、20×20 点击热区、aria-expanded 状态语义和键盘 Enter/Space 操作完全统一；",
+            "默认展开回复框与选项操作区，无需先展开即可直接查看问题并输入回复；展开区同时展示完整问题说明（长文自动换行、限高滚动），精简模式下也能展开后直接回复；",
+            "设置「显示」分组新增「等你回答卡片默认展开」开关并持久化保存；手动收起或展开过的行在轮询、自动刷新与状态更新后保持原选择，输入草稿不丢；",
+            "待办行收起时隐藏回复操作区并同步 aria-expanded=false，360px/320px 窄屏下箭头贴最右且不横向溢出。"
+          ],
+        },
         {
           version: "0.9.79",
           releasedAt: "2027-01-01 03:58",
@@ -11325,6 +11401,42 @@
           : "点击开启待我处理会话自动展开";
       }
 
+      function resolveReplyCardsDefaultOpen(raw) {
+        if (typeof raw === "boolean") return raw;
+        if (raw && typeof raw === "object" && "enabled" in raw) return Boolean(raw.enabled);
+        return true;
+      }
+
+      async function loadReplyCardsDefaultOpen() {
+        try {
+          const raw = await space.storage?.get?.(REPLY_CARDS_DEFAULT_OPEN_STORAGE_KEY);
+          state.replyCardsDefaultOpen = resolveReplyCardsDefaultOpen(raw);
+        } catch {
+          state.replyCardsDefaultOpen = true;
+        }
+      }
+
+      async function persistReplyCardsDefaultOpen() {
+        try {
+          await space.storage?.set?.(REPLY_CARDS_DEFAULT_OPEN_STORAGE_KEY, {
+            version: 1,
+            enabled: state.replyCardsDefaultOpen === true,
+          });
+        } catch {}
+      }
+
+      function updateReplyCardsDefaultOpenToggle() {
+        const button = $("reply-cards-default-open-toggle");
+        if (!button) return;
+        const on = state.replyCardsDefaultOpen !== false;
+        button.setAttribute("aria-checked", on ? "true" : "false");
+        button.setAttribute(
+          "aria-label",
+          on ? "关闭等你回答卡片默认展开" : "开启等你回答卡片默认展开",
+        );
+        button.title = on ? "点击关闭等你回答卡片默认展开" : "点击开启等你回答卡片默认展开";
+      }
+
       function resolveBoostActiveCards(raw) {
         if (typeof raw === "boolean") return raw;
         if (raw && typeof raw === "object" && "enabled" in raw) return raw.enabled !== false;
@@ -12789,6 +12901,76 @@
         });
       }
 
+      function attentionRowPanelDomId(item) {
+        return `attention-row-panel-${String(item.id).replace(/\s+/g, "-")}`;
+      }
+
+      function attentionChooseActionsFor(item) {
+        return (Array.isArray(item?.actions) ? item.actions : [])
+          .filter((entry) =>
+            entry.kind !== "dismiss"
+            && entry.id !== "dismiss"
+            && entry.risk !== "high",
+          )
+          .slice(0, 2);
+      }
+
+      function attentionRowIsBriefKind(item) {
+        return !attentionNeedsReply(item) && attentionChooseActionsFor(item).length === 0;
+      }
+
+      function isAttentionRowExpanded(item) {
+        const overrides = state.attentionRowOpenOverrides || {};
+        if (Object.prototype.hasOwnProperty.call(overrides, item.id)) return Boolean(overrides[item.id]);
+        if (attentionRowIsBriefKind(item)) return state.expandedAttentionIds.has(item.id);
+        return state.replyCardsDefaultOpen !== false;
+      }
+
+      function setAttentionRowExpanded(item, open) {
+        if (!state.attentionRowOpenOverrides || typeof state.attentionRowOpenOverrides !== "object") {
+          state.attentionRowOpenOverrides = Object.create(null);
+        }
+        const keys = Object.keys(state.attentionRowOpenOverrides);
+        if (keys.length >= 300 && !Object.prototype.hasOwnProperty.call(state.attentionRowOpenOverrides, item.id)) {
+          delete state.attentionRowOpenOverrides[keys[0]];
+        }
+        state.attentionRowOpenOverrides[item.id] = Boolean(open);
+        if (open) state.expandedAttentionIds.add(item.id);
+        else state.expandedAttentionIds.delete(item.id);
+      }
+
+      function makeAttentionRowToggleButton(item, expanded) {
+        const isBrief = attentionRowIsBriefKind(item);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "attention-icon-btn attention-brief-toggle attention-row-toggle";
+        button.dataset.attentionRowToggle = item.id;
+        button.dataset.attentionBriefToggle = item.id;
+        button.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+        button.title = expanded
+          ? (isBrief ? "收起概况（收起详情与判断区）" : "收起回复与操作区（再点可重新展开）")
+          : (isBrief ? "展开概况：浏览完整说明后直接判断「可以收掉」或「留言调整」" : "展开回复与操作区：查看完整问题并直接回复");
+        button.setAttribute("aria-label", isBrief
+          ? (expanded ? "收起概况" : `展开概况：${item.title || item.id}`)
+          : (expanded ? "收起回复与操作区" : `展开回复与操作区：${item.title || item.id}`));
+        button.setAttribute("aria-expanded", expanded ? "true" : "false");
+        button.setAttribute("aria-controls", attentionRowPanelDomId(item));
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (button.disabled) return;
+          const rowEl = button.closest(".attention-row");
+          const keepFocus = document.activeElement === button || Boolean(rowEl?.contains(document.activeElement));
+          button.focus();
+          setAttentionRowExpanded(item, !expanded);
+          renderLiveState();
+          if (keepFocus) {
+            const freshRow = document.querySelector(`.attention-row[data-attention-id="${CSS.escape(String(item.id))}"]`);
+            freshRow?.querySelector(".attention-row-toggle")?.focus();
+          }
+        });
+        return button;
+      }
+
       function attentionNeedsReply(item) {
         return item?.bucket === "must_decide" || item?.waitState === "asking";
       }
@@ -13099,7 +13281,7 @@
             item.suggestedReplies || [],
             item.pinned === true,
             state.inboxActionBusy[item.id] || "",
-            state.expandedAttentionIds.has(item.id),
+            isAttentionRowExpanded(item),
             item.sessionKey ? (state.sessionMeta?.[item.sessionKey]?.preview || "") : "",
           ]),
           states: items.map((item) => state.attentionActionStates[item.id] || null),
@@ -13274,35 +13456,11 @@
           });
           doing.append(pinBtn, snoozeBtn);
 
-          const chooseActions = (Array.isArray(item.actions) ? item.actions : [])
-            .filter((entry) =>
-              entry.kind !== "dismiss"
-              && entry.id !== "dismiss"
-              && entry.risk !== "high",
-            )
-            .slice(0, 2);
+          const chooseActions = attentionChooseActionsFor(item);
 
           if (!needsReply && chooseActions.length === 0) {
-            const briefOpen = state.expandedAttentionIds.has(item.id);
-            const briefBtn = document.createElement("button");
-            briefBtn.type = "button";
-            briefBtn.className = "attention-icon-btn attention-brief-toggle";
-            briefBtn.dataset.attentionBriefToggle = item.id;
-            briefBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
-            briefBtn.title = briefOpen ? "收起概况（收起详情与判断区）" : "展开概况：浏览完整说明后直接判断「可以收掉」或「留言调整」";
-            briefBtn.setAttribute("aria-label", briefOpen ? "收起概况" : `展开概况：${item.title || item.id}`);
-            briefBtn.setAttribute("aria-expanded", briefOpen ? "true" : "false");
-            briefBtn.addEventListener("click", (event) => {
-              event.stopPropagation();
-              const hadFocus = document.activeElement === briefBtn;
-              if (state.expandedAttentionIds.has(item.id)) state.expandedAttentionIds.delete(item.id);
-              else state.expandedAttentionIds.add(item.id);
-              renderLiveState();
-              if (hadFocus) {
-                const freshRow = document.querySelector(`.attention-row[data-attention-id="${CSS.escape(String(item.id))}"]`);
-                freshRow?.querySelector(".attention-brief-toggle")?.focus();
-              }
-            });
+            const briefOpen = isAttentionRowExpanded(item);
+            const briefBtn = makeAttentionRowToggleButton(item, briefOpen);
             const ackWrap = document.createElement("span");
             ackWrap.className = "attention-doing-actions";
             ackWrap.append(makeInlineAckIconButton(
@@ -13317,6 +13475,7 @@
             if (briefOpen) {
               const card = document.createElement("div");
               card.className = "attention-brief-card";
+              card.id = attentionRowPanelDomId(item);
               card.addEventListener("click", (event) => event.stopPropagation());
 
               const summaryText = attentionBriefSummaryText(item);
@@ -13395,10 +13554,24 @@
               row.append(card);
             }
           } else {
+            const rowOpen = isAttentionRowExpanded(item);
+            const briefBtn = makeAttentionRowToggleButton(item, rowOpen);
+            doing.append(briefBtn);
             row.append(doing);
+            row.classList.toggle("brief-open", rowOpen);
             const handle = document.createElement("div");
             handle.className = "attention-handle";
+            handle.id = attentionRowPanelDomId(item);
+            handle.hidden = !rowOpen;
             handle.addEventListener("click", (event) => event.stopPropagation());
+            const handleSummaryText = attentionBriefSummaryText(item);
+            const cleanRowTitle = cleanAttentionBriefText(item.title);
+            if (handleSummaryText && handleSummaryText !== cleanRowTitle) {
+              const summaryEl = document.createElement("div");
+              summaryEl.className = "attention-reply-summary";
+              summaryEl.textContent = handleSummaryText;
+              handle.append(summaryEl);
+            }
             let replyInput = null;
             if (needsReply) {
               const replyLine = document.createElement("div");
@@ -16560,6 +16733,7 @@
       function render({ skipRows = false } = {}) {
         updateEditModeUi();
         updateAttentionAutoExpandToggle();
+        updateReplyCardsDefaultOpenToggle();
         updateBoostActiveCardsToggle();
         renderAgentFilter();
         renderModelAndEffort();
@@ -17200,6 +17374,12 @@
         void persistBoostActiveCards();
         renderLiveState();
       });
+      $("reply-cards-default-open-toggle")?.addEventListener("click", () => {
+        state.replyCardsDefaultOpen = !state.replyCardsDefaultOpen;
+        updateReplyCardsDefaultOpenToggle();
+        void persistReplyCardsDefaultOpen();
+        renderLiveState();
+      });
       $("density-mode-group")?.addEventListener("click", (event) => {
         const btn = event.target.closest?.("[data-density]");
         if (!btn) return;
@@ -17417,6 +17597,7 @@
           runAnimation: state.runAnimation,
           runAutoExpand: state.runAutoExpand,
           attentionAutoExpand: state.attentionAutoExpand,
+          replyCardsDefaultOpen: state.replyCardsDefaultOpen,
           boostActiveCards: state.boostActiveCards,
           flowAnimation: state.flowAnimation,
           multiColumn: state.multiColumn,
@@ -17464,6 +17645,7 @@
         await loadRunAnimation();
         await loadRunAutoExpand();
         await loadAttentionAutoExpand();
+        await loadReplyCardsDefaultOpen();
         await loadBoostActiveCards();
         await loadIncludeArchived();
         await loadDismissedErrors();
@@ -17472,6 +17654,7 @@
         await loadFlowAnimation();
         await loadCardLayout();
         updateAttentionAutoExpandToggle();
+        updateReplyCardsDefaultOpenToggle();
         updateBoostActiveCardsToggle();
         updateIncludeArchivedToggle();
         updateEditModeUi();
@@ -17497,6 +17680,7 @@
             loadRunAnimation(),
             loadRunAutoExpand(),
             loadAttentionAutoExpand(),
+            loadReplyCardsDefaultOpen(),
             loadBoostActiveCards(),
             loadIncludeArchived(),
             loadDismissedErrors(),
