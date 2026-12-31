@@ -134,7 +134,7 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
     barRemoved: !document.querySelector("#session-tools-bar"),
     oldBtnsGone: !document.querySelector("#range-today, #range-active, #include-archived-btn"),
     collapseBtnGone: !document.querySelector("#collapse-all-btn"),
-    headerBtnCount: document.querySelectorAll(".pane-actions button").length,
+    headerBtnCount: document.querySelectorAll(".pane-actions button:not([hidden])").length,
     headerHeights: [".pane-actions #search-toggle", ".pane-actions #guide-toggle", ".pane-actions #refresh", ".pane-actions #sync-settings-toggle"].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().height)),
     rowTailClutterGone: !document.querySelector(".run-sessions-row .unread-toggle, .run-sessions-row .archive-toggle"),
     headerOverlap: (() => {
@@ -267,7 +267,7 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
   const coarseHead = await page.evaluate(() => {
     const head = document.querySelector(".pane-heading").getBoundingClientRect();
     const actions = document.querySelector(".pane-actions").getBoundingClientRect();
-    const hs = [...document.querySelectorAll(".pane-actions .icon-btn, .pane-actions .guide-btn")].map((b) => Math.round(b.getBoundingClientRect().height));
+    const hs = [...document.querySelectorAll(".pane-actions .icon-btn:not([hidden]), .pane-actions .guide-btn:not([hidden])")].map((b) => Math.round(b.getBoundingClientRect().height));
     return { overlap: head.right > actions.left + 0.5, hs, sw: document.documentElement.scrollWidth };
   });
   assert.equal(coarseHead.overlap, false, "coarse header title/icon no overlap");

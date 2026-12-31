@@ -98,6 +98,48 @@ export async function runPollResilienceBrowserTest(page) {
   assert.ok(!runPillInfo.label.includes("T-") && runPillInfo.title.length > 0, "run pill shows count only on face");
   assert.ok(runPillInfo.expanded === "true" || runPillInfo.expanded === "false");
 
+  // 1a-2) 取消 bot 组、状态分段上移合并一行（含全部知道图标按钮出现时也不溢出）
+  const toolbarInfo = await page.evaluate(() => {
+    const tb = document.querySelector(".list-toolbar").getBoundingClientRect();
+    const mode = document.querySelector("#mode-switch").getBoundingClientRect();
+    const bar = document.querySelector("#inbox-view-bar").getBoundingClientRect();
+    const chips = [...document.querySelectorAll("#inbox-view-bar [data-inbox-view]")].map((el) => ({
+      v: el.dataset.inboxView,
+      top: el.getBoundingClientRect().top,
+      h: Math.round(el.getBoundingClientRect().height),
+    }));
+    return {
+      scopeGone: !document.querySelector("#bot-scope-row") && !document.querySelector("#bot-scope-all") && !document.querySelector("#bot-scope-related"),
+      barInToolbar: Boolean(document.querySelector(".list-toolbar > #inbox-view-bar")),
+      barIsSegment: document.querySelector("#inbox-view-bar").classList.contains("segmented-group"),
+      order: chips.map((c) => c.v),
+      sameTop: chips.every((c) => Math.abs(c.top - mode.top) <= 2),
+      heights: [...new Set(chips.map((c) => c.h))],
+      tbH: Math.round(tb.height),
+      barLeftAfterMode: bar.left >= mode.right - 1,
+      tbSW: document.querySelector(".list-toolbar").scrollWidth,
+      tbCW: document.querySelector(".list-toolbar").clientWidth,
+      docSW: document.documentElement.scrollWidth,
+      summaryWrapOverflow: (() => { const el = document.querySelector('#bot-summary'); return el.scrollHeight - el.clientHeight; })(),
+      ackVisible: !document.querySelector("#inbox-ack-all-btn").hidden,
+    };
+  });
+  assert.equal(toolbarInfo.scopeGone, true);
+  assert.equal(toolbarInfo.barInToolbar && toolbarInfo.barIsSegment, true);
+  assert.deepEqual(toolbarInfo.order, ["all", "action", "running", "snoozed", "recent"]);
+  assert.equal(toolbarInfo.sameTop, true, `merged toolbar all on one row: ${JSON.stringify(toolbarInfo)}`);
+  assert.deepEqual(toolbarInfo.heights, [24]);
+  assert.equal(toolbarInfo.barLeftAfterMode, true);
+  assert.ok(toolbarInfo.tbSW <= toolbarInfo.tbCW + 1 && toolbarInfo.docSW <= 360, `360 toolbar no overflow: ${JSON.stringify(toolbarInfo)}`);
+  assert.equal(toolbarInfo.ackVisible, true, "ack-all icon shown when fyi items exist");
+  assert.ok(toolbarInfo.summaryWrapOverflow <= 3, `header summary stays single-line without wrap clipping: ${toolbarInfo.summaryWrapOverflow}`);
+
+  // 状态决定 Bot 显示范围：全部含主 Bot（无待办也显示），待处理/进行中只含有对应项的 Bot
+  await page.click('[data-inbox-view="action"]');
+  await page.waitForFunction(() => !document.querySelector('[data-bot-id="matrix"]') && Boolean(document.querySelector('[data-bot-id="dev"]')), undefined, { timeout: 5000 });
+  await page.click('[data-inbox-view="all"]');
+  await page.waitForFunction(() => Boolean(document.querySelector('[data-bot-id="matrix"]')), undefined, { timeout: 5000 });
+
   // 1b) 轮次常驻显示、20px 等高、未知不显示、随轮询自动更新
   await page.waitForSelector('.run-sessions-row[data-session-key="s-run"] .row-turns-chip', { timeout: 5000 });
   const turnInit = await page.evaluate(() => {
@@ -244,6 +286,7 @@ export async function runPollResilienceBrowserTest(page) {
     assert.ok(layout.doingExtendsPastChatLeft, `doing text uses space under topic buttons at ${width}: ${JSON.stringify(layout)}`);
     assert.equal(layout.metaBottomAfterChat, true, `line2 meta sits below line1 buttons without overlap: ${JSON.stringify(layout)}`);
     assert.ok(layout.docSW <= width + 1, `no horizontal overflow at ${width}: ${layout.docSW}`);
+    assert.ok(await page.evaluate(() => document.querySelector(".list-toolbar").scrollWidth <= document.querySelector(".list-toolbar").clientWidth + 1), `toolbar no overflow at ${width}`);
   }
   await page.cdp("Emulation.setDeviceMetricsOverride", { width: 360, height: 900, deviceScaleFactor: 1, mobile: false });
   await new Promise((r) => setTimeout(r, 120));
@@ -263,7 +306,7 @@ export async function runPollResilienceBrowserTest(page) {
       nameText: nameEl.textContent,
       titleOverflow: titleEl.scrollWidth - titleEl.clientWidth,
       titleText: titleEl.textContent,
-      headIcons: document.querySelectorAll(".pane-actions button").length,
+      headIcons: document.querySelectorAll(".pane-actions button:not([hidden])").length,
       editRowTitleWidth: (() => { const t = document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-sessions-title-text'); return t ? t.getBoundingClientRect().width : 0; })(),
       editRowHeight: Math.round(document.querySelector('.run-sessions-row[data-session-key="s-run"]').getBoundingClientRect().height),
       overlap: heading.right > actions.left + 0.5,
@@ -274,7 +317,7 @@ export async function runPollResilienceBrowserTest(page) {
   assert.ok(editInfo.nameOverflow <= 1, `bot name not crushed in edit mode: ${JSON.stringify(editInfo)}`);
   assert.equal(editInfo.titleText, "Bot工作台");
   assert.ok(editInfo.titleOverflow <= 1, `header title full visible: ${JSON.stringify(editInfo)}`);
-  assert.equal(editInfo.headIcons, 4);
+  assert.ok(editInfo.headIcons >= 4 && editInfo.headIcons <= 5, `visible header icons 4 or 5 with conditional ack: ${editInfo.headIcons}`);
   assert.equal(editInfo.overlap, false);
   assert.ok(editInfo.docSW <= 360);
 

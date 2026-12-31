@@ -26,6 +26,8 @@
 - 并行任务尚未定稿的细节（动画参数、布局开关等）写入稳定原则，不把临时值写死；最终以合入后的实现核对。
 - 提交信息用中文；未明确要求时不 push、不发布、不改生产或部署配置。
 
+- **单行筛选工具栏约定（0.9.41）**：不再有「全部 BOT / 相关 BOT」控件与 `state.botScope`（`bot-scope.v1` 不再读取，不要再加回）；`visibleAssistants()` 完全由 `state.inboxView` 决定范围——`all` 显示全部 Bot，`action`/`running` 只显示有对应事项的 Bot，`snoozed`/`recent` 返回 false 改用 `#inbox-kept-panel`/`#inbox-recent-panel` 专用列表。`#inbox-view-bar` 位于 `.list-toolbar` 内且带 `.segmented-group` 类（与 `#mode-switch` 同行并排，按钮统一 24px 高小圆角，勿改回独立 `.inbox-view-bar` 长条）。`#inbox-ack-all-btn` 在 `.pane-actions`（顶栏图标组内，`#refresh` 之前）是复用 `.icon-btn` 的纯 SVG 图标按钮，仅在 `fyiCount > 0` 时显示（`[hidden]` 配 `display:none !important` 防被 `.icon-btn` display 覆盖），禁止对其写 `textContent` 覆盖 SVG；0.9.41 覆盖样式统一放在 `</head>` 前最后一个 `<style>` 块，防止被后置样式块覆盖。
+
 ## 项目结构
 
 - `plugin.json`：Mira 插件清单；服务工具为 `get_snapshot`、`apply_batch`、`get_session_targets`、`get_session_items`、`get_attention`、`reply_attention`、`act_attention`、`get_inbox_board`、`act_inbox`、`mark_session`、`archive_session`、`sync_session_model`、`open_chat`、`open_bot_chat`、`set_bot_enabled`。就地回复/处理走宿主正式 `triageAct`（`reply` / `dismiss` / 校验归属且非 high-risk 的 `choose`），不要伪造 `author`/`userToken`。

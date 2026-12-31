@@ -267,14 +267,16 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     }),
   }));
   const ackBtnRect = await page.evaluate(() => {
-    const b = document.querySelector("#inbox-ack-all-btn");
     const bar = document.querySelector("#inbox-view-bar");
-    if (!b || b.hidden || !bar) return null;
-    const r = b.getBoundingClientRect();
     const br = bar.getBoundingClientRect();
-    return { right: r.right, barRight: br.right, barScrollW: bar.scrollWidth, barClientW: bar.clientWidth };
+    return {
+      barScrollW: bar.scrollWidth, barClientW: bar.clientWidth,
+      chipCount: bar.querySelectorAll("[data-inbox-view]").length,
+      allInsideBar: [...bar.querySelectorAll("[data-inbox-view]")].every((el) => el.getBoundingClientRect().right <= br.right + 1),
+      ackInHeader: Boolean(document.querySelector(".pane-actions > #inbox-ack-all-btn")),
+    };
   });
-  assert.ok(ackBtnRect && ackBtnRect.right <= ackBtnRect.barRight + 0.5 && ackBtnRect.barScrollW <= ackBtnRect.barClientW + 1, `ack-all button clipped: ${JSON.stringify(ackBtnRect)}`);
+  assert.ok(ackBtnRect.barScrollW <= ackBtnRect.barClientW + 1 && ackBtnRect.allInsideBar && ackBtnRect.chipCount === 5 && ackBtnRect.ackInHeader, `merged filter group clean: ${JSON.stringify(ackBtnRect)}`);
   assert.ok(mobile.pageWidth <= mobile.innerWidth + 1, JSON.stringify(mobile));
   assert.ok(mobile.rows.every((r) => r.overflow <= 1 && r.metaBelowTitle && r.noOverlap), JSON.stringify(mobile));
 
@@ -413,7 +415,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
       coarse: matchMedia("(pointer: coarse)").matches,
       docSW: document.documentElement.scrollWidth,
       innerW: window.innerWidth,
-      iconHeights: heights([...document.querySelectorAll(".pane-actions button")]),
+      iconHeights: heights([...document.querySelectorAll(".pane-actions button:not([hidden])")]),
       badgeSizes: rows.map((r) => {
         const b = r.querySelector(".run-id-slot").getBoundingClientRect();
         return { w: Math.round(b.width), h: Math.round(b.height) };
@@ -426,17 +428,17 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
       queueInMeta: Boolean(document.querySelector(".run-sessions-meta .run-queue-chip")),
       toolbarSameRow: Math.abs(
         document.querySelector("#mode-switch").getBoundingClientRect().top
-        - document.querySelector("#bot-scope-row").getBoundingClientRect().top,
+        - document.querySelector("#inbox-view-bar").getBoundingClientRect().top,
       ) <= 2,
       toolbarNoOverflow: document.querySelector(".list-toolbar").scrollWidth <= document.querySelector(".list-toolbar").clientWidth + 1,
       replySameRow: Math.abs(inputRect.top - btnRect.top) <= 2,
       replyBtnHeight: Math.round(btnRect.height),
-      iconBorderWidths: [...new Set([...document.querySelectorAll(".pane-actions button")].map((el) => getComputedStyle(el).borderTopWidth))],
+      iconBorderWidths: [...new Set([...document.querySelectorAll(".pane-actions button:not([hidden])")].map((el) => getComputedStyle(el).borderTopWidth))],
     };
   });
   assert.equal(touch.coarse, true);
   assert.ok(touch.docSW <= touch.innerW, JSON.stringify(touch));
-  assert.ok(touch.iconHeights.length === 4 && touch.iconHeights.every((h) => Math.abs(h - touch.iconHeights[0]) <= 1 && h <= 32), `icon heights not uniform: ${JSON.stringify(touch.iconHeights)}`);
+  assert.ok(touch.iconHeights.length >= 4 && touch.iconHeights.length <= 5 && touch.iconHeights.every((h) => Math.abs(h - touch.iconHeights[0]) <= 1 && h <= 32), `icon heights not uniform: ${JSON.stringify(touch.iconHeights)}`);
   assert.ok(touch.badgeSizes.every((b) => b.w === 8 && b.h <= 20), `badges stretched: ${JSON.stringify(touch.badgeSizes)}`);
   assert.ok(touch.runBtnHeights.every((h) => h <= 23), `run buttons too tall on touch: ${touch.runBtnHeights}`);
   assert.ok(touch.titleInfo.every((t) => !t.text.startsWith("↪") && t.w >= 70), `titles crushed: ${JSON.stringify(touch.titleInfo)}`);
@@ -476,7 +478,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
       const runL2 = [...document.querySelectorAll(".run-sessions-row")].map((row) =>
         spread(hs([...row.querySelectorAll(".run-sessions-meta .run-status, .run-sessions-meta .run-queue-chip")])),
       );
-      const chipHs = hs([...document.querySelectorAll(".inbox-view-chip, #inbox-ack-all-btn:not([hidden])")]);
+      const chipHs = hs([...document.querySelectorAll(".inbox-view-chip")]);
       const segHs = hs([...document.querySelectorAll(".list-toolbar .segmented-group button")]);
       const comboHs = hs([...document.querySelectorAll(".action-pane .combo-button")]);
       const bottomHs = hs([...document.querySelectorAll(".selection-actions button, #apply")]);

@@ -2209,7 +2209,6 @@ function extractInlineFunctions(names) {
 
 function testInlineWorkbenchRules() {
   const rules = extractInlineFunctions([
-    "resolveBotScope",
     "resolveAttentionAutoExpand",
     "sessionIsActiveForDisplay",
     "sortActiveSessionsForDisplay",
@@ -2219,11 +2218,6 @@ function testInlineWorkbenchRules() {
     "resolveAssistantIconSpec",
     "workbenchVisibility",
   ]);
-  assert.equal(rules.resolveBotScope(null), "related");
-  assert.equal(rules.resolveBotScope(undefined), "related");
-  assert.equal(rules.resolveBotScope({}), "related");
-  assert.equal(rules.resolveBotScope("all"), "all");
-  assert.equal(rules.resolveBotScope({ mode: "all" }), "all");
   assert.equal(rules.resolveAttentionAutoExpand(null), true);
   assert.equal(rules.resolveAttentionAutoExpand(undefined), true);
   assert.equal(rules.resolveAttentionAutoExpand({ version: 1 }), true);
@@ -2310,10 +2304,10 @@ function testInlineWorkbenchRules() {
     assert.ok(block.includes("overflow: visible"), `${selector} overflow`);
   }
   assert.ok(html.indexOf('id="view-mode-toggle"') < html.indexOf('id="edit-mode-toggle"'));
-  assert.ok(html.indexOf('id="bot-scope-all"') < html.indexOf('id="bot-scope-related"'));
-  assert.ok(html.indexOf('id="edit-mode-toggle"') < html.indexOf('id="bot-scope-all"'));
+  assert.ok(!html.includes('id="bot-scope-row"') && !html.includes('id="bot-scope-all"') && !html.includes('id="bot-scope-related"'), "bot scope segmented control removed");
+  assert.ok(html.indexOf('id="edit-mode-toggle"') < html.indexOf('id="inbox-view-bar"'), "view bar merged into list toolbar beside mode switch");
   assert.ok(html.indexOf('id="refresh"') < html.indexOf('id="sync-settings-toggle"'));
-  assert.ok(html.indexOf('id="bot-scope-related"') < html.indexOf('class="scroll-area"'));
+  assert.ok(html.indexOf('id="inbox-view-bar"') < html.indexOf('class="scroll-area"'));
   const modePos = html.indexOf('id="mode-switch"');
   const headerActionsPos = html.indexOf('class="pane-actions"');
   assert.ok(modePos > headerActionsPos, "查看/编辑标签组在标题栏下方的工具行内");

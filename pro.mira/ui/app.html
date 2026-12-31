@@ -2868,6 +2868,7 @@
       width: 5px;
       height: 5px;
     }
+
   </style>
   <style>
     body {
@@ -5823,6 +5824,104 @@
       display: none;
     }
   </style>
+  <style>
+    /* 0.9.41：取消全部/相关 BOT 组，状态筛选上移合并成一行 */
+    .list-toolbar {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 4px;
+      margin: 2px 0 5px;
+    }
+
+    .list-toolbar .segmented-group {
+      padding: 1px;
+      gap: 1px;
+      flex: none;
+    }
+
+    .list-toolbar #inbox-view-bar {
+      display: inline-flex;
+      margin: 0 0 0 auto;
+      padding: 1px;
+      gap: 1px;
+      overflow: visible;
+      flex-wrap: nowrap;
+      border: 1px solid color-mix(in srgb, var(--border) 92%, var(--muted-foreground));
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--muted-foreground) 11%, var(--card));
+    }
+
+    .list-toolbar .segmented-group button,
+    .list-toolbar #inbox-view-bar .inbox-view-chip,
+    .list-toolbar #inbox-view-bar .inbox-view-chip.active {
+      height: 24px;
+      min-height: 24px;
+      max-height: 24px;
+      padding: 0 3px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1;
+      box-shadow: none;
+      white-space: nowrap;
+      gap: 1px;
+    }
+
+    .list-toolbar .segmented-group button.active,
+    .list-toolbar #inbox-view-bar .inbox-view-chip.active {
+      background: color-mix(in srgb, var(--primary) 12%, var(--card));
+      border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+    }
+
+    .pane-actions #inbox-ack-all-btn {
+      width: 30px;
+      height: 30px;
+      min-height: 30px;
+      max-height: 30px;
+      padding: 0;
+      border-radius: 5px;
+    }
+
+    @media (pointer: coarse) {
+      .pane-actions #inbox-ack-all-btn {
+        width: 32px;
+        height: 32px;
+        min-height: 32px;
+        max-height: 32px;
+      }
+    }
+
+    .pane-heading {
+      min-width: 0;
+    }
+
+    .pane-heading #bot-summary {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .ack-all-icon-btn[hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 340px) {
+      .list-toolbar .segmented-group button,
+      .list-toolbar #inbox-view-bar .inbox-view-chip,
+      .list-toolbar #inbox-view-bar .inbox-view-chip.active {
+        padding: 0 2px;
+        font-size: 9.5px;
+      }
+    }
+  </style>
 </head>
 <body>
   <main class="shell">
@@ -5872,6 +5971,9 @@
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5c2.4-.5 4.4 0 6.5 1.4v10c-2.1-1.4-4.1-1.9-6.5-1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16.5 4.5c-2.4-.5-4.4 0-6.5 1.4v10c2.1-1.4 4.1-1.9 6.5-1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
             <span>指南</span>
           </button>
+          <button id="inbox-ack-all-btn" class="icon-btn ack-all-icon-btn" type="button" hidden aria-label="全部知道" title="把「待你看 / 知会」事项全部标为知道了（不影响需要回复的事项，可撤销）">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 10.5l3.5 3.5 7-7.5M8.5 13.5l2 2 7.5-8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
           <button id="refresh" class="icon-btn refresh-icon-btn" type="button" aria-label="刷新" title="刷新 Bot 配置、运行状态与待办事项">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.8 6.3A6.2 6.2 0 1 0 16.2 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M15.8 3.4v3.4h-3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
@@ -5906,18 +6008,13 @@
           <button id="view-mode-toggle" type="button" class="active" aria-pressed="true" title="查看模式（默认）：只看运行状态并直接处理待办">查看模式</button>
           <button id="edit-mode-toggle" type="button" aria-pressed="false" title="编辑模式：修改模型、同步会话与启停 Bot">编辑模式</button>
         </div>
-        <div id="bot-scope-row" class="segmented-group bot-scope-row" role="group" aria-label="Bot 显示范围">
-          <button id="bot-scope-all" type="button" aria-pressed="false" title="显示全部 Bot">全部 BOT</button>
-          <button id="bot-scope-related" type="button" class="active" aria-pressed="true" title="只显示有运行、等待、报错、待办事项的 Bot（主 Bot 始终显示）">相关 BOT</button>
+        <div id="inbox-view-bar" class="segmented-group inbox-view-bar" role="group" aria-label="状态筛选">
+          <button type="button" class="inbox-view-chip active" data-inbox-view="all" aria-pressed="true">全部</button>
+          <button type="button" class="inbox-view-chip" data-inbox-view="action" aria-pressed="false">待处理<span id="inbox-count-action" class="ib-count"></span></button>
+          <button type="button" class="inbox-view-chip" data-inbox-view="running" aria-pressed="false">进行中<span id="inbox-count-running" class="ib-count"></span></button>
+          <button type="button" class="inbox-view-chip" data-inbox-view="snoozed" aria-pressed="false">已延后<span id="inbox-count-snoozed" class="ib-count"></span></button>
+          <button type="button" class="inbox-view-chip" data-inbox-view="recent" aria-pressed="false">已处理</button>
         </div>
-      </div>
-      <div id="inbox-view-bar" class="inbox-view-bar" role="group" aria-label="事项视图筛选">
-        <button type="button" class="inbox-view-chip active" data-inbox-view="all" aria-pressed="true">全部</button>
-        <button type="button" class="inbox-view-chip" data-inbox-view="action" aria-pressed="false">待处理<span id="inbox-count-action" class="ib-count"></span></button>
-        <button type="button" class="inbox-view-chip" data-inbox-view="running" aria-pressed="false">进行中<span id="inbox-count-running" class="ib-count"></span></button>
-        <button type="button" class="inbox-view-chip" data-inbox-view="snoozed" aria-pressed="false">已延后<span id="inbox-count-snoozed" class="ib-count"></span></button>
-        <button type="button" class="inbox-view-chip" data-inbox-view="recent" aria-pressed="false">已处理</button>
-        <button id="inbox-ack-all-btn" type="button" hidden title="把所有「待你看 / 知会」事项标为知道了（不会动需要回复的事项，可在 8 秒内撤销）">全部知道</button>
       </div>
       <div id="status-inline-alert" class="status-inline-alert" role="status" hidden>
         <span id="status-inline-alert-text"></span>
@@ -5972,10 +6069,6 @@
               <span class="disabled-caret" aria-hidden="true">▾</span>
             </button>
             <div id="disabled-bot-list" class="bot-list disabled-bot-list" role="list" hidden></div>
-          </div>
-          <div id="related-tail-note" class="related-tail-note" hidden>
-            <span id="related-tail-text"></span>
-            <button id="related-tail-more" type="button">查看全部 BOT</button>
           </div>
         </section>
       </div>
@@ -6548,7 +6641,6 @@
         attentionActionStates: {},
         handledAttentionAt: {},
         attentionPollQueued: false,
-        botScope: "related",
         editMode: false,
         supersededSessionKeys: new Set(),
         sessionQueues: {},
@@ -6576,7 +6668,6 @@
       const RUN_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.run-auto-expand.v1";
       const ATTENTION_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.attention-auto-expand.v1";
       const INCLUDE_ARCHIVED_STORAGE_KEY = "assistant-model-batch.include-archived.v1";
-      const BOT_SCOPE_STORAGE_KEY = "assistant-model-batch.bot-scope.v1";
       const FLOW_ANIMATION_STORAGE_KEY = "assistant-model-batch.flow-animation.v1";
       const CARD_LAYOUT_STORAGE_KEY = "assistant-model-batch.card-layout.v1";
       const SNAPSHOT_CACHE_STORAGE_KEY = "assistant-model-batch.snapshot-cache.v1";
@@ -6585,6 +6676,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.41",
+          summary: "取消全部/相关BOT组，状态筛选上移合并成一行",
+          items: [
+            "取消「全部 BOT / 相关 BOT」分段控件及其独立筛选逻辑（连带去掉底部「其余空闲 Bot」尾注提示），Bot 显示范围直接由状态筛选决定，不再有两套开关叠在一起猜范围；",
+            "上方工具行两行合一：左侧保持「查看模式 / 编辑模式」，右侧紧挨同一行放「全部 / 待处理 / 进行中 / 已延后 / 已处理」五个状态分段按钮，做成与模式组完全一致的分段切换样式（24px 等高、小圆角、浅底选中态），数量角标、选中态和原有筛选含义全部保留，不新增重复状态；",
+            "状态范围规则统一：「全部」显示全部 Bot（主 Bot 与空闲 Bot 都在），「待处理」只显示有待你处理事项的 Bot，「进行中」只显示有运行会话的 Bot；「已延后」「已处理」沿用原有已延后/今日已处理列表与恢复/捞回功能；",
+            "「全部知道」做成顶栏的双勾小图标按钮（与其他顶栏图标同款 30/32px 样式），只在确有「待你看 / 知会」事项时出现，不占独立行；360px 手机下两组分段按钮同一行整齐不溢出、顶栏标题完整显示。",
+          ],
+        },
         {
           version: "0.9.40",
           summary: "卡片运行小标签精简为「运行 N」，不再附加事项编号",
@@ -7075,14 +7176,6 @@
           }
         }
         state.sessionSelected = next;
-      }
-
-      function resolveBotScope(raw) {
-        if (raw === "all") return "all";
-        if (raw && typeof raw === "object") {
-          if (raw.mode === "all" || raw.scope === "all") return "all";
-        }
-        return "related";
       }
 
       function resolveAttentionAutoExpand(raw) {
@@ -7854,8 +7947,10 @@
         if (ackAll) {
           ackAll.hidden = !(fyiCount > 0 && (view === "all" || view === "action"));
           ackAll.disabled = Boolean(state.inboxActionBusy["batch:ack_many"]);
-          ackAll.textContent = state.inboxActionBusy["batch:ack_many"] ? "收起中…" : `全部知道${fyiCount > 1 ? ` ${fyiCount}` : ""}`;
-          ackAll.title = `把当前 ${fyiCount} 条「知会 / 待你看」标为知道了（不影响需要你回复的事项，可在 8 秒内撤销）`;
+          ackAll.setAttribute("aria-label", state.inboxActionBusy["batch:ack_many"] ? "正在全部收起" : `全部知道（${fyiCount} 条待你看）`);
+          ackAll.title = state.inboxActionBusy["batch:ack_many"]
+            ? "正在收起…"
+            : `把当前 ${fyiCount} 条「知会 / 待你看」标为知道了（不影响需要你回复的事项，可在 8 秒内撤销）`;
         }
 
         const p0 = state.inboxBoard?.p0;
@@ -8610,11 +8705,11 @@
           Math.abs(ny) < 0.05 ? 9999 : Math.abs(roomY / ny),
         ));
         const maxLift = Math.min(185, roomPerp * 0.86);
-        const baseLift = Math.max(24, Math.min(maxLift, rawDist * rnd(0.2, 0.4)));
-        const l1 = rnd(0.22, 0.38);
-        const l2 = rnd(0.62, 0.78);
-        const liftA = baseLift * rnd(0.65, 1.3);
-        const liftB = baseLift * rnd(0.55, 1.25);
+        const baseLift = Math.max(36, Math.min(maxLift, rawDist * rnd(0.26, 0.48)));
+        const l1 = rnd(0.18, 0.42);
+        const l2 = rnd(0.58, 0.85);
+        const liftA = baseLift * rnd(0.45, 1.45);
+        const liftB = baseLift * rnd(0.4, 1.4);
         const waveAmp = rnd(2.5, 5.5);
         const waveCycles = rnd(2.0, 3.2);
         const wavePhase = rnd(0, Math.PI * 2);
@@ -8662,10 +8757,12 @@
         trail.dataset.planeTrail = "1";
         overlay.append(trail);
 
+        const duration = Math.round(rnd(2200, 2620) + Math.min(200, curve.distance * 0.14));
         const plane = document.createElement("div");
         plane.className = "plane-token";
         plane.setAttribute("aria-hidden", "true");
         plane.style.setProperty("--flip", dirSign < 0 ? "-1" : "1");
+        plane.dataset.pathParams = JSON.stringify({ c1x: +curve.ctrl1.x.toFixed(1), c1y: +curve.ctrl1.y.toFixed(1), c2x: +curve.ctrl2.x.toFixed(1), c2y: +curve.ctrl2.y.toFixed(1), duration });
         plane.innerHTML = `<div class="plane-flip">${PLANE_DOODLE_SVG}</div>`;
 
         const pInit = posAt(0);
@@ -8697,7 +8794,6 @@
           return false;
         }
 
-        const duration = Math.round(rnd(2200, 2620) + Math.min(200, curve.distance * 0.14));
         const startTime = performance.now();
         let lastPuffAt = 0;
         let frameCount = 0;
@@ -8827,23 +8923,10 @@
 
       function visibleAssistants() {
         const query = state.search.trim().toLowerCase();
-        const scope = state.botScope === "all" ? "all" : "related";
         const view = state.inboxView || "all";
         return orderedAssistants().filter((assistant) => {
           if (view === "snoozed" || view === "recent") return false;
-          const alwaysVisible = assistant?.id === "matrix" || assistant?.uid === "ai-matrix";
           const displayRuns = sessionRowsForBot(assistant);
-          if (
-            scope === "related"
-            && view === "all"
-            && !botHasRelevantActivity(
-              displayRuns,
-              attentionFor(assistant).length,
-              alwaysVisible,
-            )
-          ) {
-            return false;
-          }
           if (view === "action" && !attentionForView(assistant).length) return false;
           if (view === "running" && !displayRuns.length) return false;
           if (!query) return true;
@@ -9262,37 +9345,6 @@
         button.title = state.includeArchivedSessions ? "点击隐藏已归档会话" : "点击显示已归档会话";
       }
 
-      async function loadBotScope() {
-        try {
-          const raw = await space.storage?.get?.(BOT_SCOPE_STORAGE_KEY);
-          state.botScope = resolveBotScope(raw);
-        } catch {
-          state.botScope = "related";
-        }
-      }
-
-      async function persistBotScope() {
-        try {
-          await space.storage?.set?.(BOT_SCOPE_STORAGE_KEY, {
-            version: 1,
-            mode: state.botScope,
-          });
-        } catch {}
-      }
-
-      function updateBotScopeUi() {
-        const scope = state.botScope === "all" ? "all" : "related";
-        const related = $("bot-scope-related");
-        const all = $("bot-scope-all");
-        if (related) {
-          related.classList.toggle("active", scope === "related");
-          related.setAttribute("aria-pressed", scope === "related" ? "true" : "false");
-        }
-        if (all) {
-          all.classList.toggle("active", scope === "all");
-          all.setAttribute("aria-pressed", scope === "all" ? "true" : "false");
-        }
-      }
 
       async function loadFlowAnimation() {
         try {
@@ -12284,27 +12336,6 @@
           alertBox.hidden = messages.length === 0;
           $("status-inline-alert-text").textContent = messages.join("；");
         }
-        const tail = $("related-tail-note");
-        if (tail) {
-          const relatedIdleView =
-            (state.inboxView || "all") === "all"
-            && state.botScope === "related"
-            && !state.loading
-            && state.assistants.length > 0
-            && !state.search.trim();
-          const visibleIds = new Set(visibleAssistants().map((item) => item.id));
-          const hiddenCount = state.assistants.filter((item) => !visibleIds.has(item.id)).length;
-          const show = relatedIdleView && (hiddenCount > 0 || visibleIds.size === 0);
-          tail.hidden = !show;
-          if (show) {
-            $("related-tail-text").textContent = visibleIds.size === 0
-              ? "当前没有正在运行或待你处理的 Bot。"
-              : `其余 ${hiddenCount} 个 Bot 当前空闲，没有运行会话或待办。`;
-            $("related-tail-more").textContent = visibleIds.size === 0
-              ? "查看全部 BOT"
-              : `显示全部 ${state.assistants.length} 个 BOT`;
-          }
-        }
         syncAllRowTurnChips();
       }
 
@@ -12506,8 +12537,8 @@
             : listView === "running"
               ? "当前没有正在进行的任务。"
               : hasData
-                ? state.botScope === "related" && !state.search.trim()
-                  ? "当前没有正在运行或待你处理的 Bot。"
+                ? state.search.trim()
+                  ? "没有符合搜索的 Bot。"
                   : "当前筛选下没有 Bot。"
                 : "没有可读取的 Bot。";
         }
@@ -12973,8 +13004,8 @@
             : listView === "running"
               ? "当前没有正在进行的任务。"
               : hasData
-                ? state.botScope === "related" && !state.search.trim()
-                  ? "当前没有正在运行或待你处理的 Bot。"
+                ? state.search.trim()
+                  ? "没有符合搜索的 Bot。"
                   : "当前筛选下没有 Bot。"
                 : "没有可读取的 Bot。";
         }
@@ -13700,7 +13731,6 @@
 
       function render({ skipRows = false } = {}) {
         updateEditModeUi();
-        updateBotScopeUi();
         updateAttentionAutoExpandToggle();
         renderAgentFilter();
         renderModelAndEffort();
@@ -14397,20 +14427,6 @@
       $("edit-mode-toggle").addEventListener("click", () => {
         setEditMode(true);
       });
-      $("bot-scope-related").addEventListener("click", () => {
-        if (state.botScope === "related") return;
-        state.botScope = "related";
-        updateBotScopeUi();
-        render();
-        void persistBotScope();
-      });
-      $("bot-scope-all").addEventListener("click", () => {
-        if (state.botScope === "all") return;
-        state.botScope = "all";
-        updateBotScopeUi();
-        render();
-        void persistBotScope();
-      });
       $("flow-animation-toggle").addEventListener("click", () => {
         state.flowAnimation = !state.flowAnimation;
         updateFlowAnimationToggle();
@@ -14425,13 +14441,6 @@
         state.multiColumn = !state.multiColumn;
         applyCardLayout();
         persistCardLayout();
-      });
-      $("related-tail-more").addEventListener("click", (event) => {
-        event.stopPropagation();
-        state.botScope = "all";
-        updateBotScopeUi();
-        render();
-        void persistBotScope();
       });
       $("status-inline-retry").addEventListener("click", (event) => {
         event.stopPropagation();
@@ -14522,7 +14531,6 @@
           runAnimation: state.runAnimation,
           runAutoExpand: state.runAutoExpand,
           attentionAutoExpand: state.attentionAutoExpand,
-          botScope: state.botScope,
           flowAnimation: state.flowAnimation,
           multiColumn: state.multiColumn,
           includeArchivedSessions: state.includeArchivedSessions,
@@ -14545,10 +14553,8 @@
         await loadRunAutoExpand();
         await loadAttentionAutoExpand();
         await loadIncludeArchived();
-        await loadBotScope();
         await loadFlowAnimation();
         await loadCardLayout();
-        updateBotScopeUi();
         updateAttentionAutoExpandToggle();
         updateIncludeArchivedToggle();
         updateEditModeUi();
@@ -14565,7 +14571,6 @@
             loadRunAutoExpand(),
             loadAttentionAutoExpand(),
             loadIncludeArchived(),
-            loadBotScope(),
             loadFlowAnimation(),
             loadCardLayout(),
           ])

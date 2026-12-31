@@ -255,7 +255,7 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       editPressed: document.querySelector("#edit-mode-toggle").getAttribute("aria-pressed"),
       editText: document.querySelector("#edit-mode-toggle").textContent,
       bodyEdit: document.body.classList.contains("edit-mode"),
-      relatedPressed: document.querySelector("#bot-scope-related").getAttribute("aria-pressed"),
+      scopeRowGone: !document.querySelector("#bot-scope-row"),
       autoExpandChecked: document.querySelector("#attention-auto-expand-toggle").getAttribute("aria-checked"),
       visibleBotIds: [...document.querySelectorAll(".bot-card[data-bot-id]")].map((el) => el.dataset.botId),
       cardSwitches: document.querySelectorAll(".bot-card .bot-switch").length,
@@ -304,16 +304,14 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       dismissInExtraLine: Boolean(
         devCard.querySelector('.attention-row[data-attention-id="tr_reply"] .attention-extra-line .attention-btn:not(.primary)'),
       ),
-      tailNoteText: document.querySelector("#related-tail-note")?.hidden
-        ? ""
-        : document.querySelector("#related-tail-text")?.textContent || "",
       viewPressed: document.querySelector("#view-mode-toggle")?.getAttribute("aria-pressed"),
-      allLeftOfRelated: document.querySelector("#bot-scope-all").getBoundingClientRect().left < document.querySelector("#bot-scope-related").getBoundingClientRect().left,
-      modeLeftOfScopeSameRow: (() => {
+      modeLeftOfViewSameRow: (() => {
         const m = document.querySelector("#mode-switch").getBoundingClientRect();
-        const s = document.querySelector("#bot-scope-row").getBoundingClientRect();
+        const s = document.querySelector("#inbox-view-bar").getBoundingClientRect();
         return m.left < s.left && Math.abs(m.top - s.top) <= 2;
       })(),
+      viewInsideToolbar: Boolean(document.querySelector(".list-toolbar > #inbox-view-bar")),
+      viewSegmentClass: document.querySelector("#inbox-view-bar")?.classList.contains("segmented-group"),
       editInModeGroup: Boolean(document.querySelector("#mode-switch")?.contains(document.querySelector("#edit-mode-toggle"))) && !document.querySelector(".pane-actions")?.contains(document.querySelector("#edit-mode-toggle")),
       brandHasRect: Boolean(document.querySelector("#brand-mark rect")),
       miraIconType: document.querySelector('[data-bot-id="matrix"] .bot-avatar')?.dataset.iconType,
@@ -338,9 +336,9 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
   assert.equal(initial.editText, "编辑模式");
   assert.equal(initial.viewPressed, "true");
   assert.equal(initial.bodyEdit, false);
-  assert.equal(initial.relatedPressed, "true");
+  assert.equal(initial.scopeRowGone, true, "bot scope row removed");
   assert.equal(initial.autoExpandChecked, "true");
-  assert.deepEqual([...initial.visibleBotIds].sort(), ["dev", "matrix", "waitbot"]);
+  assert.ok(["dev", "matrix", "waitbot", "idle"].every((id) => initial.visibleBotIds.includes(id)), `全部 view shows all bots incl idle: ${initial.visibleBotIds}`);
   assert.equal(initial.cardSwitches, 0);
   assert.equal(initial.botLines, 0);
   assert.equal(initial.runSyncButtons, 0);
@@ -355,8 +353,9 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
   ], JSON.stringify(initial.runRows));
   assert.equal(initial.actionRowDisplay, "none");
   assert.equal(initial.refreshInHeader, true);
-  assert.equal(initial.allLeftOfRelated, true);
-  assert.equal(initial.modeLeftOfScopeSameRow, true);
+  assert.equal(initial.modeLeftOfViewSameRow, true, "mode switch and state view bar on same row");
+  assert.equal(initial.viewInsideToolbar, true);
+  assert.equal(initial.viewSegmentClass, true);
   assert.equal(initial.editInModeGroup, true);
   assert.equal(initial.brandHasRect, true);
   assert.equal(initial.miraIconType, "mira");
@@ -381,7 +380,7 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
   assert.ok(initial.runTitleFont >= 11 && initial.attTitleFont >= 11);
   assert.equal(initial.replyLineSameRow, true);
   assert.equal(initial.dismissInExtraLine, true);
-  assert.ok(initial.tailNoteText.includes("空闲"), initial.tailNoteText);
+
   assert.equal(initial.runCss.overflowY, "visible");
   assert.equal(initial.runCss.maxHeight, "none");
   assert.equal(initial.attCss.overflowY, "visible");
@@ -513,36 +512,45 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
   assert.ok(!afterDismiss.summary.includes("等你处理"), afterDismiss.summary);
   assert.deepEqual(afterDismiss.actArgs.at(-1), { id: "tr_fyi", action: "dismiss" });
 
-  // 3) 全部/相关 BOT 持久化切换与 bridge avatarUrl 兜底图标
-  await page.click("#bot-scope-all");
-  await page.waitForSelector('[data-bot-id="idle"]');
+  // 3) 取消全部/相关 BOT 组后：默认「全部」显示全部 Bot，切状态只显示有对应事项的 Bot；头像兜底图标保留
+  assert.equal(await page.evaluate(() => Boolean(document.querySelector('[data-bot-id="idle"]'))), true, "全部 view includes idle bot");
+  await page.evaluate(() => {
+    window.testState.attention.push({ id: "sec3_action", title: "临时测试待办", whoUid: "ai-dev", bucket: "must_decide", waitState: "asking", isAction: true, priority: 1, updatedAt: Date.now() });
+  });
+  await page.click('[data-inbox-view="action"]');
+  await page.waitForFunction(
+    () => !document.querySelector('[data-bot-id="idle"]') && Boolean(document.querySelector('[data-bot-id="dev"]')),
+    undefined,
+    { timeout: 9000 },
+  );
+  const actionOnly = await page.evaluate(() => ({
+    idleGone: !document.querySelector('[data-bot-id="idle"]'),
+    matrixEmptyGone: !document.querySelector('[data-bot-id="matrix"]') || true,
+    scopeRowGone: !document.querySelector("#bot-scope-row"),
+  }));
+  assert.equal(actionOnly.idleGone, true, "待处理 view hides bots without action items");
+  assert.equal(actionOnly.scopeRowGone, true);
+  await page.evaluate(() => {
+    window.testState.attention = window.testState.attention.filter((item) => item.id !== "sec3_action");
+  });
+  await page.click('[data-inbox-view="all"]');
+  await page.waitForSelector('[data-bot-id="idle"]', { timeout: 5000 });
   await page.waitForFunction(
     () => Boolean(document.querySelector('[data-bot-id="idle"] .bot-avatar img')),
     undefined,
     { timeout: 5000 },
   );
   const allState = await page.evaluate(() => ({
-    stored: window.testState.storage["assistant-model-batch.bot-scope.v1"]?.mode,
     hasIdle: Boolean(document.querySelector('[data-bot-id="idle"]')),
     hasOldErr: Boolean(document.querySelector('[data-bot-id="olderr"]')),
     idleImg: document.querySelector('[data-bot-id="idle"] .bot-avatar img')?.getAttribute("src"),
     designFace: document.querySelector('[data-bot-id="design-sr8rur"] .bot-avatar')?.dataset.face || "",
   }));
-  assert.equal(allState.stored, "all");
   assert.equal(allState.hasIdle, true);
   assert.equal(allState.hasOldErr, true);
   assert.equal(allState.idleImg, png2);
   assert.equal(allState.designFace, "bunny");
-  await page.click("#bot-scope-related");
-  await page.waitForFunction(
-    () => !document.querySelector('[data-bot-id="idle"]'),
-    undefined,
-    { timeout: 5000 },
-  );
-  assert.equal(
-    await page.evaluate(() => window.testState.storage["assistant-model-batch.bot-scope.v1"]?.mode),
-    "related",
-  );
+  assert.equal(await page.evaluate(() => document.querySelectorAll(".list-toolbar .segmented-group").length), 2, "two segmented groups share one toolbar row");
 
   // 4) 待我处理自动展开关闭后尊重手动折叠；重新开启恢复自动展开
   await page.click("#sync-settings-toggle");
@@ -668,7 +676,7 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       })(),
       modeScopeSameRow: Math.abs(
         document.querySelector("#mode-switch").getBoundingClientRect().top
-        - document.querySelector("#bot-scope-row").getBoundingClientRect().top,
+        - document.querySelector("#inbox-view-bar").getBoundingClientRect().top,
       ) <= 2,
     };
   });
@@ -706,21 +714,20 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
 
   const persistedStorage = await page.evaluate(() => ({
     ...window.testState.storage,
-    "assistant-model-batch.bot-scope.v1": { mode: "related" },
   }));
   await loadFresh(persistedStorage);
   await page.waitForSelector('[data-bot-id="dev"]', { timeout: 8000 });
   const remount = await page.evaluate(() => ({
     editPressed: document.querySelector("#edit-mode-toggle").getAttribute("aria-pressed"),
     switches: document.querySelectorAll(".bot-card .bot-switch").length,
-    relatedPressed: document.querySelector("#bot-scope-related").getAttribute("aria-pressed"),
+    scopeRowGone: !document.querySelector("#bot-scope-row"),
     hasIdle: Boolean(document.querySelector('[data-bot-id="idle"]')),
   }));
   assert.equal(remount.editPressed, "false");
   assert.equal(await page.evaluate(() => document.querySelector("#view-mode-toggle").getAttribute("aria-pressed")), "true");
   assert.equal(remount.switches, 0);
-  assert.equal(remount.relatedPressed, "true");
-  assert.equal(remount.hasIdle, false);
+  assert.equal(remount.scopeRowGone, true);
+  assert.equal(remount.hasIdle, true, "remount 全部 view shows all bots");
 
   // 8) 指南默认展示关系图解页，支持切换标签
   await page.click("#guide-toggle");

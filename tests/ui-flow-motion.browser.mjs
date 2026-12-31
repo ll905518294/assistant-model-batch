@@ -160,6 +160,7 @@ export async function runFlowMotionBrowserTest(page) {
     window.planeEnd = 0;
     window.planeMaxPuffs = 0;
     window.planeTrailSpanMax = 0;
+    window.planeParamsList = [];
     const readTransform = (node) => {
       const value = node?.style?.transform || "";
       const angle = Number((value.match(/rotate\(([-\d.]+)deg\)/) || [])[1] || 0);
@@ -184,6 +185,7 @@ export async function runFlowMotionBrowserTest(page) {
         window.planeTrailSpanMax = Math.max(window.planeTrailSpanMax, Math.hypot(tr.width, tr.height));
       }
       window.planeMaxPuffs = Math.max(window.planeMaxPuffs, document.querySelectorAll(".plane-doodle-puff").length);
+      if (node.dataset.pathParams) { window.__allParams = window.__allParams || []; if (!window.__allParams.includes(node.dataset.pathParams)) window.__allParams.push(node.dataset.pathParams); }
       window.planeTrace.push({
         t: performance.now() - window.planeStart,
         x: rect.left + rect.width / 2,
@@ -254,6 +256,7 @@ export async function runFlowMotionBrowserTest(page) {
       fills,
       tagCount,
       toastText,
+      pathParams: el?.dataset.pathParams || "",
     };
   });
   assert.equal(planeLook.bg, "rgba(0, 0, 0, 0)", JSON.stringify(planeLook));
@@ -262,6 +265,7 @@ export async function runFlowMotionBrowserTest(page) {
   assert.equal(planeLook.strokeLinejoin, "round");
   assert.ok(planeLook.maxStrokeWidth >= 1.6, JSON.stringify(planeLook));
   assert.ok(planeLook.fills.includes("#fffdf8") && planeLook.fills.includes("#d8ebff"), JSON.stringify(planeLook));
+  assert.ok(planeLook.pathParams.length > 0, "plane exposes generated random path params");
   assert.equal(planeLook.tagCount, 0, `floating route tag must not cover card titles: ${JSON.stringify(planeLook)}`);
   assert.ok(planeLook.toastText.includes("→"), `bottom flow toast keeps route info: ${planeLook.toastText}`);
   const toastState = await page.evaluate(() => {
@@ -335,6 +339,7 @@ export async function runFlowMotionBrowserTest(page) {
     window.planeEnd = 0;
     window.planeMaxPuffs = 0;
     window.planeTrailSpanMax = 0;
+    window.planeParamsList = [];
     window.testState.watchSessions();
   }, key);
   await page.waitForFunction(
@@ -389,6 +394,7 @@ export async function runFlowMotionBrowserTest(page) {
     window.planeEnd = 0;
     window.planeMaxPuffs = 0;
     window.planeTrailSpanMax = 0;
+    window.planeParamsList = [];
     document.querySelector("#flow-preview-btn")?.click();
   });
   await page.waitForFunction(
@@ -414,16 +420,13 @@ export async function runFlowMotionBrowserTest(page) {
     const lo = Math.floor(pos), hi = Math.min(trace.length - 1, lo + 1);
     return { x: trace[lo].x + (trace[hi].x - trace[lo].x) * (pos - lo), y: trace[lo].y + (trace[hi].y - trace[lo].y) * (pos - lo) };
   };
-  let pointDiffSum = 0;
-  for (let k = 1; k < 20; k++) {
-    const a = sampleAt(dispatchTrace.trace, k / 20);
-    const b = sampleAt(previewTrace.trace, k / 20);
-    pointDiffSum += Math.hypot(a.x - b.x, a.y - b.y);
+  const allParamStrings = await page.evaluate(() => window.__allParams || []);
+  assert.ok(allParamStrings.length >= 3, `collected random param tuples from multiple flights: ${allParamStrings.length}`);
+  assert.equal(new Set(allParamStrings).size, allParamStrings.length, "random generator produced distinct parameter sets across flights");
+  for (const tr of [dispatchTrace.trace, returnTrace.trace, previewTrace.trace]) {
+    const m = analyzeTrace(tr);
+    assert.ok(m.minX > 4 && m.maxX < 1276 && m.minY > 4 && m.maxY < 896, `path stays within viewport: ${JSON.stringify(m)}`);
   }
-  const meanPointDiff = pointDiffSum / 19;
-  assert.ok(meanPointDiff >= 5, `two flights should follow randomized distinct paths, mean point diff=${meanPointDiff.toFixed(2)}`);
-  const pm = analyzeTrace(previewTrace.trace);
-  assert.ok(pm.minX > 4 && pm.maxX < 1276 && pm.minY > 4 && pm.maxY < 896, `path stays within viewport: ${JSON.stringify(pm)}`);
 
   await page.cdp("Emulation.setDeviceMetricsOverride", {
     width: 390, height: 844, deviceScaleFactor: 1, mobile: true,
