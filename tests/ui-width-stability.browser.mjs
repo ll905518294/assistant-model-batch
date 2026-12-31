@@ -186,6 +186,60 @@ export async function runWidthStabilityBrowserTest(page, { screenshotDir = "" } 
   assert.equal(Math.max(...multiArr.map((m) => m.sbW)) - Math.min(...multiArr.map((m) => m.sbW)), 0, "多列分栏切换时滚动槽宽仍恒定");
   assert.equal(nonMono, 0, "多列下变宽时列表高度只会下降或不变，不应突然反跳增高");
 
+  // 8) 右边缘对齐：顶栏、筛选工具栏、列表与卡片右框一致；左边缘不动且一致（有/无滚动条、桌面细指针与手机 overlay）
+  const rightAlignment = async (label, width, mobile) => {
+    await page.cdp("Emulation.setDeviceMetricsOverride", { width, height: 700, deviceScaleFactor: 1, mobile });
+    await page.waitForFunction(() => {
+      const sa = document.querySelector(".bot-pane .scroll-area");
+      const toolbar = document.querySelector(".list-toolbar");
+      const card = document.querySelector("#bot-list .bot-card");
+      if (!sa || !toolbar || !card) return false;
+      const tr = toolbar.getBoundingClientRect().right;
+      const cr = card.getBoundingClientRect().right;
+      return Math.abs(tr - cr) <= 1;
+    }, undefined, { timeout: 3000 });
+    return page.evaluate(() => {
+      const r = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return { l: b.left, r: b.right }; };
+      const sa = document.querySelector(".bot-pane .scroll-area");
+      return {
+        headR: r(".bot-pane > .pane-head").r,
+        toolbarR: r(".bot-pane > .list-toolbar").r,
+        listR: r("#bot-list").r,
+        cardR: r("#bot-list .bot-card").r,
+        headL: r(".bot-pane > .pane-head").l,
+        toolbarL: r(".bot-pane > .list-toolbar").l,
+        cardL: r("#bot-list .bot-card").l,
+        sbW: sa.offsetWidth - sa.clientWidth,
+        padRight: parseFloat(getComputedStyle(sa).paddingRight),
+      };
+    });
+  };
+  for (const [bots, label] of [[2, "无溢出少卡片"], [10, "有滚动条多卡片"]]) {
+    await mount(bots, 700);
+    for (const w of [340, 360, 420, 520, 900]) {
+      const m = await rightAlignment(label, w, false);
+      const rights = [m.headR, m.toolbarR, m.listR, m.cardR];
+      const lefts = [m.headL, m.toolbarL, m.cardL];
+      assert.ok(Math.max(...rights) - Math.min(...rights) <= 1, `${label} ${w}px 各右边缘须对齐（≤1px）: ${JSON.stringify(m)}`);
+      assert.ok(Math.max(...lefts) - Math.min(...lefts) <= 1, `${label} ${w}px 左边缘保持对齐（≤1px）: ${JSON.stringify(lefts)}`);
+      assert.equal(m.padRight, 0, "滚动区右内边距为 0");
+    }
+  }
+  for (const w of [360, 420]) {
+    await mount(2, 700);
+    const m = await rightAlignment(`mobile-overlay-${w}`, w, true);
+    assert.ok(Math.max(m.headR, m.toolbarR, m.listR, m.cardR) - Math.min(m.headR, m.toolbarR, m.listR, m.cardR) <= 1, `手机 overlay ${w}px 右边缘对齐: ${JSON.stringify(m)}`);
+    assert.ok(Math.max(m.headL, m.toolbarL, m.cardL) - Math.min(m.headL, m.toolbarL, m.cardL) <= 1, "手机 overlay 左边缘对齐");
+  }
+  // 固定宽度下滚动条出现/消失：卡片右边缘不跳动
+  await mount(2, 700);
+  await page.cdp("Emulation.setDeviceMetricsOverride", { width: 420, height: 700, deviceScaleFactor: 1, mobile: false });
+  const mFew = await rightAlignment("fixed-few", 420, false);
+  await mount(10, 700);
+  await page.cdp("Emulation.setDeviceMetricsOverride", { width: 420, height: 700, deviceScaleFactor: 1, mobile: false });
+  const mMany = await rightAlignment("fixed-many", 420, false);
+  assert.ok(Math.abs(mMany.cardR - mFew.cardR) <= 1, `滚动条出现/消失卡片右边缘不跳: ${mFew.cardR} vs ${mMany.cardR}`);
+
   // 实拍一张拖宽中段展开卡片的稳定画面
   await mount(7, 820);
   await page.cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 820, deviceScaleFactor: 1, mobile: false });

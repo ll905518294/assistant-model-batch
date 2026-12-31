@@ -6737,6 +6737,28 @@
     .unbound-toggle-btn { flex: none; }
     .unbound-body .run-sessions { display: grid; margin-top: 2px; }
 
+    /* 0.9.70 右侧边缘对齐：滚动区右侧 padding 归零，滚动区外头部/工具栏补偿相同滚动条槽宽，左边缘不动 */
+    .bot-pane .scroll-area {
+      padding-left: 0;
+      padding-right: 0;
+    }
+    .bot-pane > .pane-head,
+    .bot-pane > .list-toolbar,
+    .bot-pane > #status-inline-alert {
+      margin-right: var(--sb-gutter-w, 0px);
+    }
+
+    @media (max-width: 340px) {
+      .bot-pane > .list-toolbar {
+        gap: 2px;
+      }
+      .bot-pane > .list-toolbar #inbox-view-bar .inbox-view-chip,
+      .bot-pane > .list-toolbar #inbox-view-bar .inbox-view-chip.active {
+        padding-left: 1px;
+        padding-right: 1px;
+      }
+    }
+
     /* 0.9.68 独立「知道了」确认改轻量对勾图标（覆盖 .attention-btn.primary 蓝底蓝边） */
     .attention-doing .attention-inline-ack,
     .attention-inline-ack {
@@ -7567,6 +7589,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.70",
+          releasedAt: "2026-12-31 15:52",
+          summary: "统一顶部标题栏、筛选工具栏与下方卡片列表的右侧边缘对齐",
+          items: [
+            "修复窄侧栏/滚动条存在时上方标题栏与「全部/待处理」筛选栏右边线比下方 Bot 卡片靠右约 10–12px 的问题：根因是滚动区为防抖动预留的滚动条槽位（scrollbar-gutter）与右侧 2px 内边距把卡片往左推，而滚动区外的头部没有对齐补偿；",
+            "现在保留滚动条槽宽稳定不变（拖宽或滚动条出现/消失不引起高度/宽度跳动），同时精确测量实际槽宽并让滚动区外顶栏、筛选栏和提示条的右外距等于该槽宽、滚动区左右水平内边距归零：顶栏、筛选栏与卡片的左边缘、右边缘分别在经典滚动条与手机 overlay 滚动条下都逐像素对齐；",
+            "「独立会话」卡、已停用分组与普通 Bot 卡片同处一个列表列宽内自动对齐。本版包含 0.9.69 自动上移与 0.9.68 对勾图标等全部内容。",
+          ],
+        },
         {
           version: "0.9.69",
           releasedAt: "2026-12-31 15:38",
@@ -16806,9 +16838,31 @@
         });
       }
 
+      function setupScrollbarGutterSync() {
+        const sa = document.querySelector(".bot-pane > .scroll-area");
+        const pane = document.querySelector(".bot-pane");
+        if (!sa || !pane) return;
+        let lastW = null;
+        const apply = () => {
+          const w = Math.max(0, Math.round(sa.offsetWidth - sa.clientWidth));
+          if (w !== lastW) {
+            lastW = w;
+            pane.style.setProperty("--sb-gutter-w", `${w}px`);
+          }
+        };
+        apply();
+        if (typeof ResizeObserver === "function") {
+          const ro = new ResizeObserver(apply);
+          ro.observe(sa);
+        } else {
+          window.addEventListener("resize", apply, { passive: true });
+        }
+      }
+
       async function boot() {
         try {
           space.ui?.title?.("Bot工作台");
+          setupScrollbarGutterSync();
           const me = await space.me();
           state.role = me?.role || "";
           state.userId = typeof me?.id === "string" ? me.id : "";
