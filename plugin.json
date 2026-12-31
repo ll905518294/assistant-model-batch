@@ -1,6 +1,6 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.79",
+  "version": "0.9.80",
   "description": "Solve Mira's multi-Bot pain points: scattered run status, buried decisions, tedious batch model changes, and unmanaged standalone sessions. Docked in a persistent side pane with decision/running cards auto-boosted, inline replies and one-tap acknowledge, blue-bar jump into items, batch model editing with presets, and a clean default pure mode.",
   "author": {
     "name": "ll905518294",

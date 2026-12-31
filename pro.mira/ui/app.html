@@ -563,8 +563,10 @@
       margin-top: 1px;
     }
 
-    body:not(.edit-mode) #settings-sync-section {
-      display: none;
+    body:not(.edit-mode) #sync-settings-overlay .session-sync-list-head,
+    body:not(.edit-mode) #sync-settings-overlay #session-sync-list,
+    body:not(.edit-mode) #sync-settings-overlay #session-sync-count {
+      display: none !important;
     }
 
     .attention-row + .attention-row {
@@ -7840,6 +7842,7 @@
       const DISMISSED_ERRORS_STORAGE_KEY = "assistant-model-batch.dismissed-errors.v1";
       const DISPLAY_DENSITY_STORAGE_KEY = "assistant-model-batch.display-density.v1";
       const SESSION_RANGE_HOURS_STORAGE_KEY = "assistant-model-batch.session-range-hours.v1";
+      const SESSION_SYNC_ENABLED_STORAGE_KEY = "assistant-model-batch.session-sync-enabled.v1";
       const FLOW_ANIMATION_STORAGE_KEY = "assistant-model-batch.flow-animation.v1";
       const CARD_LAYOUT_STORAGE_KEY = "assistant-model-batch.card-layout.v1";
       const SNAPSHOT_CACHE_STORAGE_KEY = "assistant-model-batch.snapshot-cache.v1";
@@ -7848,6 +7851,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.80",
+          releasedAt: "2027-01-01 04:20",
+          summary: "纯净模式下打开设置也能看到并调节「同步更新近期活跃会话模型」开关与滑杆",
+          items: [
+            "修复「同步」分组只在编辑模式显示的问题：默认纯净模式打开右上角齿轮设置即可查看和调节同步开关与时间范围滑杆；",
+            "纯净模式下隐藏依赖已选 Bot 的候选勾选列表，改为清晰说明在编辑模式应用模型时按该窗口同步，不再误显示「范围内没有可同步的任务会话」或禁用开关；",
+            "同步总开关与滑杆小时数都会持久保存（默认开启、默认 0.5 小时），未保存过用默认值，刷新或重开面板不会重置用户已保存的选择。"
+          ],
+        },
         {
           version: "0.9.79",
           releasedAt: "2027-01-01 03:58",
@@ -14900,6 +14913,28 @@
         }
       }
 
+      async function loadSessionSyncEnabled() {
+        try {
+          const raw = await space.storage?.get?.(SESSION_SYNC_ENABLED_STORAGE_KEY);
+          state.sessionSync = raw && typeof raw === "object" && "enabled" in raw
+            ? raw.enabled !== false
+            : typeof raw === "boolean" ? raw : true;
+        } catch {
+          state.sessionSync = true;
+        }
+      }
+
+      async function persistSessionSyncEnabled() {
+        try {
+          await space.storage?.set?.(SESSION_SYNC_ENABLED_STORAGE_KEY, {
+            version: 1,
+            enabled: state.sessionSync === true,
+          });
+        } catch {
+          // Preference persistence must not block settings.
+        }
+      }
+
       let sessionRangePersistTimer = null;
 
       async function loadSessionRangeHours() {
@@ -16432,14 +16467,18 @@
         $("session-range-value").textContent = rangeLabel;
         range.disabled = state.loading || state.applying;
         toggle.disabled =
-          state.loading || state.applying || all.length === 0;
+          state.loading || state.applying || (state.editMode && all.length === 0);
         toggle.checked = state.sessionSync;
         count.textContent = `预计更新 ${selected} 条`;
         $("session-sync-label").title =
           `开启后，把新模型同步到最近 ${rangeLabel} 内活动、且模型不同的任务会话；`
           + `同步会清除这些会话的推理强度覆盖。当前已选 ${selected} 条，可在右上角齿轮中修改时间范围与勾选。`;
 
-        if (state.sessionsError) {
+        if (!state.editMode) {
+          note.textContent = state.sessionSync
+            ? `已开启：在编辑模式应用模型时，会把新模型同步到最近 ${rangeLabel} 内活动、且模型不同的勾选任务会话；取消勾选本开关则只改 Bot 默认配置。具体勾选哪些会话可切到编辑模式查看。`
+            : `已关闭：在编辑模式应用模型时只改 Bot 默认配置，不同步已有会话；需要同步时可重新开启本开关。`;
+        } else if (state.sessionsError) {
           note.textContent = `读取任务会话失败：${state.sessionsError}`;
         } else if (!all.length) {
           note.textContent = state.sessionsWithoutTime
@@ -16920,7 +16959,6 @@
             state.showCheckboxes = false;
             state.searchOpen = false;
             state.search = "";
-            state.sessionSync = true;
             state.sessionAutoSelect = true;
             state.sessionSelected = new Set();
           }
@@ -17094,6 +17132,7 @@
           state.sessionAutoSelect = false;
         }
         render();
+        void persistSessionSyncEnabled();
       });
       $("session-range").addEventListener("input", (event) => {
         applySessionRangeInput(event.target.value);
@@ -17424,6 +17463,7 @@
           dismissedErrors: state.dismissedErrors,
           displayDensity: state.displayDensity,
           sessionRangeHours: state.sessionRangeHours,
+          sessionSync: state.sessionSync,
         });
       }
 
@@ -17469,6 +17509,7 @@
         await loadDismissedErrors();
         await loadDisplayDensity();
         await loadSessionRangeHours();
+        await loadSessionSyncEnabled();
         await loadFlowAnimation();
         await loadCardLayout();
         updateAttentionAutoExpandToggle();
@@ -17502,6 +17543,7 @@
             loadDismissedErrors(),
             loadDisplayDensity(),
             loadSessionRangeHours(),
+            loadSessionSyncEnabled(),
             loadFlowAnimation(),
             loadCardLayout(),
           ])

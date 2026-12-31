@@ -5,7 +5,7 @@ import path from "node:path";
 
 const STORAGE_KEY = "assistant-model-batch.session-range-hours.v1";
 
-async function mount(page, initialStorage = {}, { width = 1280, height = 900 } = {}) {
+async function mount(page, initialStorage = {}, { width = 1280, height = 900, editMode = true } = {}) {
   const html = await readFile(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
   const mock = `
     const now = Date.now();
@@ -40,6 +40,7 @@ async function mount(page, initialStorage = {}, { width = 1280, height = 900 } =
       },
       service: { call: async (service, tool, args) => {
         window.testState.calls.push({ service, tool, args });
+        if (tool === "get_snapshot") window.testState.snapshotCalls = (window.testState.snapshotCalls || 0) + 1;
         if (tool === "get_attention") return { ok: true, items: [] };
         if (tool === "get_session_items") return { ok: true, items: {} };
         if (tool === "get_inbox_board") return { ok: false, code: "unsupported" };
@@ -62,7 +63,7 @@ async function mount(page, initialStorage = {}, { width = 1280, height = 900 } =
           };
         }
         return {
-          ok: true, canEdit: true, snapshotId: "slider-snap", pluginVersion: "0.9.79", pluginMode: "local",
+          ok: true, canEdit: true, snapshotId: "slider-snap", pluginVersion: "0.9.80", pluginMode: "local",
           assistants: [
             { id: "ui-test", name: "测试助手", agent: "codex", model: "test-model-0", effort: "high", runnable: true, credit: "account" },
           ],
@@ -90,9 +91,12 @@ async function mount(page, initialStorage = {}, { width = 1280, height = 900 } =
     frameId: (await page.cdp("Page.getFrameTree")).frameTree.frame.id,
     html: injected,
   });
-  await page.waitForFunction(() => window.testState && !document.querySelector("#session-range").disabled, undefined, { timeout: 8000 });
-  await page.click("#edit-mode-toggle");
-  await page.waitForSelector('[data-bot-id="ui-test"] .bot-switch');
+  await page.waitForFunction(() => window.testState && (window.testState.snapshotCalls || 0) >= 1 && !document.querySelector("#session-range").disabled, undefined, { timeout: 8000 });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  if (editMode) {
+    await page.click("#edit-mode-toggle");
+    await page.waitForSelector('[data-bot-id="ui-test"] .bot-switch');
+  }
 }
 
 async function setSlider(page, value) {
@@ -289,6 +293,66 @@ export async function runSessionSyncSliderBrowserTest(page, { screenshotDir = ""
       await page.screenshot({ path: path.join(screenshotDir, "session-sync-slider-mobile-360.png") });
     }
   }
+
+  // 纯净模式（默认非编辑模式）打开齿轮设置即可看到并调节开关与滑杆
+  await mount(page, {}, { width: 1280, height: 900, editMode: false });
+  await page.click("#sync-settings-toggle");
+  await page.waitForFunction(() => !document.querySelector("#sync-settings-overlay").hidden);
+  const pureState = () => page.evaluate(() => {
+    const section = document.querySelector("#settings-sync-section");
+    const toggle = document.querySelector("#session-sync-toggle");
+    const range = document.querySelector("#session-range");
+    const note = document.querySelector("#session-sync-note");
+    return {
+      sectionVisible: getComputedStyle(section).display !== "none" && section.getBoundingClientRect().height > 0,
+      toggleChecked: toggle.checked,
+      toggleDisabled: toggle.disabled,
+      rangeDisabled: range.disabled,
+      rangeValue: Number(range.value),
+      listHidden: getComputedStyle(document.querySelector("#session-sync-list")).display === "none",
+      listHeadHidden: getComputedStyle(document.querySelector(".session-sync-list-head")).display === "none",
+      countHidden: getComputedStyle(document.querySelector("#session-sync-count")).display === "none",
+      noteText: note.textContent,
+      storedEnabled: window.testState.storage["assistant-model-batch.session-sync-enabled.v1"] || null,
+      storedHours: window.testState.storage["assistant-model-batch.session-range-hours.v1"] || null,
+    };
+  });
+  let ps = await pureState();
+  assert.equal(ps.sectionVisible, true, "纯净模式下「同步」分组在设置中可见");
+  assert.equal(ps.toggleChecked, true);
+  assert.equal(ps.toggleDisabled, false, "纯净模式无选中 Bot 时开关仍可用于设置偏好");
+  assert.equal(ps.rangeDisabled, false, "纯净模式下时间范围滑杆可操作");
+  assert.equal(ps.rangeValue, 0.5);
+  assert.equal(ps.listHidden && ps.listHeadHidden && ps.countHidden, true, "纯净模式隐藏依赖选中 Bot 的候选勾选区");
+  assert.ok(ps.noteText.includes("在编辑模式应用模型时") && !ps.noteText.includes("范围内没有可同步"), `纯净模式说明文案正确：${ps.noteText}`);
+
+  await setSlider(page, 3);
+  await page.waitForFunction(() => window.testState.storage["assistant-model-batch.session-range-hours.v1"]?.hours === 3);
+  if (screenshotDir) {
+    await mkdir(screenshotDir, { recursive: true });
+    await page.screenshot({ path: path.join(screenshotDir, "session-sync-slider-pure-mode.png") });
+  }
+  await page.evaluate(() => document.querySelector("#session-sync-toggle").click());
+  await page.waitForFunction(() => window.testState.storage["assistant-model-batch.session-sync-enabled.v1"]?.enabled === false);
+  ps = await pureState();
+  assert.equal(ps.toggleChecked, false);
+  assert.ok(ps.noteText.includes("只改 Bot 默认配置"));
+
+  const pureSaved = await page.evaluate(() => JSON.parse(JSON.stringify(window.testState.storage)));
+  assert.equal(pureSaved["assistant-model-batch.session-sync-enabled.v1"]?.enabled, false);
+  await mount(page, pureSaved, { editMode: false });
+  await page.click("#sync-settings-toggle");
+  await page.waitForFunction(() => !document.querySelector("#sync-settings-overlay").hidden);
+  await page.waitForFunction(() => Number(document.querySelector("#session-range").value) === 3);
+  ps = await pureState();
+  assert.equal(ps.rangeValue, 3, "纯净模式保存的滑杆值在重新打开后保留");
+  assert.equal(ps.toggleChecked, false, `纯净模式保存的关闭状态在重新打开后保留: ${JSON.stringify(ps)}`);
+  await page.click("#sync-settings-close");
+
+  await mount(page, {}, { editMode: false });
+  ps = await pureState();
+  assert.equal(ps.toggleChecked, true, "无保存配置时纯净模式开关默认为开");
+  assert.equal(ps.rangeValue, 0.5, "无保存配置时纯净模式滑杆默认为 0.5");
 
   await page.cdp("Emulation.setDeviceMetricsOverride", {
     width: 1280, height: 900, deviceScaleFactor: 1, mobile: false,
