@@ -7260,6 +7260,19 @@
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.52",
+          releasedAt: "2026-12-31 11:52",
+          summary: "质量自查修复稳定性与状态竞态：防误吞新报错、防单击状态反转等",
+          items: [
+            "修复「报错消除可能误吞后续新报错」隐患：之前只比对失败时间 failedAt，若详情看板进入重试退避导致失败时间没刷新，同一会话恢复运行后再次失败可能被误判为已消除。现在同时跟踪每次报错阶段的起点（errorSince），只要会话中途恢复运行再报错、或失败时间更新，就会自动重新提醒；无时间戳时改为 24 小时窗口而非永久忽略；",
+            "修复延时单击与卡片内按钮冲突导致面板状态「自己翻回去」：点右侧空白准备展开/收起的 0.25 秒内，如果紧接着点了运行标签、待办标签、行内按钮或滚轮滑动页面，挂起的延时单击会被立即取消，不会在半秒后又把面板切回相反状态；点右侧空白用到的会话列表也改成与面板显示完全一致的口径（不含归档会话）；",
+            "修复打字或中文输入法组字过程中被轮询打断回复框：待办回复输入框正在聚焦输入时，后台轮询不再整块重建列表打断光标与拼音组字，改为等光标离开输入框后自动补刷新，已输入草稿完整保留；",
+            "修复手动收起待办面板后又被自动展开「抢开」：手动点待办标签收起后，后台事项时间刷新不会再强行帮你重新展开，想手动展开随时可以；",
+            "修复看板偶发报错被误判为「永久不支持」：之前报错信息里只要带 not found 就可能永久停用收件箱看板导致只能回退简版数据，现在只在明确识别到工具不支持时才标记不支持，且每 60 秒自动探测恢复，任何普通报错都只做退避重试；",
+            "多窗口存储同步与内存细节加固：「知道了」消除记录按最大时间戳单调合并、本地刚写入的顺序 2 秒内不被旧读取回滚、storage 监听加 200ms 防抖合并突发刷新；已不在服务端的事项会清理其旧失败状态与草稿（防止同 ID 新事项带上次报错），桥接快照缓存增加 8 份数量上限防内存膨胀。",
+          ],
+        },
+        {
           version: "0.9.51",
           releasedAt: "2026-12-31 11:37",
           summary: "查看模式更名「纯净模式」，纯净模式彻底隐藏已停用 Bot",
@@ -7692,6 +7705,10 @@
         cardClickTimer = null;
       }
 
+      document.addEventListener("click", () => cancelPendingCardClick(), true);
+      window.addEventListener("wheel", () => cancelPendingCardClick(), { passive: true, capture: true });
+      window.addEventListener("touchmove", () => cancelPendingCardClick(), { passive: true, capture: true });
+
       function scheduleResultDismiss(delay = 4500) {
         clearResultDismiss();
         resultDismissTimer = setTimeout(() => {
@@ -7959,6 +7976,13 @@
         }
       }
 
+      function manualCollapsedAttentionSet() {
+        if (!(state.manualCollapsedAttentionBotIds instanceof Set)) {
+          state.manualCollapsedAttentionBotIds = new Set();
+        }
+        return state.manualCollapsedAttentionBotIds;
+      }
+
       function applyAttentionAutoExpand(force = false) {
         if (!state.attentionAutoExpand || state.manualCollapsedAll) return;
         const signature = JSON.stringify(
@@ -7966,7 +7990,9 @@
         );
         if (!force && state.attentionAutoExpandedOnce && signature === state.attentionSignature) return;
         for (const assistant of state.assistants) {
-          if (attentionFor(assistant).length) state.expandedAttentionBotIds.add(assistant.id);
+          if (attentionFor(assistant).length && !manualCollapsedAttentionSet().has(assistant.id)) {
+            state.expandedAttentionBotIds.add(assistant.id);
+          }
         }
         state.attentionSignature = signature;
         state.attentionAutoExpandedOnce = true;
@@ -8032,8 +8058,9 @@
       function sessionErrorOccurredAt(session) {
         if (!session) return 0;
         const failedAt = Number(state.sessionMeta?.[session.sessionKey]?.failedAt) || 0;
-        if (failedAt > 0) return failedAt;
-        return Number(session.updatedAt) || 0;
+        const episodeSince = Number(session.errorSince) || 0;
+        const best = Math.max(failedAt, episodeSince);
+        return best > 0 ? best : (Number(session.updatedAt) || 0);
       }
 
       function isErrorDismissed(session) {
@@ -8041,7 +8068,9 @@
         const dismissedAt = Number(state.dismissedErrors?.[session.sessionKey]) || 0;
         if (dismissedAt <= 0) return false;
         const errAt = sessionErrorOccurredAt(session);
-        return errAt > 0 ? dismissedAt >= errAt - 2000 : true;
+        return errAt > 0
+          ? dismissedAt >= errAt - 2000
+          : Date.now() - dismissedAt < 24 * 60 * 60 * 1000;
       }
 
       function isActiveLiveSession(session, now = Date.now()) {
@@ -8835,7 +8864,12 @@
             .slice(0, 100);
           let data = null;
           let got = null;
-          if (state.inboxBoardSupported && now >= (state.inboxBoardRetryAfter || 0)) {
+          const probingUnsupported = !state.inboxBoardSupported;
+          const canTryBoard = probingUnsupported
+            ? now >= (state.inboxBoardUnsupportedRetryAt || 0)
+            : now >= (state.inboxBoardRetryAfter || 0);
+          if (canTryBoard) {
+            const unsupportedRe = /tool[^\n]{0,50}not found|unknown tool|method not found|unsupported tool|工具不存在|不支持该工具/i;
             try {
               const boardGot = await space.service.call("mirasim", "get_inbox_board", {
                 sessionKeys: liveKeys,
@@ -8843,20 +8877,32 @@
               const boardData = unwrapServiceResult(boardGot);
               if (!boardGot?.isError && boardData?.ok !== false && Array.isArray(boardData?.items)) {
                 data = boardData;
+                state.inboxBoardSupported = true;
+                state.inboxBoardUnsupportedRetryAt = 0;
                 state.inboxBoardFailCount = 0;
                 state.inboxBoardRetryAfter = 0;
                 applyInboxBoardData(boardData);
               } else {
                 state.inboxBoardFailCount = (state.inboxBoardFailCount || 0) + 1;
                 const msg = String(boardData?.message || "");
-                if (/unknown tool|not found|不存在|不支持/i.test(msg)) state.inboxBoardSupported = false;
-                else state.inboxBoardRetryAfter = Date.now() + Math.min(30000, 5000 * state.inboxBoardFailCount);
+                if (unsupportedRe.test(msg)) {
+                  state.inboxBoardSupported = false;
+                  state.inboxBoardUnsupportedRetryAt = Date.now() + 60000;
+                } else {
+                  state.inboxBoardSupported = true;
+                  state.inboxBoardRetryAfter = Date.now() + Math.min(30000, 5000 * state.inboxBoardFailCount);
+                }
               }
             } catch (boardError) {
               state.inboxBoardFailCount = (state.inboxBoardFailCount || 0) + 1;
               const msg = String(boardError?.message || "");
-              if (/unknown tool|not found|不存在|不支持/i.test(msg)) state.inboxBoardSupported = false;
-              else state.inboxBoardRetryAfter = Date.now() + Math.min(30000, 5000 * state.inboxBoardFailCount);
+              if (unsupportedRe.test(msg)) {
+                state.inboxBoardSupported = false;
+                state.inboxBoardUnsupportedRetryAt = Date.now() + 60000;
+              } else {
+                state.inboxBoardSupported = true;
+                state.inboxBoardRetryAfter = Date.now() + Math.min(30000, 5000 * state.inboxBoardFailCount);
+              }
             }
           }
           if (!data) {
@@ -8881,6 +8927,14 @@
             const serverIds = new Set(serverItems.map((item) => item?.id));
             for (const id of Object.keys(state.handledAttentionAt)) {
               if (!serverIds.has(id)) delete state.handledAttentionAt[id];
+            }
+            for (const id of Object.keys(state.attentionActionStates)) {
+              if (!serverIds.has(id) && !state.attentionActionStates[id]?.busy) {
+                delete state.attentionActionStates[id];
+              }
+            }
+            for (const id of Object.keys(state.attentionDrafts)) {
+              if (!serverIds.has(id)) delete state.attentionDrafts[id];
             }
             state.attentionItems = serverItems.filter(
               (item) => item && !state.handledAttentionAt[item.id],
@@ -9968,6 +10022,7 @@
       }
 
       async function loadBotOrder() {
+        if (Date.now() - (state.botOrderWriteAt || 0) < 2000) return;
         try {
           const raw = await space.storage?.get?.(BOT_ORDER_STORAGE_KEY);
           const ids = Array.isArray(raw) ? raw : Array.isArray(raw?.ids) ? raw.ids : [];
@@ -9981,6 +10036,7 @@
       }
 
       async function persistBotOrder() {
+        state.botOrderWriteAt = Date.now();
         try {
           await space.storage?.set?.(BOT_ORDER_STORAGE_KEY, {
             version: 1,
@@ -11567,8 +11623,10 @@
             state.manualCollapsedAll = false;
             if (state.expandedAttentionBotIds.has(botId)) {
               state.expandedAttentionBotIds.delete(botId);
+              manualCollapsedAttentionSet().add(botId);
             } else {
               state.expandedAttentionBotIds.add(botId);
+              manualCollapsedAttentionSet().delete(botId);
             }
             renderLiveState();
           });
@@ -11743,7 +11801,35 @@
         }
       }
 
+            function scheduleAttentionPanelFlush(panel) {
+        if (panel._deferFlushTimer) clearTimeout(panel._deferFlushTimer);
+        panel._deferFlushTimer = setTimeout(() => {
+          panel._deferFlushTimer = null;
+          if (!panel.isConnected || !panel.dataset.deferredSig) return;
+          const cur = document.activeElement;
+          if (cur && cur.classList?.contains("attention-reply-input") && panel.contains(cur)) {
+            scheduleAttentionPanelFlush(panel);
+            return;
+          }
+          renderLiveState();
+        }, 800);
+      }
+
             function syncAttentionPanel(panel, assistant, items) {
+        if (!panel.dataset.focusBound) {
+          panel.dataset.focusBound = "1";
+          panel.addEventListener("focusout", () => {
+            setTimeout(() => {
+              const cur = document.activeElement;
+              const stillInInput = cur
+                && cur.classList?.contains("attention-reply-input")
+                && panel.contains(cur);
+              if (panel.isConnected && panel.dataset.deferredSig && !stillInInput) {
+                renderLiveState();
+              }
+            }, 0);
+          });
+        }
         const signature = JSON.stringify({
           rows: items.map((item) => [
             item.id,
@@ -11767,6 +11853,21 @@
           states: items.map((item) => state.attentionActionStates[item.id] || null),
         });
         if (panel.dataset.signature === signature) return;
+        const focused = document.activeElement;
+        if (
+          focused
+          && panel.contains(focused)
+          && focused.classList?.contains("attention-reply-input")
+        ) {
+          panel.dataset.deferredSig = signature;
+          scheduleAttentionPanelFlush(panel);
+          return;
+        }
+        if (panel._deferFlushTimer) {
+          clearTimeout(panel._deferFlushTimer);
+          panel._deferFlushTimer = null;
+        }
+        delete panel.dataset.deferredSig;
         panel.dataset.signature = signature;
         panel.replaceChildren();
         for (const item of items) {
@@ -13114,9 +13215,18 @@
           const items = raw && typeof raw === "object" && raw.items && typeof raw.items === "object"
             ? raw.items
             : {};
-          state.dismissedErrors = pruneDismissedErrors(items);
+          const merged = { ...items };
+          for (const [key, ts] of Object.entries(state.dismissedErrors || {})) {
+            merged[key] = Math.max(Number(merged[key]) || 0, Number(ts) || 0);
+          }
+          const pruned = pruneDismissedErrors(merged);
+          state.dismissedErrors = pruned;
+          const needsWriteBack = Object.entries(pruned).some(
+            ([key, ts]) => Number(items[key]) !== Number(ts),
+          );
+          if (needsWriteBack) void persistDismissedErrors();
         } catch {
-          state.dismissedErrors = {};
+          // 读取存储偶发失败时保留当前内存里已消除的记录，避免报错提示闪回
         }
       }
 
@@ -13481,6 +13591,10 @@
           const bot = state.assistants.find((assistant) => assistant.id === id);
           if (!bot || !attentionFor(bot).length) state.expandedAttentionBotIds.delete(id);
         }
+        for (const id of [...manualCollapsedAttentionSet()]) {
+          const bot = state.assistants.find((assistant) => assistant.id === id);
+          if (!bot || !attentionFor(bot).length) manualCollapsedAttentionSet().delete(id);
+        }
         updateLiveSummary();
         renderLiveErrorPanel();
         const expectedVisible = visibleAssistants();
@@ -13724,13 +13838,18 @@
           card.setAttribute("role", "listitem");
           card.tabIndex = 0;
           const toggleCardPanels = () => {
-            if (runningSessionsFor(assistant).length) {
+            if (sessionRowsForBot(assistant).length) {
               if (state.expandedRunBotIds.has(assistant.id)) state.expandedRunBotIds.delete(assistant.id);
               else state.expandedRunBotIds.add(assistant.id);
             }
             if (attentionFor(assistant).length) {
-              if (state.expandedAttentionBotIds.has(assistant.id)) state.expandedAttentionBotIds.delete(assistant.id);
-              else state.expandedAttentionBotIds.add(assistant.id);
+              if (state.expandedAttentionBotIds.has(assistant.id)) {
+                state.expandedAttentionBotIds.delete(assistant.id);
+                manualCollapsedAttentionSet().add(assistant.id);
+              } else {
+                state.expandedAttentionBotIds.add(assistant.id);
+                manualCollapsedAttentionSet().delete(assistant.id);
+              }
             }
             renderLiveState();
           };
@@ -14892,6 +15011,8 @@
           updateEditModeUi();
           return;
         }
+        cancelPendingCardClick();
+        state.manualCollapsedAttentionBotIds = new Set();
         state.editMode = next;
         state.openMenu = "";
         state.editingBotId = "";
@@ -15749,8 +15870,18 @@
         const hadCachedSnapshot = await hydrateSnapshotCache();
         if (hadCachedSnapshot) render();
         await load({ preserveSelection: false });
-        space.storage?.watch?.(() => {
-          if (state.applying) return;
+        let storageWatchTimer = null;
+        let storageWatchRetries = 0;
+        const runStorageWatchSync = () => {
+          storageWatchTimer = null;
+          if (state.applying) {
+            if (storageWatchRetries < 30) {
+              storageWatchRetries += 1;
+              storageWatchTimer = setTimeout(runStorageWatchSync, 1000);
+            }
+            return;
+          }
+          storageWatchRetries = 0;
           const before = preferenceSignature();
           Promise.all([
             loadPresets(),
@@ -15765,8 +15896,15 @@
             loadCardLayout(),
           ])
             .then(() => {
-              if (preferenceSignature() !== before) render();
+              if (preferenceSignature() !== before) {
+                render();
+                renderLiveState();
+              }
             });
+        };
+        space.storage?.watch?.(() => {
+          if (storageWatchTimer) clearTimeout(storageWatchTimer);
+          storageWatchTimer = setTimeout(runStorageWatchSync, 200);
         });
         let lastReturnRefresh = 0;
         const refreshOnReturn = () => {

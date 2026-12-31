@@ -13,6 +13,7 @@ import {
   createSessionQueueMonitor,
   openBotChat,
   openChatCard,
+  pruneSnapshotMap,
   readChatTargets,
   readAttention,
   readInboxBoard,
@@ -332,10 +333,7 @@ const TOOLS = [
 ];
 
 function pruneSnapshots() {
-  const cutoff = Date.now() - SNAPSHOT_TTL_MS;
-  for (const [id, snapshot] of snapshots) {
-    if (snapshot.createdAt < cutoff) snapshots.delete(id);
-  }
+  pruneSnapshotMap(snapshots, { now: Date.now(), ttlMs: SNAPSHOT_TTL_MS, maxEntries: 8 });
 }
 
 function toolResult(payload, isError = false) {

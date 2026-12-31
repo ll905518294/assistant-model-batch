@@ -340,6 +340,19 @@ function positiveNumber(value) {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+export function pruneSnapshotMap(map, { now = Date.now(), ttlMs = 10 * 60 * 1000, maxEntries = 8 } = {}) {
+  const cutoff = now - ttlMs;
+  for (const [id, value] of map) {
+    if (value?.createdAt < cutoff) map.delete(id);
+  }
+  const cap = Number.isInteger(maxEntries) && maxEntries > 0 ? maxEntries : 8;
+  while (map.size > cap) {
+    const oldestKey = map.keys().next().value;
+    map.delete(oldestKey);
+  }
+  return map.size;
+}
+
 export function toolConcurrencyLane(name) {
   if (name === "apply_batch" || name === "sync_session_model" || name === "set_bot_enabled") {
     return "model";

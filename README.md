@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.51</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.52</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「纯净模式」只读工作台（隐藏已停用 Bot 及其底部折叠区），显示启用 Bot 的运行状态与待办处理；在列表上方切到「编辑模式」可批量或单独改模型、管理已停用 Bot，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,17 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.52 更新（质量自查与稳定性迭代）
+
+按整体质量审查授权，对功能正确性、状态一致性、交互冲突、失败恢复与资源占用做了一次实代码审计与真实宿主只读体检，修复了以下高优先级实质问题（非表面 UI 调整）：
+
+- **报错消除不误吞新报错（P0 隐患）**：`sessionErrorOccurredAt` 由只看 `sessionMeta.failedAt` 改为 `Math.max(failedAt, errorSince)`，`errorSince` 在会话离开 `error` 状态后再次进入 `error` 时重新计时，因此即使详情看板处于退避重试导致 `failedAt` 冻结，会话重跑后再次失败也会重新提醒；`isErrorDismissed` 无时间戳分支由 `true`（永久忽略）改为 24h 窗口。
+- **延时单击与按钮冲突防反转**：新增 `document` 捕获阶段 `click` 取消 `cardClickTimer` 监听与 `wheel`/`touchmove` 取消（卡内按钮 `stopPropagation` 也挡不住捕获阶段），250ms 内点 run-pill/按钮/滚动不再在延时到点后被 `toggleCardPanels` 把状态翻回；`setEditMode` 也取消挂起 timer。`toggleCardPanels` 改用 `sessionRowsForBot`（与面板行同源，排除归档会话，修复归档会话空翻转内部状态）。
+- **输入与组字不被轮询打断**：`syncAttentionPanel` 在检测到 `panel` 内有 `.attention-reply-input` 为 `document.activeElement` 时暂存 `deferredSig` 不重建 DOM（保护 IME 拼音组字、光标与未提交输入），一次绑定的 `focusout` 监听在焦点离开后触发 `renderLiveState()` 补刷，草稿从 `state.attentionDrafts` 恢复。
+- **手动收起不被自动展开抢开**：新增 `manualCollapsedAttentionSet()`，手动点 `attention-pill` 或右侧空白收起时记入集合并从展开集合移除，`applyAttentionAutoExpand` 跳过该集合；手动再展开时移除，切换编辑模式清空。
+- **看板失败自愈**：`inboxBoardSupported` 不再因普通 `not found` 字样一次失败永久置 false（旧正则 `/not found|不存在/` 违背 0.9.34 退避约定）；改为精确工具不支持正则，非工具错误保持 `inboxBoardSupported=true` 并走 5s–30s 退避；疑似不支持时每 60s 通过 `inboxBoardUnsupportedRetryAt` 探测恢复一次，成功即重置 `inboxBoardSupported=true` 与计数。
+- **存储合并与状态清理**：`loadDismissedErrors` 与内存值做逐键 `Math.max` 单调合并（缺失写回），读取失败保留内存值不闪回；`loadBotOrder` 在 `botOrderWriteAt` 2s 内跳过旧读覆盖；`storage.watch` 200ms 防抖合并，`applying` 期间延时重试不丢更新，偏好变化后同时 `renderLiveState()`；`pollAttention` 成功时清理不在 `serverIds` 且非 `busy` 的 `attentionActionStates` 与 `attentionDrafts`；桥接新增纯函数 `pruneSnapshotMap`（TTL + `maxEntries` 上限），`server.mjs` 快照缓存上限 8 份。
 
 ## 0.9.51 更新
 

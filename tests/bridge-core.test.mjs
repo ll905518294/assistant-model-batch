@@ -20,6 +20,7 @@ import {
   modelAllowedForCredit,
   openBotChat,
   openChatCard,
+  pruneSnapshotMap,
   preflightUpdates,
   preflightSessionUpdates,
   queuePromptPreview,
@@ -2034,6 +2035,21 @@ await testKeptEffortAllowedOnNewModelWrites();
 await testAgentSwitchKeepsConfig();
 await testAgentSwitchToSigmaAgentsDropsStaleFallback();
 await testSessionMappingUsesExecutorOrDispatcher();
+
+async function testPruneSnapshotMapCapAndTtl() {
+  const now = 1_000_000;
+  const map = new Map();
+  // 12 entries: entry 0/1 expired (>10min), remaining 10 within TTL; cap 8 keeps newest 8
+  for (let i = 0; i < 12; i += 1) {
+    map.set(`s${i}`, { createdAt: i < 2 ? now - 11 * 60 * 1000 : now - (12 - i) * 1000 });
+  }
+  const size = pruneSnapshotMap(map, { now, ttlMs: 10 * 60 * 1000, maxEntries: 8 });
+  assert.equal(size, 8);
+  assert.deepEqual([...map.keys()], ["s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11"]);
+  assert.equal(map.has("s0") || map.has("s2"), false);
+}
+
+await testPruneSnapshotMapCapAndTtl();
 await testOpenChatCard();
 await testOpenBotChat();
 await testChatTargetsForRunningSessions();
