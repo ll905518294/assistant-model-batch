@@ -336,12 +336,32 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
 
   const ackIcon = await page.evaluate(() => {
     const b = document.querySelector(".attention-inline-ack");
+    const probe = document.createElement("span");
+    probe.className = "run-icon-btn";
+    b.parentElement.appendChild(probe);
+    const neighborColor = getComputedStyle(probe).color;
+    probe.remove();
     const cs = getComputedStyle(b);
-    return { aria: b.getAttribute("aria-label"), title: b.title, hasSvg: Boolean(b.querySelector("svg path")), isPrimary: b.classList.contains("primary"), textLen: (b.textContent || "").trim().length, borderW: parseFloat(cs.borderTopWidth), radius: parseFloat(cs.borderRadius) };
+    const r = b.getBoundingClientRect();
+    return { aria: b.getAttribute("aria-label"), title: b.title, hasSvg: Boolean(b.querySelector("svg path")), isPrimary: b.classList.contains("primary"), textLen: (b.textContent || "").trim().length, borderColor: cs.borderTopColor, bg: cs.backgroundColor, color: cs.color, neighborColor, w: r.width, h: r.height, radius: parseFloat(cs.borderRadius) };
   });
   assert.equal(ackIcon.aria, "知道了", "对勾图标按钮无障碍名称为知道了");
   assert.ok(ackIcon.title.includes("知道了") && ackIcon.hasSvg && !ackIcon.isPrimary && ackIcon.textLen === 0, `对勾图标轻量无文字无 primary: ${JSON.stringify(ackIcon)}`);
-  assert.ok(ackIcon.borderW <= 1 && ackIcon.radius <= 5, `轻边框小圆角: ${JSON.stringify(ackIcon)}`);
+  assert.ok((ackIcon.borderColor === "rgba(0, 0, 0, 0)" || ackIcon.borderColor === "transparent") && (ackIcon.bg === "rgba(0, 0, 0, 0)" || ackIcon.bg === "transparent"), `无外框底色: ${JSON.stringify(ackIcon)}`);
+  assert.equal(ackIcon.color, ackIcon.neighborColor, `默认灰色与相邻小图标一致: ${JSON.stringify(ackIcon)}`);
+  assert.ok(Math.abs(ackIcon.w - 20) < 0.5 && Math.abs(ackIcon.h - 20) < 0.5 && ackIcon.radius <= 5, `20×20 与 4px 圆角保留点击区域: ${JSON.stringify(ackIcon)}`);
+  const ackCenter = await page.evaluate(() => { const r = document.querySelector(".attention-inline-ack").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: ackCenter.x, y: ackCenter.y });
+  await new Promise((r) => setTimeout(r, 80));
+  const hoverLook = await page.evaluate(() => {
+    const b = document.querySelector(".attention-inline-ack");
+    const cs = getComputedStyle(b);
+    const r = b.getBoundingClientRect();
+    return { bg: cs.backgroundColor, color: cs.color, w: r.width, h: r.height, hovered: b.matches(":hover") };
+  });
+  assert.equal(hoverLook.hovered, true, "鼠标悬停在对勾图标上");
+  assert.ok(hoverLook.bg !== "rgba(0, 0, 0, 0)" && Math.abs(hoverLook.w - 20) < 0.5 && Math.abs(hoverLook.h - 20) < 0.5, `悬停轻底色且不改变外框尺寸: ${JSON.stringify(hoverLook)}`);
+  await page.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
   assert.equal(initial.editPressed, "false");
   assert.equal(initial.editText, "编辑模式");
   assert.equal(initial.viewPressed, "true");
