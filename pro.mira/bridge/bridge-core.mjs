@@ -20,10 +20,27 @@ const SESSION_RANGES = {
   "30m": 30 * 60 * 1000,
   "1h": 60 * 60 * 1000,
 };
+export const SESSION_RANGE_MIN_HOURS = 0.1;
+export const SESSION_RANGE_MAX_HOURS = 24;
+export const SESSION_RANGE_DEFAULT_HOURS = 0.5;
 const SESSION_FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 
+export function sessionRangeHoursMs(value) {
+  if (value === null || value === undefined || value === "" || typeof value === "boolean") {
+    return 0;
+  }
+  const hours = Number(value);
+  if (!Number.isFinite(hours) || hours < SESSION_RANGE_MIN_HOURS || hours > SESSION_RANGE_MAX_HOURS) {
+    return 0;
+  }
+  return Math.round(hours * 60 * 60 * 1000);
+}
+
 export function sessionRangeMs(value) {
-  return SESSION_RANGES[value] ?? 0;
+  if (typeof value === "string" && Object.prototype.hasOwnProperty.call(SESSION_RANGES, value)) {
+    return SESSION_RANGES[value];
+  }
+  return sessionRangeHoursMs(value);
 }
 
 function parseJson(text) {
@@ -4443,7 +4460,14 @@ export async function syncSessionModel(
 
 export async function applyUpdates(
   cli,
-  { port, snapshot, updates, sessionUpdates = [], sessionRange = "" },
+  {
+    port,
+    snapshot,
+    updates,
+    sessionUpdates = [],
+    sessionRange = "",
+    sessionRangeHours,
+  },
 ) {
   const hasBotUpdates = Array.isArray(updates) && updates.length > 0;
   const hasSessionUpdates =
@@ -4456,12 +4480,14 @@ export async function applyUpdates(
       problems: [{ field: "updates", code: "empty" }],
     };
   }
-  const rangeMs = sessionRangeMs(sessionRange);
+  const rangeMs = sessionRangeHours !== undefined
+    ? sessionRangeHoursMs(sessionRangeHours)
+    : sessionRangeMs(sessionRange);
   if (hasSessionUpdates && !rangeMs) {
     return {
       ok: false,
       code: "invalid",
-      message: "同步任务会话前必须选择最近 10 分钟或最近 1 小时。",
+      message: "同步任务会话前必须设置 0.1–24 小时之间的有效时间范围。",
       problems: [{ field: "sessionRange", code: "session-range-required" }],
     };
   }

@@ -112,6 +112,11 @@ const TOOLS = [
             additionalProperties: false,
           },
         },
+        sessionRangeHours: {
+          type: "number",
+          minimum: 0.1,
+          maximum: 24,
+        },
         sessionRange: {
           type: "string",
           enum: ["10m", "30m", "1h"],
@@ -433,6 +438,9 @@ async function applyBatch(args) {
     updates,
     sessionUpdates: Array.isArray(args.sessionUpdates) ? args.sessionUpdates : [],
     sessionRange: typeof args.sessionRange === "string" ? args.sessionRange : "",
+    ...(args.sessionRangeHours !== undefined
+      ? { sessionRangeHours: args.sessionRangeHours }
+      : {}),
   });
   snapshots.delete(snapshotId);
   return result;
