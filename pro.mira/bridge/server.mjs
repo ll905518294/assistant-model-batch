@@ -11,6 +11,7 @@ import {
   clientSnapshot,
   createCli,
   createSessionQueueMonitor,
+  createSessionLiveMonitor,
   openBotChat,
   openChatCard,
   openItemPage,
@@ -30,6 +31,7 @@ import {
 
 const cli = createCli();
 const queueMonitor = createSessionQueueMonitor();
+const liveMonitor = createSessionLiveMonitor();
 const snapshots = new Map();
 const SNAPSHOT_TTL_MS = 10 * 60 * 1000;
 const PLUGIN_ROOT = path.resolve(
@@ -513,7 +515,7 @@ async function callTool(name, args) {
         .slice(0, 60);
       const port = await cli.resolvePort();
       const [board, queues] = await Promise.all([
-        readInboxBoard(cli, port, { sessionKeys: keys }),
+        readInboxBoard(cli, port, { sessionKeys: keys, liveMonitor }),
         keys.length
           ? queueMonitor.readQueues(port, keys).catch(() => ({}))
           : Promise.resolve({}),
@@ -772,10 +774,12 @@ process.stdin.on("data", (chunk) => {
 
 process.stdin.on("end", () => {
   queueMonitor.close();
+  liveMonitor.close();
   process.exit(0);
 });
 
 process.on("SIGTERM", () => {
   queueMonitor.close();
+  liveMonitor.close();
   process.exit(0);
 });

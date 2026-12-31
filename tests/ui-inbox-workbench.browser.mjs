@@ -83,7 +83,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     sessionQueues: { "s-run": { count: 2, previews: ["排队甲", "排队乙"] } },
     counts: { total: 2, action: 1, fyi: 1, snoozed: 1, recentToday: 1 },
     progressBySession: {
-      "s-run": { state: "running", stage: "running", doing: "执行命令 · npm test", planShort: "2/5 步", planFull: "第 2/5 步：跑测试" },
+      "s-run": { state: "running", stage: "running", doing: "执行命令 · npm test", planShort: "2/5 步", planFull: "第 2/5 步：跑测试", liveAt: 1798698000000, source: "chat-live" },
       "s-lookup": { state: "queued", stage: "queued", doing: "排队等待执行，前面还有 1 个任务", planShort: "", planFull: "" },
     },
   };
@@ -214,6 +214,7 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     };
     return {
       sRunDoing: sRun.querySelector(".run-doing-text")?.textContent || "",
+      sRunDoingTitle: sRun.querySelector(".run-doing-text")?.title || "",
       sRunPlan: sRun.querySelector(".run-plan-chip")?.textContent || "",
       sRunPlanTitle: sRun.querySelector(".run-plan-chip")?.title || "",
       sRunBadge: sRun.querySelector(".run-id-slot")?.textContent || "",
@@ -233,7 +234,8 @@ export async function runInboxWorkbenchBrowserTest(page, { screenshotDir = "" } 
     };
   });
 
-  assert.equal(twoLine.sRunDoing, "npm test");
+  assert.equal(twoLine.sRunDoing, "执行命令 · npm test", "第二行原样显示桥接同源进展，不再剥掉前缀露出裸脚本");
+  assert.ok(twoLine.sRunDoingTitle.includes("进展更新于") && twoLine.sRunDoingTitle.includes("第 2/5 步"), `doing title 带进展更新时间与计划: ${twoLine.sRunDoingTitle}`);
   assert.equal(twoLine.sRunPlan, "2/5 步");
   assert.equal(twoLine.sRunPlanTitle, "第 2/5 步：跑测试");
   assert.equal(twoLine.sRunBadge, "", "no number text shown in row bar");

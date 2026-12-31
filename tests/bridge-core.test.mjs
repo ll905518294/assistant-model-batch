@@ -2194,11 +2194,11 @@ async function testOpenItemPage() {
     assert.ok(cliCalls[0].some((x) => String(x).includes("chatItems")));
     assert.deepEqual(JSON.parse(cliCalls[0][cliCalls[0].indexOf("--args") + 1]).lookupNos, [61]);
     const cmds = sent.map((s) => [s.frame.args.command, s.frame.args.value]);
-    assert.deepEqual(cmds.slice(0, 3), [
+    assert.deepEqual(cmds.slice(0, 2), [
       ["place.open", "items"],
       ["chat.open", "room-real-item-61#2349/beside"],
-      ["chat.state", ""],
     ]);
+    assert.deepEqual(cmds.slice(2, 4).map(([c]) => c).sort(), ["chat.state", "place.state"]);
     assert.ok(sent.every((s) => s.frame.target === "main" && !("shell" in s.frame)));
     assert.ok(!cmds.some(([, v]) => String(v).startsWith("stale-room")));
 

@@ -7487,6 +7487,16 @@
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.64",
+          releasedAt: "2026-12-31 14:26",
+          summary: "运行行第二行进展改为收件箱同源实时摘要，不再显示「正在执行命令」空泛提示或裸脚本",
+          items: [
+            "桥接新增常驻只读 WS 订阅，通过 chatOpen + chatTyping.live 直接接收宿主推送给收件箱的实时进展对象（含自然语言 said 摘要与 note），按真实 sessionKey 映射到对应运行行，支持过期失效与结束清理，不在会话间串号；",
+            "无实时推送时，getTurnFacts 兜底与宿主收件箱 CRs/DG 同规则：命令类优先取模型刚说的自然语言首句摘要，复杂多行脚本/heredoc 不再直接贴在第二行；同时取消前端剥掉「执行命令 · 」前缀露出裸命令的旧处理；",
+            "运行进展拉取上限从 30 个会话提升到 60 个，避免会话稍多时后排运行行拿不到进展而只显示通用「正在执行命令」；悬停第二行进展可见「进展更新于 HH:mm」与计划信息。本版包含 0.9.63 的就地回复框、右侧即时展开、事项标签、待处理筛选与底部提示全部内容。",
+          ],
+        },
+        {
           version: "0.9.63",
           releasedAt: "2026-12-31 14:10",
           summary: "修复就地回复框点开不显示（含精简模式）与右侧展开不灵，合集含事项标签/待处理筛选/底部提示",
@@ -13317,11 +13327,6 @@
         let doingText = "";
         if (progress?.doing) {
           doingText = progress.doing;
-          if (activity === "执行命令" && doingText.startsWith("执行命令 · ")) {
-            doingText = doingText.slice("执行命令 · ".length);
-          } else if (activity === "读文件" && doingText.startsWith("读取文件 · ")) {
-            doingText = doingText.slice("读取文件 · ".length);
-          }
         } else if (tone === "waiting") {
           doingText = "等待你确认或输入，点「会话」处理";
         } else if (tone === "error") {
@@ -13334,7 +13339,8 @@
           doingText = actLabel ? `正在${actLabel}` : "正在处理中";
         }
         if (doingTextNode.textContent !== doingText) doingTextNode.textContent = doingText;
-        doingTextNode.title = (mergedAttention ? `事项摘要：${attentionDoingText(mergedAttention)}\n` : "") + (progress?.planFull ? `${progress.planFull}\n${doingText}` : doingText);
+        const liveTimeLabel = progress?.liveAt ? `进展更新于 ${clockTimeLabel(progress.liveAt)}` : "";
+        doingTextNode.title = [mergedAttention ? `事项摘要：${attentionDoingText(mergedAttention)}` : "", progress?.planFull || "", doingText, liveTimeLabel].filter(Boolean).join("\n");
         let attStateEl = title.querySelector(".merged-att-state") || meta.querySelector(".merged-att-state");
         if (mergedAttention) {
           if (!attStateEl) {

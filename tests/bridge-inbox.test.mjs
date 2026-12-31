@@ -9,6 +9,9 @@ import {
   callAtomsBatch,
   cleanInlineText,
   createCli,
+  createSessionLiveMonitor,
+  hbSummary,
+  formatLiveDoing,
   formatPlanPosition,
   formatToolDoing,
   markSessionUnread,
@@ -19,6 +22,133 @@ import {
   toolConcurrencyLane,
   workdirShortName,
 } from "../pro.mira/bridge/bridge-core.mjs";
+
+async function testLiveProgressSync() {
+  // 1) hbSummary / formatLiveDoing match host inbox wording
+  assert.equal(
+    hbSummary("同样是测试 mock 提前把 drifted 置 false 了，正在核对真正的失败原因"),
+    "同样是测试 mock 提前把 drifted 置 false 了…",
+  );
+  assert.equal(hbSummary("plain english step without han"), "");
+  assert.equal(
+    formatLiveDoing({
+      note: "",
+      said: "同样是测试 mock 提前把 drifted 置 false 了，正在核对真正的失败原因",
+      step: { k: "shell", detail: "python - <<'EOF' p = r'X:\\Obsidian\\repos'", command: true },
+    }),
+    "同样是测试 mock 提前把 drifted 置 false 了…",
+  );
+  assert.equal(formatLiveDoing({ said: "", step: { k: "shell", detail: "Bash", command: true } }), "在执行命令 Bash");
+  assert.equal(
+    formatLiveDoing({ step: { k: "shell", detail: "python - <<'EOF' long script body", command: true } }),
+    "在执行命令",
+    "复杂脚本无 said 摘要时只给干净动作，不裸奔脚本",
+  );
+  assert.equal(formatLiveDoing({ said: "纯英文 note only", step: { k: "shell", detail: "python - <<'EOF'", command: true } }) && formatLiveDoing({ note: "宿主直给摘要", step: {} }), "宿主直给摘要");
+
+  // 2) summarizeTurnFacts prefers Chinese said over Bash raw command, and never leaks heredoc
+  const turnWithBash = summarizeTurnFacts({
+    state: "running",
+    trace: [
+      { kind: "say", text: "同样是测试 mock 提前把 drifted 置 false 了，再跑一次看结果" },
+      { kind: "tool", name: "Bash", summary: "Running: python - <<'EOF' p = r'X:\\Obsidian\\repos\\mira'", running: true },
+    ],
+  });
+  assert.equal(turnWithBash.doing, "同样是测试 mock 提前把 drifted 置 false 了…");
+  const messyTool = formatToolDoing({ name: "Bash", summary: "Running: python - <<'EOF'\nprint(1)\nEOF" });
+  assert.equal(messyTool, "正在执行命令");
+
+  // 3) createSessionLiveMonitor over fake WS: chatOpen, live push store, TTL expiry, clear & close
+  const instances = [];
+  class FakeLiveWs {
+    constructor(url) {
+      this.url = url;
+      this.readyState = 0;
+      this.handlers = {};
+      this.sent = [];
+      this.closedByClient = false;
+      instances.push(this);
+      queueMicrotask(() => { this.readyState = 1; this.emit("open", {}); });
+    }
+    addEventListener(type, fn) { (this.handlers[type] ||= []).push(fn); }
+    emit(type, data) { for (const fn of this.handlers[type] || []) fn(data); }
+    send(raw) { this.sent.push(JSON.parse(raw)); }
+    close() { this.closedByClient = true; this.readyState = 3; this.emit("close", {}); }
+  }
+  const monitor = createSessionLiveMonitor({
+    WebSocketImpl: FakeLiveWs,
+    readToken: async () => "tok",
+    staleMs: 120,
+    retryMs: 50,
+  });
+  try {
+    monitor.ensureStarted(4970);
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(instances.length, 1);
+    assert.equal(instances[0].sent[0]?.type, "chatOpen");
+    assert.ok(instances[0].sent[0].liveAgainMs > 0);
+
+    instances[0].emit("message", {
+      data: JSON.stringify({
+        type: "chatTyping", room: "room-a", uid: "ai-dev", thread: 100,
+        live: { session: "sess-a", step: { k: "shell", detail: "Bash", command: true }, said: "正在核对 A 任务的 mock 数据与断言", since: 111 },
+      }),
+    });
+    assert.ok(monitor.getLiveFor("sess-a"));
+    assert.equal(formatLiveDoing(monitor.getLiveFor("sess-a").live), "正在核对 A 任务的 mock 数据与断言");
+    assert.equal(monitor.getLiveFor("sess-b"), null, "不同会话绝不串数据");
+
+    // another session live -> both exist
+    instances[0].emit("message", {
+      data: JSON.stringify({
+        type: "chatTyping", room: "room-a", uid: "ai-dev", thread: 200,
+        live: { session: "sess-b", step: { k: "shell", detail: "npm test", command: true }, said: "B 任务在跑回归测试", since: 222 },
+      }),
+    });
+    // non-live typing end for uid ai-dev in thread 100 clears only sess-a
+    instances[0].emit("message", {
+      data: JSON.stringify({ type: "chatTyping", room: "room-a", uid: "ai-dev", thread: 100 }),
+    });
+    assert.equal(monitor.getLiveFor("sess-a"), null, "收到同 assistant 非 live typing 后清除对应旧 live");
+    assert.ok(monitor.getLiveFor("sess-b"), "其他线程 live 不被误清");
+
+    await new Promise((r) => setTimeout(r, 140));
+    assert.equal(monitor.getLiveFor("sess-b"), null, "超过 TTL 未续推的 live 自动过期不残留");
+  } finally {
+    monitor.close();
+  }
+  assert.equal(instances[0].closedByClient, true, "close 主动断开 WS 连接");
+
+  // 4) readInboxBoard merges liveMonitor summaries with priority & fills sessions beyond getTurnFacts
+  const now = Date.now();
+  const routes = {
+    sessions: [],
+    triageView: () => ({ type: "triageView", view: { pending: [], counts: {} } }),
+    chatDelegations: () => ({ type: "chatDelegationList", items: [] }),
+    getTurnFacts: (args) => ({
+      type: "turnFacts",
+      turn: args.sessionKey === "sess-a"
+        ? { state: "running", trace: [{ kind: "tool", name: "Bash", summary: "Running: ls", running: true }] }
+        : null,
+    }),
+  };
+  const { cli } = makeFakeCli(routes);
+  let startedPort = 0;
+  const stubMonitor = {
+    ensureStarted(p) { startedPort = p; },
+    getLiveFor(key) {
+      if (key === "sess-a") return { receivedAt: now - 50, live: { session: key, step: { k: "shell", detail: "Bash", command: true }, said: "在执行 Rune 模型参数核对与验证" } };
+      if (key === "sess-live-only") return { receivedAt: now - 30, live: { session: key, step: { k: "shell", detail: "npm test", command: true }, said: "正在跑关键链路回归测试并核对结果" } };
+      return null;
+    },
+  };
+  const board = await readInboxBoard(cli, 4970, { sessionKeys: ["sess-a", "sess-live-only"], now, liveMonitor: stubMonitor });
+  assert.equal(startedPort, 4970);
+  assert.equal(board.progressBySession["sess-a"].doing, "在执行 Rune 模型参数核对与验证");
+  assert.equal(board.progressBySession["sess-a"].source, "chat-live");
+  assert.equal(board.progressBySession["sess-live-only"].doing, "正在跑关键链路回归测试并核对结果", "没有 turn 摘要的会话也从 live 直接补齐");
+}
+
 
 function testPureHelpers() {
   assert.equal(cleanInlineText("**已修复** `app.html`\n\n- 通过 [测试](https://example.com) 了"), "已修复 app.html - 通过 测试 了");
@@ -467,5 +597,6 @@ async function testWriteSessionActionsOverSocket() {
 // integrate into readInboxBoard fake routes with traffic stats & unread file
 await testCostAndOverviewHelpers();
 await testWriteSessionActionsOverSocket();
+await testLiveProgressSync();
 
 console.log("bridge-inbox tests passed");

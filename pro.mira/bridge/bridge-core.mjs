@@ -2057,11 +2057,263 @@ export function formatPlanPosition(plan) {
   };
 }
 
+const LIVE_SUMMARY_MAX_WEIGHT = 48;
+const LIVE_CJK_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/u;
+const LIVE_HAN_RE = /\p{Script=Han}/u;
+const LIVE_KANA_RE = /[\u3040-\u30ff]/;
+
+function stripMdLine(text) {
+  return String(text || "")
+    .replace(/^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+)+/, "")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function hbSummary(text) {
+  if (typeof text !== "string" || !text.trim()) return "";
+  const lines = text
+    .split("\n")
+    .map((line) => (/^\s*```/.test(line) ? "" : line))
+    .filter((line) => Boolean(stripMdLine(line)));
+  const chosen = stripMdLine(lines.find((line) => !/^\s*#{1,6}\s/.test(line)) ?? lines[0] ?? "");
+  const sentenceEnd = /[。！？!?]|[.;；](?=\s|$)/u.exec(chosen);
+  const head = (sentenceEnd ? chosen.slice(0, sentenceEnd.index + (/[！？!?]/u.test(sentenceEnd[0]) ? 1 : 0)) : chosen).trim();
+  let weight = 0;
+  let out = "";
+  let commaPrefix = "";
+  let weightAtComma = 0;
+  for (const ch of head) {
+    weight += LIVE_CJK_RE.test(ch) ? 2 : 1;
+    if (weight > LIVE_SUMMARY_MAX_WEIGHT) {
+      const trimmedTail = out.replace(/[\w#./@-]+$/u, "");
+      const base = commaPrefix && weightAtComma >= LIVE_SUMMARY_MAX_WEIGHT / 3
+        ? commaPrefix
+        : [...trimmedTail].length >= [...out].length / 2
+          ? trimmedTail
+          : out;
+      const cleaned = base.replace(/[\s,，、:：;；(（\-—]+$/u, "");
+      const result = `${cleaned}…`;
+      return LIVE_HAN_RE.test(result) && !LIVE_KANA_RE.test(result) ? result : "";
+    }
+    if (/[，、：；,:;]/u.test(ch)) { commaPrefix = out; weightAtComma = weight - 2; }
+    out += ch;
+  }
+  const trimmed = out.trim();
+  return LIVE_HAN_RE.test(trimmed) && !LIVE_KANA_RE.test(trimmed) ? trimmed : "";
+}
+
+function safeLiveDetail(value, maxLen = 28) {
+  const clean = String(value || "").trim();
+  if (!clean || /[\n\r]/.test(clean) || clean.includes("<<") || /[<>{}`]/.test(clean)) return "";
+  if ([...clean].length > maxLen) return "";
+  return clean;
+}
+
+export function formatLiveDoing(live) {
+  if (!live || typeof live !== "object") return "";
+  const note = cleanInlineText(live.note, 110);
+  if (note) return note;
+  const step = live.step && typeof live.step === "object" ? live.step : null;
+  const said = hbSummary(live.said);
+  if (step && (step.command === true || step.k === "shell" || step.k === "tool") && said) return said;
+
+  if (step?.words && String(step.words).trim()) {
+    const w = cleanInlineText(step.words, 70);
+    if (w && !/^(?:python|node|cd|bash|sh)\s+.*(?:<<|-e\s|-c\s)/i.test(w)) return w;
+  }
+  const kind = typeof step?.k === "string" ? step.k : "";
+  if (!kind) return said || "正在思考";
+  const detail = typeof step.detail === "string" ? step.detail.trim() : "";
+  const fileTail = detail ? shortPathTail(detail.replace(/[""]/g, "")) : "";
+  switch (kind) {
+    case "read":
+      return fileTail && fileTail.length <= 30 ? `在读取文件 ${fileTail}` : "在读取文件";
+    case "edit":
+      return fileTail && fileTail.length <= 30 ? `在修改文件 ${fileTail}` : "在修改文件";
+    case "find":
+      return "在查找文件";
+    case "test":
+      return "在跑测试";
+    case "check":
+      return "在跑构建或检查";
+    case "git":
+      return "在查看 Git 变更";
+    case "web":
+      return "在查网上的资料";
+    case "chat":
+      return "在翻聊天记录";
+    case "send":
+      return "在发消息";
+    case "shot":
+      return "在截图";
+    case "branches":
+      return step.n > 1 ? `子任务进行中（${step.n} 个）` : "子任务进行中";
+    case "queued":
+      return "排队等待执行";
+    case "shell": {
+      const cmd = safeLiveDetail(detail, 32);
+      return cmd ? `在执行命令 ${cmd}` : "在执行命令";
+    }
+    case "tool":
+    default: {
+      const short = safeLiveDetail(detail, 24);
+      return short ? `正在处理 · ${short}` : "正在调用工具";
+    }
+  }
+}
+
+export function createSessionLiveMonitor({
+  WebSocketImpl = globalThis.WebSocket,
+  readToken: customReadToken,
+  env = process.env,
+  connectTimeoutMs = 5000,
+  staleMs = 15000,
+  retryMs = 2000,
+} = {}) {
+  const clients = new Map();
+  const readToken = customReadToken || (async (port) =>
+    (await fs.readFile(path.join(mirasimHome(env), "run", `local-${port}.token`), "utf8")).trim()
+  );
+
+  function ensureClient(port) {
+    let client = clients.get(port);
+    if (client) return client;
+    client = {
+      port,
+      ws: null,
+      socketOpen: false,
+      connecting: null,
+      closed: false,
+      retryTimer: null,
+      entries: new Map(),
+      byThread: new Map(),
+    };
+    clients.set(port, client);
+    return client;
+  }
+
+  function clearClosedThreadEntries(client, message) {
+    for (const [key, entry] of [...client.entries.entries()]) {
+      if (entry.room !== message.room) continue;
+      if (message.thread && entry.thread && Number(message.thread) !== Number(entry.thread)) continue;
+      if (message.uid && entry.uid && message.uid !== entry.uid) continue;
+      client.entries.delete(key);
+      for (const [tk, sk] of client.byThread) if (sk === key) client.byThread.delete(tk);
+    }
+  }
+
+  function connect(client) {
+    if (client.closed || client.socketOpen || client.connecting) return client.connecting || Promise.resolve();
+    if (typeof WebSocketImpl !== "function") return Promise.resolve();
+    client.connecting = (async () => {
+      let token = "";
+      try {
+        token = String((await readToken(client.port)) || "").trim();
+      } catch {
+        token = "";
+      }
+      if (!token || client.closed) {
+        client.connecting = null;
+        return;
+      }
+      const ws = new WebSocketImpl(`ws://127.0.0.1:${client.port}/ws?token=${encodeURIComponent(token)}`);
+      client.ws = ws;
+      await new Promise((resolve) => {
+        let settled = false;
+        const finish = () => { if (!settled) { settled = true; resolve(); } };
+        const timer = setTimeout(finish, connectTimeoutMs);
+        ws.addEventListener("open", () => {
+          clearTimeout(timer);
+          client.socketOpen = true;
+          client.connecting = null;
+          try {
+            ws.send(JSON.stringify({ type: "chatOpen", reqId: `plugin-live-${Date.now()}`, liveAgainMs: 3500 }));
+          } catch {}
+          finish();
+        }, { once: true });
+        ws.addEventListener("message", (event) => {
+          let message;
+          try { message = JSON.parse(String(event.data)); } catch { return; }
+          if (message?.type !== "chatTyping" || typeof message.room !== "string") return;
+          if (message.live && typeof message.live === "object") {
+            const live = message.live;
+            const sessionKey = typeof live.session === "string" && live.session.trim() ? live.session.trim() : "";
+            if (!sessionKey) return;
+            client.entries.set(sessionKey, {
+              live,
+              room: message.room,
+              thread: Number(message.thread || 0) || 0,
+              uid: typeof message.uid === "string" ? message.uid : "",
+              receivedAt: Date.now(),
+            });
+            if (message.thread) client.byThread.set(`${message.room}#${Number(message.thread)}`, sessionKey);
+          } else {
+            clearClosedThreadEntries(client, message);
+          }
+        });
+        const onEnd = () => {
+          clearTimeout(timer);
+          client.socketOpen = false;
+          if (client.ws === ws) client.ws = null;
+          client.connecting = null;
+          finish();
+          if (!client.closed && !client.retryTimer) {
+            client.retryTimer = setTimeout(() => {
+              client.retryTimer = null;
+              void connect(client);
+            }, retryMs);
+            client.retryTimer.unref?.();
+          }
+        };
+        ws.addEventListener("close", onEnd);
+        ws.addEventListener("error", () => {});
+      });
+      client.connecting = null;
+    })().catch(() => { client.connecting = null; });
+    return client.connecting;
+  }
+
+  return {
+    ensureStarted(port) {
+      if (!Number.isInteger(Number(port)) || Number(port) <= 0) return;
+      const client = ensureClient(Number(port));
+      void connect(client).catch(() => {});
+    },
+    getLiveFor(sessionKey) {
+      const cleanKey = typeof sessionKey === "string" ? sessionKey.trim() : "";
+      const now = Date.now();
+      for (const client of clients.values()) {
+        const direct = client.entries.get(cleanKey);
+        if (direct && now - direct.receivedAt <= staleMs) return direct;
+      }
+      return null;
+    },
+    close() {
+      for (const client of clients.values()) {
+        client.closed = true;
+        if (client.retryTimer) clearTimeout(client.retryTimer);
+        client.retryTimer = null;
+        try { client.ws?.close(); } catch {}
+        client.ws = null;
+        client.socketOpen = false;
+        client.entries.clear();
+        client.byThread.clear();
+      }
+      clients.clear();
+    },
+  };
+}
+
 export function formatToolDoing(tool) {
   const cleanMcp = (value) => String(value || "").replace(/\bmcp__[a-z0-9_-]+__/gi, "");
   const raw = cleanMcp(cleanInlineText(tool?.summary, 110)) || cleanMcp(cleanInlineText(tool?.name, 30));
   let match = /^Running:\s*(.+)$/i.exec(raw);
-  if (match) return `执行命令 · ${cleanInlineText(match[1], 80)}`;
+  if (match) {
+    if (/<<|\n/.test(match[1]) || Array.from(match[1]).length > 60) return "正在执行命令";
+    return `执行命令 · ${cleanInlineText(match[1], 80)}`;
+  }
   match = /^Reading\s+(.+)$/i.exec(raw);
   if (match) return `读取文件 · ${shortPathTail(match[1])}`;
   match = /^Launching\s+(?:explore\s+)?agent:\s*(.+)$/i.exec(raw);
@@ -2108,12 +2360,18 @@ export function summarizeTurnFacts(turn) {
     doing = cleanInlineText(lastSay?.text || "本轮已完成", 120);
   } else if (lastRunningTool) {
     stage = "running";
-    doing = formatToolDoing(lastRunningTool);
+    const toolName = String(lastRunningTool.name || "");
+    const saidSummary = hbSummary(lastSay?.text);
+    if (saidSummary && (toolName === "Bash" || toolName === "Shell" || lastRunningTool.summary === toolName || /^mcp__/.test(toolName))) {
+      doing = saidSummary;
+    } else {
+      doing = formatToolDoing(lastRunningTool);
+    }
   } else if (lastSay) {
     const text = lastSay.text.trim();
     doing = /^Model request failed/i.test(text)
       ? "模型请求重试中…"
-      : cleanInlineText(text, 120);
+      : hbSummary(text) || cleanInlineText(text, 120);
   } else {
     doing = "思考中…";
   }
@@ -2255,7 +2513,7 @@ function enrichBoardAttentionItem(raw, context) {
 }
 
 const ACTIVE_DELEG_STATES = new Set(["working", "queued", "asking"]);
-const INBOX_BOARD_MAX_PROGRESS = 30;
+const INBOX_BOARD_MAX_PROGRESS = 60;
 
 export function sessionKindLabel(row) {
   if (row?.task) return "助手事项";
@@ -2562,7 +2820,7 @@ export async function archiveSession(cli, port, { sessionKey, archived } = {}, o
   }
 }
 
-export async function readInboxBoard(cli, port, { sessionKeys = [], now = Date.now() } = {}) {
+export async function readInboxBoard(cli, port, { sessionKeys = [], now = Date.now(), liveMonitor = null } = {}) {
   const [triageOut, delegOut, rawSessions, succession, costMap] = await Promise.all([
     callAtom(cli, port, "triageView", { reqId: `board-tv-${crypto.randomUUID()}` }, 15000),
     callAtom(cli, port, "chatDelegations", { reqId: `board-del-${crypto.randomUUID()}` }, 15000).catch(() => null),
@@ -2677,11 +2935,31 @@ export async function readInboxBoard(cli, port, { sessionKeys = [], now = Date.n
     atom: "getTurnFacts",
     args: { sessionKey, ids: [], latest: true, trace: true },
   }));
+  liveMonitor?.ensureStarted?.(port);
   const turnFrames = turnRequests.length
     ? await callAtomsBatch(cli, port, turnRequests, { timeoutMs: 12000 })
     : [];
 
   const progressBySession = {};
+  const sessionForKey = (key) => sessionByKey.get(key) || {};
+  const roomForKey = (key) => sessionForKey(key).chatRoom || sessionForKey(key).task?.origin?.room || activeDelegBySession.get(key)?.room || "";
+  const threadForKey = (key) => positiveNumber(sessionForKey(key).task?.record) || positiveNumber(activeDelegBySession.get(key)?.thread) || 0;
+  const applyLiveOverlay = (key, base, deleg) => {
+    const entry = liveMonitor?.getLiveFor ? liveMonitor.getLiveFor(key) : null;
+    if (!entry) return base;
+    const lockedByDeleg = deleg?.state === "queued" || deleg?.state === "asking";
+    const terminalTurn = base && (base.stage === "done" || base.stage === "error");
+    const liveDoing = formatLiveDoing(entry.live);
+    if (!liveDoing || lockedByDeleg || terminalTurn) return base;
+    return {
+      ...(base || { state: "running", stage: "running", planShort: "", planFull: "", startedAt: positiveNumber(entry.live.since) }),
+      doing: liveDoing,
+      liveAt: entry.receivedAt,
+      room: roomForKey(key),
+      thread: threadForKey(key),
+      source: "chat-live",
+    };
+  };
   for (let index = 0; index < turnRequests.length; index += 1) {
     const key = turnRequests[index].args.sessionKey;
     const frame = turnFrames[index];
@@ -2696,9 +2974,10 @@ export async function readInboxBoard(cli, port, { sessionKeys = [], now = Date.n
         summary.stage = "waiting";
         if (deleg.question) summary.doing = `等你回答 · ${deleg.question}`;
       }
-      progressBySession[key] = summary;
+      const merged = applyLiveOverlay(key, summary, deleg);
+      if (merged) progressBySession[key] = merged;
     } else if (deleg) {
-      progressBySession[key] = {
+      progressBySession[key] = applyLiveOverlay(key, {
         state: deleg.state,
         stage: deleg.state === "queued" ? "queued" : deleg.state === "asking" ? "waiting" : "running",
         doing: deleg.state === "asking" && deleg.question
@@ -2707,6 +2986,27 @@ export async function readInboxBoard(cli, port, { sessionKeys = [], now = Date.n
         planShort: "",
         planFull: "",
         startedAt: 0,
+      }, deleg);
+    }
+  }
+  if (liveMonitor?.getLiveFor) {
+    for (const rawKey of Array.isArray(sessionKeys) ? sessionKeys : []) {
+      const key = typeof rawKey === "string" ? rawKey.trim() : "";
+      if (!key || progressBySession[key]) continue;
+      const entry = liveMonitor.getLiveFor(key);
+      const liveDoing = formatLiveDoing(entry?.live);
+      if (!entry || !liveDoing) continue;
+      progressBySession[key] = {
+        state: "running",
+        stage: "running",
+        doing: liveDoing,
+        planShort: "",
+        planFull: "",
+        startedAt: positiveNumber(entry.live.since),
+        liveAt: entry.receivedAt,
+        room: roomForKey(key),
+        thread: threadForKey(key),
+        source: "chat-live",
       };
     }
   }
