@@ -7004,6 +7004,17 @@
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.47",
+          releasedAt: "2026-12-31 09:34",
+          summary: "修复手机端点话题按钮不跳转，精准切到当前设备话题页",
+          items: [
+            "修复手机上点任务「话题」按钮没反应、反而跳到电脑桌面窗口的问题：原来话题跳转调用的是电脑主窗口驱动命令，手机端只负责发请求、本机界面不会跟着切页面；现在改为直接向当前设备客户端发送原生话题打开指令（chat.open），手机点话题就在手机切到该任务的话题页；",
+            "精准对应每一行任务不串号：沿用每行会话各自绑定的房间与消息位置（话题目标），不同任务的「话题」分别打开各自对应的话题，不会串到别的任务或别的聊天；",
+            "双地点格式自动回退与防误跳：优先打开完整话题线程视图，若当前窗口不支持线程门视图则自动回退按消息位置直达（room#seq）；手机端只在手机客户端通道（desktop-client / mobile）内尝试，绝不回退去驱动电脑桌面主窗口；全部通道不在线时明确弹出中文提示（可改用「会话」按钮），不再静默无反应；",
+            "会话与 Bot 对话入口同步受益：「会话」按钮继续走本窗口 openSession 不受影响，Bot 私聊打开同样传入当前设备显示形态；桌面端原生窗口跳转保持原有行为并改为直连 WebSocket，响应更快、不再每次启动外部命令行进程。",
+          ],
+        },
+        {
           version: "0.9.46",
           releasedAt: "2026-12-31 08:48",
           summary: "轮询短暂故障静默重试宽限，持续失败才轻提示且恢复自动消失",
@@ -11742,7 +11753,7 @@
           return;
         }
         if (action === "open-chat") {
-          openTaskChat(button.dataset.room, Number(button.dataset.seq));
+          void openTaskChat(button.dataset.room, Number(button.dataset.seq));
           return;
         }
         if (action === "open-session") {
@@ -13762,20 +13773,35 @@
         }
       }
 
+      function currentSpaceDisplay() {
+        try {
+          const value = space.ui?.display?.();
+          if (typeof value === "string" && value) return value;
+        } catch {
+        }
+        const attr = document.documentElement?.dataset?.display;
+        return typeof attr === "string" ? attr : "";
+      }
+
       async function openTaskChat(room, seq) {
         const target = normalizeChatTarget(room, seq);
-        if (!target) return;
+        if (!target) {
+          space.ui?.toast?.("该任务暂无可打开的话题位置");
+          return;
+        }
         try {
+          const display = currentSpaceDisplay();
           const got = await space.service.call("mirasim", "open_chat", {
             room: target.room,
             seq: target.seq,
+            ...(display ? { display } : {}),
           });
           const data = unwrapServiceResult(got);
           if (got?.isError || data?.ok === false) {
             throw new Error(data?.message || "打开任务话题失败");
           }
         } catch (error) {
-          space.ui?.toast?.(serviceErrorText(error));
+          space.ui?.toast?.(`无法打开话题：${serviceErrorText(error)}`);
         }
       }
 
@@ -13788,10 +13814,12 @@
         }
         state.openingBotChatId = assistant.id;
         try {
+          const display = currentSpaceDisplay();
           const got = await space.service.call("mirasim", "open_bot_chat", {
             id: assistant.id,
             uid: assistant.uid || "",
             userId: state.userId || "",
+            ...(display ? { display } : {}),
           });
           const data = unwrapServiceResult(got);
           if (got?.isError || data?.ok === false) {

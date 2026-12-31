@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.46</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.47</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「查看模式」只读工作台，显示「相关 BOT」（主 Bot 固定显示）与待办处理；在列表上方切到「编辑模式」可批量或单独改模型，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,12 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.47 更新
+
+- **手机端「话题」按钮直达当前设备话题页（用户 #2185）**：修复手机上点「话题」无跳转、实际却去驱动电脑主窗口的问题。原链路走 `chat window open`（硬编码 `target:"main"` 的电脑桌面主窗口），现在桥接通过直连 WebSocket 发宿主 `shellOp`（`op:"interact"`、`args:{action:"ui", command:"chat.open", value}`）并复用工具名 `open_chat`（无需重新授权）。
+- **按设备选择壳与防串号**：前端 `open_chat` 附带 `space.ui.display()` 的 `display`（`open_bot_chat` 同步附带）。手机（`display === "phone"`）只向客户端壳发送（`desktop-client` 优先、`mobile` 兜底，不附加桌面 `target`），绝不回退到电脑桌面 `main` 窗口；桌面默认走原生桌面壳（`target:"main"`），行为与之前一致且省去每次 spawn CLI 进程开销。
+- **地点回退与明确失败提示**：优先 `${room}#${seq}/thread` 线程视图，若返回 `chat.open` 拒绝（如无线程门钩）自动回退 `${room}#${seq}`（`jumpTo` 全局聊天 store）；壳不在线直接换下一个壳。所有候选失败返回明确中文原因，前端 toast「无法打开话题：…」提示，不再静默无反应；前端目标无效时也给出提示而非静默 return。
 
 ## 0.9.46 更新
 

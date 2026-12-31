@@ -1197,175 +1197,305 @@ async function testAttentionItems() {
   assert.equal(cli.calls.some((args) => args.includes("triageView")), true);
 }
 
-async function testOpenChatCard() {
-  const calls = [];
-  const cli = {
-    async runJson(args) {
-      calls.push(args);
-      return { window: "main", command: "chat.open" };
-    },
+function makeFakeWsClass(onFrame, sink) {
+  return class FakeWebSocket {
+    constructor(url) {
+      this.url = url;
+      this.listeners = {};
+      this.closed = false;
+      queueMicrotask(() => this.dispatch("open", {}));
+    }
+    addEventListener(type, fn) {
+      (this.listeners[type] ||= []).push(fn);
+    }
+    dispatch(type, data) {
+      for (const fn of this.listeners[type] || []) fn(data);
+    }
+    send(text) {
+      const frame = JSON.parse(text);
+      sink.push({ url: this.url, frame });
+      queueMicrotask(() => {
+        const reply = onFrame(frame);
+        if (reply) {
+          this.dispatch("message", {
+            data: JSON.stringify({
+              type: "shellOp",
+              op: frame.op || "interact",
+              ...reply,
+            }),
+          });
+        }
+      });
+    }
+    close() {
+      this.closed = true;
+    }
   };
-  const result = await openChatCard(cli, 4970, {
-    room: "dm-ai-matrix+usr_test",
-    seq: 663,
-  });
-  assert.equal(result.ok, true);
-  assert.deepEqual(
-    calls[0],
-    [
-      "--port",
-      "4970",
-      "chat",
-      "window",
-      "open",
-      "dm-ai-matrix+usr_test#663/thread",
-    ],
-  );
-  const invalid = await openChatCard(cli, 4970, { room: "", seq: 0 });
-  assert.equal(invalid.ok, false);
-  assert.equal(invalid.code, "invalid");
+}
+
+async function testOpenChatCard() {
+  const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "mira-open-chat-test-"));
+  await fs.mkdir(path.join(tmpHome, "run"), { recursive: true });
+  await fs.writeFile(path.join(tmpHome, "run", "local-4970.token"), "test-ws-token\n", "utf8");
+  const env = { MIRASIM_HOME: tmpHome };
+  try {
+    const cliCalls = [];
+    const cli = {
+      env,
+      async runJson(args) {
+        cliCalls.push(args);
+        throw new Error(`Unexpected CLI fallback: ${args.join(" ")}`);
+      },
+    };
+
+    // 1) Desktop native shell: direct WS shellOp with target main, no shell field
+    const deskSent = [];
+    const deskWs = makeFakeWsClass(
+      (frame) => ({ ok: true, shell: "desktop", result: { ok: true, matched: 1, text: frame.args.value, window: "main" } }),
+      deskSent,
+    );
+    const deskResult = await openChatCard(cli, 4970, {
+      room: "dm-ai-matrix+usr_test",
+      seq: 663,
+      env,
+      wsImpl: deskWs,
+    });
+    assert.equal(deskResult.ok, true);
+    assert.equal(deskSent.length, 1);
+    assert.equal(deskSent[0].url, `ws://127.0.0.1:4970/ws?token=${encodeURIComponent("test-ws-token")}`);
+    assert.deepEqual(deskSent[0].frame, {
+      type: "shellOp",
+      op: "interact",
+      target: "main",
+      args: { action: "ui", command: "chat.open", value: "dm-ai-matrix+usr_test#663/thread" },
+    });
+    assert.equal(cliCalls.length, 0);
+
+    // 2) Desktop /thread place refused -> fallback to room#seq jump place
+    const fbSent = [];
+    const fbWs = makeFakeWsClass(
+      (frame) => frame.args.value.endsWith("/thread")
+        ? { ok: true, shell: "desktop", result: { ok: false, error: "this window has no channels" } }
+        : { ok: true, shell: "desktop", result: { ok: true, text: frame.args.value, window: "main" } },
+      fbSent,
+    );
+    const fbResult = await openChatCard(cli, 4970, { room: "r1", seq: 77, env, wsImpl: fbWs });
+    assert.equal(fbResult.ok, true);
+    assert.deepEqual(fbSent.map((s) => s.frame.args.value), ["r1#77/thread", "r1#77"]);
+    assert.ok(fbSent.every((s) => s.frame.target === "main" && !("shell" in s.frame)));
+
+    // 3) Phone display: routes to desktop-client shell, never touches native desktop
+    const phSent = [];
+    const phWs = makeFakeWsClass(
+      (frame) => ({ ok: true, shell: frame.shell, result: { ok: true, matched: 1, text: frame.args.value } }),
+      phSent,
+    );
+    const phResult = await openChatCard(cli, 4970, {
+      room: "dm-a+usr_test",
+      seq: 1926,
+      display: "phone",
+      env,
+      wsImpl: phWs,
+    });
+    assert.equal(phResult.ok, true);
+    assert.equal(phSent.length, 1);
+    assert.equal(phSent[0].frame.shell, "desktop-client");
+    assert.equal("target" in phSent[0].frame, false);
+    assert.equal(phSent[0].frame.args.value, "dm-a+usr_test#1926/thread");
+    assert.equal(phSent[0].frame.args.command, "chat.open");
+
+    // 4) Phone desktop-client refuses /thread -> tries room#seq on same shell
+    const phFbSent = [];
+    const phFbWs = makeFakeWsClass(
+      (frame) => frame.args.value.endsWith("/thread")
+        ? { ok: true, shell: frame.shell, result: { ok: false, error: "no door" } }
+        : { ok: true, shell: frame.shell, result: { ok: true, text: frame.args.value } },
+      phFbSent,
+    );
+    const phFb = await openChatCard(cli, 4970, { room: "r9", seq: 31, display: "phone", env, wsImpl: phFbWs });
+    assert.equal(phFb.ok, true);
+    assert.deepEqual(phFbSent.map((s) => [s.frame.shell, s.frame.args.value]), [
+      ["desktop-client", "r9#31/thread"],
+      ["desktop-client", "r9#31"],
+    ]);
+
+    // 5) Phone desktop-client offline -> skips to mobile shell, never desktop native
+    const mobSent = [];
+    const mobWs = makeFakeWsClass(
+      (frame) => frame.shell === "mobile"
+        ? { ok: true, shell: "mobile", result: { ok: true, text: frame.args.value } }
+        : { ok: false, shell: frame.shell, error: `no '${frame.shell}' shell attached to this server` },
+      mobSent,
+    );
+    const mobRes = await openChatCard(cli, 4970, { room: "r2", seq: 55, display: "phone", env, wsImpl: mobWs });
+    assert.equal(mobRes.ok, true);
+    assert.deepEqual(mobSent.map((s) => s.frame.shell), ["desktop-client", "mobile"]);
+    assert.ok(mobSent.every((s) => !("target" in s.frame)));
+
+    // 6) Phone all shells offline -> clear Chinese error, no native desktop jump
+    const offSent = [];
+    const offWs = makeFakeWsClass(
+      (frame) => ({ ok: false, shell: frame.shell, error: `no '${frame.shell}' shell attached to this server` }),
+      offSent,
+    );
+    const offRes = await openChatCard(cli, 4970, { room: "r3", seq: 12, display: "phone", env, wsImpl: offWs });
+    assert.equal(offRes.ok, false);
+    assert.equal(offRes.code, "open_chat_failed");
+    assert.match(offRes.message, /手机端/);
+    assert.doesNotMatch(offRes.message, /shell attached/);
+    assert.deepEqual(offSent.map((s) => s.frame.shell), ["desktop-client", "mobile"]);
+
+    const invalid = await openChatCard(cli, 4970, { room: "", seq: 0, env, wsImpl: deskWs });
+    assert.equal(invalid.ok, false);
+    assert.equal(invalid.code, "invalid");
+  } finally {
+    await fs.rm(tmpHome, { recursive: true, force: true });
+  }
 }
 
 async function testOpenBotChat() {
-  const calls = [];
-  const cli = {
-    async runJson(args) {
-      calls.push(args);
-      if (args.includes("chatAssistants")) {
-        return {
-          ok: true,
-          frames: [{
-            type: "chatAssistantList",
+  const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "mira-open-bot-test-"));
+  await fs.mkdir(path.join(tmpHome, "run"), { recursive: true });
+  await fs.writeFile(path.join(tmpHome, "run", "local-4970.token"), "bot-token\n", "utf8");
+  const env = { MIRASIM_HOME: tmpHome };
+  const makeWs = (placesFail = []) => {
+    const wsSent = [];
+    const wsImpl = makeFakeWsClass(
+      (frame) => placesFail.includes(frame.args.value)
+        ? { ok: true, result: { ok: false, error: "not found" } }
+        : { ok: true, result: { ok: true, text: frame.args.value } },
+      wsSent,
+    );
+    return { wsImpl, wsSent };
+  };
+  try {
+    const calls = [];
+    const { wsImpl, wsSent } = makeWs();
+    const cli = {
+      env,
+      async runJson(args) {
+        calls.push(args);
+        if (args.includes("chatAssistants")) {
+          return {
             ok: true,
-            assistants: [makeAssistant()],
-          }],
-        };
-      }
-      if (args.includes("dm")) {
-        return { room: { id: "dm-ai-matrix+usr_test", kind: "dm" } };
-      }
-      if (args.includes("window")) return { ok: true };
-      throw new Error(`Unexpected fake CLI call: ${args.join(" ")}`);
-    },
-  };
-  const result = await openBotChat(cli, 4970, { id: "matrix" });
-  assert.equal(result.ok, true);
-  assert.deepEqual(calls[1], [
-    "--port",
-    "4970",
-    "chat",
-    "dm",
-    "ai-matrix",
-  ]);
-  assert.deepEqual(calls[2], [
-    "--port",
-    "4970",
-    "chat",
-    "window",
-    "open",
-    "dm-ai-matrix+usr_test",
-  ]);
-  const stringResultCalls = [];
-  const stringCli = {
-    async runJson(args) {
-      stringResultCalls.push(args);
-      if (args.includes("chatAssistants")) {
-        return {
-          ok: true,
-          frames: [{
-            type: "chatAssistantList",
+            frames: [{
+              type: "chatAssistantList",
+              ok: true,
+              assistants: [makeAssistant()],
+            }],
+          };
+        }
+        if (args.includes("dm")) {
+          return { room: { id: "dm-ai-matrix+usr_test", kind: "dm" } };
+        }
+        throw new Error(`Unexpected fake CLI call: ${args.join(" ")}`);
+      },
+    };
+    const result = await openBotChat(cli, 4970, { id: "matrix", wsImpl });
+    assert.equal(result.ok, true);
+    assert.deepEqual(calls[1], [
+      "--port",
+      "4970",
+      "chat",
+      "dm",
+      "ai-matrix",
+    ]);
+    assert.equal(wsSent.at(-1).frame.args.value, "dm-ai-matrix+usr_test");
+    assert.equal(wsSent.at(-1).frame.args.command, "chat.open");
+    assert.equal(wsSent.at(-1).frame.target, "main");
+
+    const stringResultCalls = [];
+    const ws2 = makeWs();
+    const stringCli = {
+      env,
+      async runJson(args) {
+        stringResultCalls.push(args);
+        if (args.includes("chatAssistants")) {
+          return {
             ok: true,
-            assistants: [makeAssistant()],
-          }],
-        };
-      }
-      if (args.includes("dm")) return { room: "dm-ai-matrix+usr_test" };
-      if (args.includes("window")) return { ok: true };
-      throw new Error(`Unexpected fake CLI call: ${args.join(" ")}`);
-    },
-  };
-  const stringResult = await openBotChat(stringCli, 4970, { id: "matrix" });
-  assert.equal(stringResult.ok, true);
-  assert.deepEqual(stringResultCalls[2], [
-    "--port",
-    "4970",
-    "chat",
-    "window",
-    "open",
-    "dm-ai-matrix+usr_test",
-  ]);
-  const beforeUnknown = calls.length;
-  const unknown = await openBotChat(cli, 4970, { id: "missing" });
-  assert.equal(unknown.ok, false);
-  assert.equal(unknown.code, "not-found");
-  assert.equal(calls.length, beforeUnknown + 1);
-  const invalid = await openBotChat(cli, 4970, { id: "" });
-  assert.equal(invalid.ok, false);
-  assert.equal(invalid.code, "invalid");
+            frames: [{
+              type: "chatAssistantList",
+              ok: true,
+              assistants: [makeAssistant()],
+            }],
+          };
+        }
+        if (args.includes("dm")) return { room: "dm-ai-matrix+usr_test" };
+        throw new Error(`Unexpected fake CLI call: ${args.join(" ")}`);
+      },
+    };
+    const stringResult = await openBotChat(stringCli, 4970, { id: "matrix", wsImpl: ws2.wsImpl });
+    assert.equal(stringResult.ok, true);
+    assert.equal(ws2.wsSent.at(-1).frame.args.value, "dm-ai-matrix+usr_test");
+    const beforeUnknown = calls.length;
+    const unknown = await openBotChat(cli, 4970, { id: "missing", wsImpl });
+    assert.equal(unknown.ok, false);
+    assert.equal(unknown.code, "not-found");
+    assert.equal(calls.length, beforeUnknown + 1);
+    const invalid = await openBotChat(cli, 4970, { id: "", wsImpl });
+    assert.equal(invalid.ok, false);
+    assert.equal(invalid.code, "invalid");
 
-  const fastCalls = [];
-  const fastCli = {
-    async runJson(args) {
-      fastCalls.push(args);
-      if (args.includes("window")) return { ok: true };
-      throw new Error(`Unexpected fast CLI call: ${args.join(" ")}`);
-    },
-  };
-  const fast = await openBotChat(fastCli, 4970, {
-    id: "matrix",
-    uid: "ai-matrix",
-    userId: "usr_test",
-    roomExists: async (room) => room === "dm-ai-matrix+usr_test",
-  });
-  assert.equal(fast.ok, true);
-  assert.equal(fastCalls.length, 1);
-  assert.deepEqual(fastCalls[0], [
-    "--port",
-    "4970",
-    "chat",
-    "window",
-    "open",
-    "dm-ai-matrix+usr_test",
-  ]);
-  const cachedFast = await openBotChat(fastCli, 4970, {
-    id: "matrix",
-    uid: "ai-matrix",
-    userId: "usr_test",
-    roomExists: async () => false,
-  });
-  assert.equal(cachedFast.ok, true);
-  assert.equal(fastCalls.length, 2);
-  assert.deepEqual(fastCalls[1], fastCalls[0]);
+    const fastCliCalls = [];
+    const fastCli = {
+      env,
+      async runJson(args) {
+        fastCliCalls.push(args);
+        throw new Error(`Unexpected fast CLI call: ${args.join(" ")}`);
+      },
+    };
+    const fastWs = makeWs();
+    const fast = await openBotChat(fastCli, 4970, {
+      id: "matrix",
+      uid: "ai-matrix",
+      userId: "usr_test",
+      roomExists: async (room) => room === "dm-ai-matrix+usr_test",
+      wsImpl: fastWs.wsImpl,
+    });
+    assert.equal(fast.ok, true);
+    assert.equal(fastCliCalls.length, 0);
+    assert.equal(fastWs.wsSent.length, 1);
+    assert.equal(fastWs.wsSent[0].frame.args.value, "dm-ai-matrix+usr_test");
 
-  const fallbackCalls = [];
-  const fallbackCli = {
-    async runJson(args) {
-      fallbackCalls.push(args);
-      if (args.includes("dm")) return { room: "dm-ai-other+usr_other" };
-      if (args.includes("window")) {
-        return args.at(-1) === "dm-ai-other+usr_other"
-          ? { ok: true }
-          : { ok: false, error: "not found" };
-      }
-      throw new Error(`Unexpected fallback CLI call: ${args.join(" ")}`);
-    },
-  };
-  const fallback = await openBotChat(fallbackCli, 4970, {
-    id: "other",
-    uid: "ai-other",
-    userId: "usr_member",
-    roomExists: async () => true,
-  });
-  assert.equal(fallback.ok, true);
-  assert.equal(fallbackCalls.length, 3);
-  assert.deepEqual(fallbackCalls[2], [
-    "--port",
-    "4970",
-    "chat",
-    "window",
-    "open",
-    "dm-ai-other+usr_other",
-  ]);
+    const fastWsCached = makeWs();
+    const cachedFast = await openBotChat(fastCli, 4970, {
+      id: "matrix",
+      uid: "ai-matrix",
+      userId: "usr_test",
+      roomExists: async () => false,
+      wsImpl: fastWsCached.wsImpl,
+    });
+    assert.equal(cachedFast.ok, true);
+    assert.equal(fastWsCached.wsSent.length, 1);
+    assert.equal(fastWsCached.wsSent[0].frame.args.value, "dm-ai-matrix+usr_test");
+
+    const fallbackCalls = [];
+    const wsFb = makeWs(["dm-ai-other+usr_member"]);
+    const fallbackCli = {
+      env,
+      async runJson(args) {
+        fallbackCalls.push(args);
+        if (args.includes("dm")) return { room: "dm-ai-other+usr_other" };
+        throw new Error(`Unexpected fallback CLI call: ${args.join(" ")}`);
+      },
+    };
+    const fallback = await openBotChat(fallbackCli, 4970, {
+      id: "other",
+      uid: "ai-other",
+      userId: "usr_member",
+      roomExists: async () => true,
+      wsImpl: wsFb.wsImpl,
+    });
+    assert.equal(fallback.ok, true);
+    assert.equal(fallbackCalls.length, 1);
+    assert.ok(fallbackCalls[0].includes("dm"));
+    assert.deepEqual(wsFb.wsSent.map((s) => s.frame.args.value), [
+      "dm-ai-other+usr_member",
+      "dm-ai-other+usr_other",
+    ]);
+  } finally {
+    await fs.rm(tmpHome, { recursive: true, force: true });
+  }
 }
 
 async function testChatTargetsForRunningSessions() {

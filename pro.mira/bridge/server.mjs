@@ -294,6 +294,8 @@ const TOOLS = [
         room: { type: "string" },
         seq: { type: "integer" },
         sessionKey: { type: "string" },
+        display: { type: "string" },
+        shell: { type: "string" },
       },
       additionalProperties: false,
     },
@@ -307,6 +309,7 @@ const TOOLS = [
         id: { type: "string" },
         uid: { type: "string" },
         userId: { type: "string" },
+        display: { type: "string" },
       },
       required: ["id"],
       additionalProperties: false,
@@ -593,7 +596,12 @@ async function callTool(name, args) {
         seq = target.seq;
       }
     }
-    return toolResult(await openChatCard(cli, port, { room, seq }));
+    return toolResult(await openChatCard(cli, port, {
+      room,
+      seq,
+      display: typeof value.display === "string" ? value.display : "",
+      shell: typeof value.shell === "string" ? value.shell : "",
+    }));
   }
   if (name === "open_bot_chat") {
     const port = await cli.resolvePort();
@@ -602,6 +610,7 @@ async function callTool(name, args) {
       id: value.id,
       uid: value.uid,
       userId: value.userId,
+      display: typeof value.display === "string" ? value.display : "",
     }));
   }
   if (name === "set_bot_enabled") {

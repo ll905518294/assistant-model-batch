@@ -664,37 +664,230 @@ export function sanitizeSessions(rawSessions, assistants, supersededKeys = new S
   return out;
 }
 
-async function openChatPlace(cli, port, place, fallbackMessage) {
+const SHELL_CHAT_OPEN_TIMEOUT_MS = 6000;
+const SHELL_NOT_ATTACHED_RE = /no '[^']*' shell attached|no shell attached/i;
+
+async function shellOpOverWebSocket(port, frame, { env, wsImpl = globalThis.WebSocket, timeoutMs }) {
+  if (typeof wsImpl !== "function") return null;
+  let token = "";
   try {
+    token = (await fs.readFile(
+      path.join(mirasimHome(env), "run", `local-${port}.token`),
+      "utf8",
+    )).trim();
+  } catch {
+    return { ok: false, error: "无法读取 Mira 本机访问令牌" };
+  }
+  if (!token) return { ok: false, error: "Mira 本机访问令牌为空" };
+
+  return await new Promise((resolve) => {
+    let settled = false;
+    let ws = null;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        ws?.close();
+      } catch {}
+      resolve(value);
+    };
+    const timer = setTimeout(
+      () => finish({ ok: false, error: "打开话题响应超时" }),
+      timeoutMs,
+    );
+    try {
+      ws = new wsImpl(
+        `ws://127.0.0.1:${port}/ws?token=${encodeURIComponent(token)}`,
+      );
+    } catch (error) {
+      finish({
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
+    ws.addEventListener("open", () => {
+      try {
+        ws.send(JSON.stringify(frame));
+      } catch (error) {
+        finish({
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }, { once: true });
+    ws.addEventListener("error", () => {
+      finish({ ok: false, error: "无法连接 Mira 本机宿主" });
+    }, { once: true });
+    ws.addEventListener("close", () => {
+      finish({ ok: false, error: "Mira 本机连接提前关闭" });
+    }, { once: true });
+    ws.addEventListener("message", (event) => {
+      let message;
+      try {
+        message = JSON.parse(String(event.data));
+      } catch {
+        return;
+      }
+      if (message?.type === "shellOp" && message?.op === "interact") {
+        const inner = message.result && typeof message.result === "object"
+          ? message.result
+          : null;
+        const ok = message.ok === true && inner?.ok !== false;
+        finish({
+          ok,
+          error: ok
+            ? ""
+            : String(
+              message.error || inner?.error || message.message || "打开话题未成功",
+            ),
+        });
+        return;
+      }
+      if (message?.type === "error" && !message.clientRef && !message.reqId) {
+        finish({
+          ok: false,
+          error: message.message || "Mira 拒绝了打开话题请求",
+        });
+      }
+    });
+  });
+}
+
+async function requestShellChatOpen(
+  cli,
+  port,
+  { shell, target, place },
+  { env, wsImpl = globalThis.WebSocket, timeoutMs },
+) {
+  const args = { action: "ui", command: "chat.open", value: place };
+  const direct = await shellOpOverWebSocket(
+    port,
+    {
+      type: "shellOp",
+      op: "interact",
+      ...(shell ? { shell } : {}),
+      ...(target ? { target } : {}),
+      args,
+    },
+    { env, wsImpl, timeoutMs },
+  );
+  if (direct) return direct;
+  try {
+    const atomArgs = {
+      op: "interact",
+      args,
+      ...(shell ? { shell } : {}),
+      ...(target ? { target } : {}),
+    };
     const out = await cli.runJson(
       [
         "--port",
         String(port),
-        "chat",
-        "window",
-        "open",
-        place,
+        "call",
+        "shellOp",
+        "--args",
+        JSON.stringify(atomArgs),
       ],
-      20000,
+      timeoutMs,
     );
-    if (out?.ok === false || out?.result?.ok === false) {
-      return {
-        ok: false,
-        code: "open_chat_failed",
-        message: out?.error || out?.result?.error || fallbackMessage,
-      };
+    const frame = Array.isArray(out?.frames)
+      ? out.frames.find((item) => item?.type === "shellOp")
+      : out?.type === "shellOp"
+        ? out
+        : null;
+    if (!frame) {
+      return { ok: false, error: out?.error || "打开话题没有收到宿主响应" };
     }
-    return { ok: true };
+    const inner = frame.result && typeof frame.result === "object" ? frame.result : null;
+    const ok = frame.ok === true && inner?.ok !== false;
+    return {
+      ok,
+      error: ok ? "" : String(frame.error || inner?.error || "打开话题未成功"),
+    };
   } catch (error) {
     return {
       ok: false,
-      code: "open_chat_failed",
-      message: error instanceof Error ? error.message : String(error),
+      error: error instanceof Error ? error.message : String(error),
     };
   }
 }
 
-export async function openChatCard(cli, port, { room, seq } = {}) {
+function friendlyChatOpenError(lastError, fallbackMessage, isPhone) {
+  const text = String(lastError || "").trim();
+  if (isPhone) {
+    if (!text || SHELL_NOT_ATTACHED_RE.test(text)) {
+      return "手机端暂未找到在线的聊天跳转通道，请保持手机 Mira 在前台联网后重试，或点「会话」打开。";
+    }
+    if (/超时|did not answer within/i.test(text)) {
+      return "手机端打开话题响应超时，请确认手机 Mira 在前台后重试。";
+    }
+    return `手机端打开话题失败：${text.slice(0, 120)}`;
+  }
+  if (!text) return fallbackMessage;
+  return `${fallbackMessage}（${text.slice(0, 120)}）`;
+}
+
+async function openChatPlace(
+  cli,
+  port,
+  place,
+  fallbackMessage,
+  { display = "", shell = "", env, wsImpl, timeoutMs = SHELL_CHAT_OPEN_TIMEOUT_MS } = {},
+) {
+  const cleanShell = typeof shell === "string" ? shell.trim() : "";
+  const isPhone = display === "phone" || cleanShell === "mobile";
+  const shells = [];
+  const pushShell = (value) => {
+    if (!shells.includes(value)) shells.push(value);
+  };
+  if (isPhone) {
+    if (cleanShell && cleanShell !== "desktop" && cleanShell !== "native") {
+      pushShell(cleanShell);
+    }
+    pushShell("desktop-client");
+    pushShell("mobile");
+  } else if (cleanShell) {
+    pushShell(cleanShell);
+  } else {
+    pushShell("");
+  }
+
+  const places = [place];
+  if (place.endsWith("/thread")) {
+    const jumpPlace = place.slice(0, -"/thread".length);
+    if (jumpPlace && !places.includes(jumpPlace)) places.push(jumpPlace);
+  }
+
+  const envValue = env || cli?.env || process.env;
+  let lastError = "";
+  for (const shellCandidate of shells) {
+    const target = shellCandidate ? undefined : "main";
+    for (const placeCandidate of places) {
+      const res = await requestShellChatOpen(
+        cli,
+        port,
+        { shell: shellCandidate || undefined, target, place: placeCandidate },
+        { env: envValue, wsImpl, timeoutMs },
+      );
+      if (res.ok) return { ok: true };
+      lastError = res.error || lastError;
+      if (SHELL_NOT_ATTACHED_RE.test(lastError)) break;
+    }
+  }
+  return {
+    ok: false,
+    code: "open_chat_failed",
+    message: friendlyChatOpenError(lastError, fallbackMessage, isPhone),
+  };
+}
+
+export async function openChatCard(
+  cli,
+  port,
+  { room, seq, display = "", shell = "", wsImpl, env } = {},
+) {
   const roomValue = typeof room === "string" ? room.trim() : "";
   const seqValue = Number.isInteger(seq) && seq > 0 ? seq : 0;
   if (!roomValue || !seqValue) {
@@ -709,6 +902,7 @@ export async function openChatCard(cli, port, { room, seq } = {}) {
     port,
     `${roomValue}#${seqValue}/thread`,
     "无法打开任务话题。",
+    { display, shell, wsImpl, env },
   );
 }
 
@@ -748,7 +942,7 @@ function roomFromDmResult(opened) {
 export async function openBotChat(
   cli,
   port,
-  { id, uid, userId, roomExists = chatRoomExists } = {},
+  { id, uid, userId, roomExists = chatRoomExists, display = "", shell = "", wsImpl, env } = {},
 ) {
   const assistantId = typeof id === "string" ? id.trim() : "";
   if (!assistantId) {
@@ -780,13 +974,13 @@ export async function openBotChat(
     const cacheKey = userUid ? `${port}|${botUid}|${userUid}` : "";
     const cached = cacheKey ? botDmRoomCache.get(cacheKey) || "" : "";
     if (cached) {
-      const opened = await openChatPlace(cli, port, cached, "无法打开 Bot 对话窗口。");
+      const opened = await openChatPlace(cli, port, cached, "无法打开 Bot 对话窗口。", { display, shell, wsImpl, env });
       if (opened.ok) return opened;
       botDmRoomCache.delete(cacheKey);
     }
     const guess = directBotDmRoom(botUid, userUid);
     if (guess && await roomExists(guess)) {
-      const opened = await openChatPlace(cli, port, guess, "无法打开 Bot 对话窗口。");
+      const opened = await openChatPlace(cli, port, guess, "无法打开 Bot 对话窗口。", { display, shell, wsImpl, env });
       if (opened.ok) {
         botDmRoomCache.set(cacheKey, guess);
         return opened;
@@ -811,7 +1005,7 @@ export async function openBotChat(
         message: "无法定位 Bot 对话。",
       };
     }
-    const opened = await openChatPlace(cli, port, room, "无法打开 Bot 对话窗口。");
+    const opened = await openChatPlace(cli, port, room, "无法打开 Bot 对话窗口。", { display, shell, wsImpl, env });
     if (opened.ok && cacheKey) botDmRoomCache.set(cacheKey, room);
     return opened;
   } catch (error) {

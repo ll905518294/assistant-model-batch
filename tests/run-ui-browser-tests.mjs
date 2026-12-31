@@ -15,6 +15,7 @@ const CASES = [
   ["ui-merge-status.browser.mjs", "runMergeStatusBrowserTest"],
   ["ui-poll-resilience.browser.mjs", "runPollResilienceBrowserTest"],
   ["ui-density-modes.browser.mjs", "runDensityModesBrowserTest"],
+  ["ui-topic-nav.browser.mjs", "runTopicNavBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {
