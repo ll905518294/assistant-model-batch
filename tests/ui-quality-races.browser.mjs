@@ -123,7 +123,7 @@ export async function runQualityRacesBrowserTest(page) {
     return c.classList.contains("expanded") && !!c.querySelector(".run-sessions");
   });
 
-  // ── Case 1: 延时单击被卡内 .run-pill / 滚轮取消，不在 250ms 后把状态翻回去 ──
+  // ── Case 1: 右侧空白零延时立即切换，随后点 run-pill 或滚轮不再有任何挂起 timer 回翻状态 ──
   const runLive = [{ key: "s1", title: "任务一", status: "running", activity: "thinking", updatedAt: Date.now() - 1000, model: "m1", assistant: { id: "ai-dev", name: "产品研发" } }];
   await mount(runLive, [], {}, { "assistant-model-batch.run-auto-expand.v1": { enabled: false, version: 1 } });
   await sleep(250);
@@ -131,23 +131,17 @@ export async function runQualityRacesBrowserTest(page) {
   const p1 = await blankPoint();
   assert.equal(p1.isHead, true);
   await rawClick(p1.x, p1.y, 1);
-  await sleep(70);
-  await page.click('.bot-card[data-bot-id="dev"] .run-pill'); // 手动先展开
-  await sleep(320);
-  assert.equal(await panelOpen(), true, "延时单击挂起时点 run-pill 展开后，挂起 timer 不得再把它收回去");
+  assert.equal(await panelOpen(), true, "右侧空白单击应立即同步展开");
+  await page.click('.bot-card[data-bot-id="dev"] .run-pill'); // 手动收起
+  await sleep(350);
+  assert.equal(await panelOpen(), false, "手动点 run-pill 收起后不得有挂起 timer 再把面板弹开");
 
   const p2 = await blankPoint();
   await rawClick(p2.x, p2.y, 1);
-  await sleep(70);
-  await page.click('.bot-card[data-bot-id="dev"] .run-pill'); // 手动再收起
-  await sleep(320);
-  assert.equal(await panelOpen(), false, "延时单击挂起时点 run-pill 收起后，挂起 timer 不得又把面板弹开");
-
-  const p3 = await blankPoint();
-  await rawClick(p3.x, p3.y, 1);
+  assert.equal(await panelOpen(), true, "再次点空白应立即展开");
   await page.evaluate(() => window.dispatchEvent(new WheelEvent("wheel")));
-  await sleep(320);
-  assert.equal(await panelOpen(), false, "单击后立刻滚轮滚动页面应取消挂起展开");
+  await sleep(350);
+  assert.equal(await panelOpen(), true, "展开后滚轮滚动页面不得改变面板展开状态");
 
   // ── Case 2: 回复输入框聚焦时轮询不重建节点不打断输入，blur 后补刷并保留草稿 ──
   const items2 = [

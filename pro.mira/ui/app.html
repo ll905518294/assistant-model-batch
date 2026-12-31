@@ -6680,6 +6680,26 @@
       flex: none;
       margin-left: 0;
     }
+
+    /* 0.9.63 就地回复框：合并行展开即渲染输入框，精简模式展开详情时同样可见并紧跟详情卡下方 */
+    body.density-compact .run-sessions-row.detail-open > .merged-reply-handle {
+      display: grid !important;
+      order: 11;
+      flex: 0 0 100%;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    /* 0.9.63 卡头左侧标题区按文字实际宽度收缩，右侧大片空白全部属于展开/收起热区 */
+    body:not(.edit-mode) .bot-head .bot-title {
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 100%;
+    }
+    body:not(.edit-mode) .bot-head {
+      cursor: pointer;
+      user-select: none;
+    }
 </style>
 </head>
 <body>
@@ -7224,7 +7244,7 @@
             <h3>安全与边界</h3>
             <ul>
             <li>右上角设置中默认勾选“同步更新近期活跃会话”：应用模型后，会同步最近 30 分钟内的候选会话；取消勾选后只改 Bot 默认配置，可在同一面板调整时间范围与勾选，并查看当前配置提示。</li>
-              <li>双击 Bot 卡片，或悬停后点右上角打开按钮，可打开该 Bot 的对话窗口；不会发送消息。</li>
+              <li>单击左侧 Bot 名字或头像可打开该 Bot 的对话窗口；单击标题右侧空白立即展开或收起面板，双击右侧空白打开对话窗口且不改变展开状态；这些操作都不会自动发送消息。</li>
               <li>仅连接本机 Mira；手机端需要连回这台电脑。</li>
               <li>应用时由 Mira 再次确认并逐个保存、回读核验。</li>
               <li>设置面板底部显示当前插件版本与运行方式；调试版由本地热挂载提供，解除挂载即可切回已安装的稳定版。</li>
@@ -7466,6 +7486,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.63",
+          releasedAt: "2026-12-31 14:10",
+          summary: "修复就地回复框点开不显示（含精简模式）与右侧展开不灵，合集含事项标签/待处理筛选/底部提示",
+          items: [
+            "修复详情卡里点「就地回复这条事项」按钮变成「收起回复框」却看不到输入框的问题：此前「待你看」类非即时回复事项只渲染「知道了」按钮而不渲染输入框，精简模式又无条件隐藏合并行回复框；现在点开必显示可输入、可发送的回复框并自动聚焦，再点「收起回复框」隐藏；",
+            "修复卡片右侧空白点开面板很不灵敏的问题：此前左侧标题容器被拉满整行，把右侧大片空白都包成了「打开聊天」区域，只剩几像素缝隙能展开，还要再等 0.25 秒延时；现在左侧标题区紧贴 Bot 名字宽度，右侧整片空白都能单击立即展开/收起（0 延时），双击右侧空白只打开一次聊天且不改变展开状态；",
+            "本版合集包含自 v0.9.47 以来全部本机工作台改动：事项标签直达事项页（0.9.62）、待处理筛选口径修复（0.9.61）、底部操作提示栈（0.9.60）、拖宽高度稳定与中断/报错区分、纯净模式与标签上移等，以及原有的就地回复、状态合并与卡片左右分区交互。",
+          ],
+        },
         {
           version: "0.9.62",
           releasedAt: "2026-12-31 13:52",
@@ -9188,8 +9218,13 @@
           rb.title = "在合并行下方展开/收起回复输入框";
           rb.addEventListener("click", (event) => {
             event.stopPropagation();
-            state.mergedReplyOverride[key] = !isMergedReplyOpen(key, mergedItem);
+            const nextOpen = !isMergedReplyOpen(key, mergedItem);
+            state.mergedReplyOverride[key] = nextOpen;
             renderLiveState();
+            if (nextOpen) {
+              const inp = row.querySelector(".merged-reply-handle .attention-reply-input");
+              if (inp && !inp.disabled) inp.focus();
+            }
           });
           foot.append(rb);
         }
@@ -12988,6 +13023,10 @@
           handle.className = "attention-handle merged-reply-handle";
           row.append(handle);
         }
+        const detailCardEl = row.querySelector(".run-detail-card");
+        if (detailCardEl && handle.previousElementSibling !== detailCardEl && document.activeElement !== handle.querySelector(".attention-reply-input")) {
+          row.insertBefore(handle, detailCardEl.nextSibling);
+        }
         if (handle.dataset.signature === sig) {
           const input = handle.querySelector(".attention-reply-input");
           if (input && document.activeElement !== input) input.value = state.attentionDrafts[item.id] ?? "";
@@ -13009,7 +13048,7 @@
           });
           return btn;
         };
-        if (attentionNeedsReply(item)) {
+        {
           const line = document.createElement("div");
           line.className = "attention-reply-line";
           const input = document.createElement("input");
@@ -13506,9 +13545,9 @@
           errorAckBtn.remove();
         }
         meta.querySelector(".merged-quick-btns")?.remove();
+        syncRunDetailCard(row, session);
         if (mergedAttention) syncMergedReplyHandle(row, mergedAttention);
         else row.querySelector(".merged-reply-handle")?.remove();
-        syncRunDetailCard(row, session);
       }
 
       function runPanelSignature(assistant, runningForBot, mergedMap = null) {
@@ -14480,20 +14519,17 @@
               if (event.detail <= 1) void openBotChat(currentAssistant(assistant));
               return;
             }
+            if (!state.editMode && event.target.closest?.(".bot-head")) {
+              // 右侧头部空白区：每次点击立即切换一次，零延时；双击产生两次切换相互抵消，再由 dblclick 只开聊天窗口
+              cancelPendingCardClick();
+              toggleCardPanels();
+              return;
+            }
             if (event.detail > 1) {
               cancelPendingCardClick();
               return;
             }
             if (!state.editMode) {
-              // 右侧头部区域（标题以外的空白/状态区）：单击延时展开，若双击则取消展开只开聊天窗口
-              if (event.target.closest?.(".bot-head")) {
-                cancelPendingCardClick();
-                cardClickTimer = setTimeout(() => {
-                  cardClickTimer = null;
-                  toggleCardPanels();
-                }, CARD_CLICK_DELAY_MS);
-                return;
-              }
               cancelPendingCardClick();
               toggleCardPanels();
               return;
@@ -14729,7 +14765,7 @@
             : "";
           card.title = state.editMode
             ? `${assistant.name || assistant.id} (${assistant.id}) · ${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${assistant.effort || "默认"}${targetTitle}${assistant.disabled ? "" : " · 可拖动排序"}`
-            : `${assistant.name || assistant.id} · 左侧标题/头像单击打开聊天；右侧空白单击展开或收起、双击打开聊天窗口`;
+            : `${assistant.name || assistant.id} · 左侧标题文字/头像单击打开聊天；右侧空白单击立即展开或收起、双击打开聊天窗口且不改变展开状态`;
           group.container.append(card);
           }
         }
@@ -14869,7 +14905,7 @@
             : "";
           card.title = state.editMode
             ? `${assistant.name || assistant.id} (${assistant.id}) · ${assistant.agentLabel || assistant.agent || "未知"} · ${assistant.model || "默认"} · ${assistant.effort || "默认"}${targetTitle}${assistant.disabled ? "" : " · 可拖动排序"}`
-            : `${assistant.name || assistant.id} · 左侧标题/头像单击打开聊天；右侧空白单击展开或收起、双击打开聊天窗口`;
+            : `${assistant.name || assistant.id} · 左侧标题文字/头像单击打开聊天；右侧空白单击立即展开或收起、双击打开聊天窗口且不改变展开状态`;
         }
         const hasData = state.assistants.length > 0;
         const showEmpty = !state.loading && visible.length === 0;

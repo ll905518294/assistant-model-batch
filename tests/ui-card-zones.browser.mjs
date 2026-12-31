@@ -95,7 +95,7 @@ export async function runCardZonesBrowserTest(page, { screenshotDir = "" } = {})
       const y = Math.round(t.top + t.height / 2);
       return { x, y, gap: r.left - t.right, isHead: document.elementFromPoint(x, y) === head };
     });
-    assert.ok(pt.gap >= 8 && pt.isHead, `测试点必须落在标题右侧空白区: ${JSON.stringify(pt)}`);
+    assert.ok(pt.gap >= 40 && pt.isHead, `测试点必须落在标题右侧加宽的空白区: ${JSON.stringify(pt)}`);
     return pt;
   };
 
@@ -141,14 +141,18 @@ export async function runCardZonesBrowserTest(page, { screenshotDir = "" } = {})
     assert.equal(callsNow.at(-1).id, "matrix");
     assert.equal(await devPanelOpen(), false);
 
-    // 2) 右侧空白单击：立即不展开（延时窗口内），过延时后展开
+    // 2) 右侧空白单击：零延时立即展开
     const p1 = await blankPoint();
     before = (await botChatCalls()).length;
+    const t0 = Date.now();
     await singleClickAt(p1.x, p1.y);
-    await sleep(80);
-    assert.equal(await devPanelOpen(), false, `${label} 右侧单击在延时窗口内不抢跳`);
-    await sleep(260);
-    assert.equal(await devPanelOpen(), true, `${label} 右侧单击延时后应展开面板`);
+    await page.waitForFunction(() => {
+      const card = document.querySelector('.bot-card[data-bot-id="dev"]');
+      return card.classList.contains("expanded") && !!card.querySelector(".run-sessions");
+    }, undefined, { timeout: 1000 });
+    const expandMs = Date.now() - t0;
+    assert.ok(expandMs < 200, `${label} 右侧单击立即展开响应应远快于旧 250ms 延时: ${expandMs}ms`);
+    assert.equal(await devPanelOpen(), true, `${label} 右侧单击应立即展开面板`);
     assert.equal((await botChatCalls()).length, before, `${label} 右侧单击只展开不打开聊天窗口`);
 
     // 3) 展开状态下双击右侧空白：打开聊天恰好一次，且面板不被单击误收起

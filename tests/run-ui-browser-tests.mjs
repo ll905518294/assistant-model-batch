@@ -26,6 +26,7 @@ const CASES = [
   ["ui-bottom-toast.browser.mjs", "runBottomToastBrowserTest"],
   ["ui-pending-filter.browser.mjs", "runPendingFilterBrowserTest"],
   ["ui-item-tag.browser.mjs", "runItemTagBrowserTest"],
+  ["ui-reply-and-expand.browser.mjs", "runReplyAndExpandBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {
