@@ -6850,8 +6850,123 @@
       font-size: 11px;
       line-height: 1.32;
     }
-    #sync-settings-overlay .settings-version {
-      padding: 0 2px;
+    .attention-brief-toggle {
+      flex: none;
+    }
+    .attention-brief-toggle svg {
+      transition: transform 0.15s ease;
+    }
+    .attention-brief-toggle[aria-expanded="true"] {
+      color: var(--foreground);
+      background: color-mix(in srgb, var(--muted) 60%, transparent);
+    }
+    .attention-brief-toggle[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+    body.density-compact .attention-row .attention-icon-btn.attention-brief-toggle {
+      display: inline-flex !important;
+      order: 6;
+      width: 20px;
+      height: 20px;
+      min-height: 20px;
+      margin: 0;
+      padding: 2px;
+    }
+    .attention-row > .attention-brief-card {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: 7px;
+      padding: 8px 9px;
+      border-radius: 6px;
+      border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+      background: color-mix(in srgb, var(--muted) 28%, transparent);
+    }
+    .attention-brief-summary {
+      min-width: 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--foreground);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .attention-brief-latest {
+      min-width: 0;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--muted-foreground);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .attention-brief-meta {
+      min-width: 0;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--muted-foreground);
+    }
+    .attention-brief-reply {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+      min-width: 0;
+    }
+    .attention-brief-reply .attention-reply-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .attention-brief-reply .attention-reply-input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .attention-brief-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .attention-brief-actions-note {
+      font-size: 11px;
+      color: var(--muted-foreground);
+      line-height: 1.35;
+    }
+    body.density-compact .attention-row.brief-open {
+      flex-wrap: wrap !important;
+      row-gap: 4px;
+    }
+    body.density-compact .attention-row.brief-open > .attention-brief-card {
+      order: 20;
+      flex: 0 0 100% !important;
+      width: 100% !important;
+    }
+    .detail-brief-overview {
+      display: grid;
+      gap: 3px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+      background: color-mix(in srgb, var(--muted) 24%, transparent);
+      min-width: 0;
+    }
+    .detail-brief-label {
+      font-size: 10.5px;
+      color: var(--muted-foreground);
+    }
+    .detail-brief-text {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--foreground);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 160px;
+      overflow-y: auto;
     }
 </style>
 </head>
@@ -7599,6 +7714,7 @@
         displayDensity: "detail",
         manualCollapsedAll: false,
         expandedDetailSessions: new Set(),
+        expandedAttentionIds: new Set(),
         sessionToolBusy: {},
         inboxUndo: null,
         inboxUndoItems: [],
@@ -7646,6 +7762,17 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.75",
+          releasedAt: "2026-12-31 19:10",
+          summary: "普通「待你看」行恢复向下展开：看完整概况后直接判断收掉或留言调整",
+          items: [
+            "原因：0.9.68 把无选项的普通「待你看」行改成只留行尾小对勾后，这类行不再有任何详情/操作区（向下箭头只在会话行与合并行上有），导致想展开看全貌时找不到入口；",
+            "现在每行普通「待你看」右侧在置顶/延后图标旁有一个轻量向下箭头（与对勾风格统一、灰色无边框），点击即在行下方展开概况卡，再点收起；展开状态在轮询刷新与状态更新后保持，不收起用户正在看的卡片；",
+            "展开卡展示未截成单行的完整事项说明（最长 2000 字、保留换行）、最近回复摘要与发起人/轮数/更新时间，直接在同一卡内给出两个判断出口：点「可以，收掉」一键确认收掉（沿用原「知道了」确认与撤销机制），或在带「以你的身份回复到…」提示的输入框里写下不行/调整意见发送回原话题；",
+            "合并行点行尾箭头展开的详情卡顶部也补充了「事项概况」完整段落；精简模式下展开箭头同样可见，展开卡自动换行整宽显示，360px 手机不横向溢出。"
+          ],
+        },
         {
           version: "0.9.74",
           releasedAt: "2026-12-31 17:32",
@@ -9371,6 +9498,9 @@
           return;
         }
         const meta = state.sessionMeta?.[key] || {};
+        const mergedItem = row.classList.contains("merged-state-row")
+          ? state.attentionItems.find((entry) => entry.id === row.dataset.mergedAttentionId) || null
+          : null;
         const cost = state.sessionCosts?.[key] || null;
         const model = session.model || meta.model || "";
         const refTagLabel = () => {
@@ -9392,6 +9522,7 @@
           unread: isSessionUnread(key),
           toolBusy: state.sessionToolBusy[key] || "",
           refTag: refTagLabel(),
+          mergedSummary: mergedItem ? attentionBriefSummaryText(mergedItem) : "",
         });
         let card = existing;
         if (!card) {
@@ -9399,13 +9530,24 @@
           card.className = "run-detail-card";
           row.append(card);
         }
-        const mergedItem = row.classList.contains("merged-state-row")
-          ? state.attentionItems.find((entry) => entry.id === row.dataset.mergedAttentionId) || null
-          : null;
         const detailReplyOpen = mergedItem ? isMergedReplyOpen(key, mergedItem) : false;
         if (card.dataset.signature === sig + `|mr=${mergedItem ? (detailReplyOpen ? 1 : 0) : 0}`) return;
         card.dataset.signature = sig + `|mr=${mergedItem ? (detailReplyOpen ? 1 : 0) : 0}`;
         card.replaceChildren();
+
+        if (mergedItem) {
+          const overview = document.createElement("div");
+          overview.className = "detail-brief-overview";
+          const lbl = document.createElement("div");
+          lbl.className = "detail-brief-label";
+          lbl.textContent = "事项概况";
+          const bodyText = document.createElement("div");
+          bodyText.className = "detail-brief-text";
+          bodyText.textContent = attentionBriefSummaryText(mergedItem);
+          bodyText.title = bodyText.textContent;
+          overview.append(lbl, bodyText);
+          card.append(overview);
+        }
 
         const tags = document.createElement("div");
         tags.className = "detail-tags";
@@ -12508,6 +12650,25 @@
         return attentionNeedsReply(item) ? "正在等你补充意见后继续推进" : "正在等你查看这项结果";
       }
 
+      function cleanAttentionBriefText(value) {
+        return String(value || "")
+          .replace(/\*\*/g, "")
+          .replace(/\x60/g, "")
+          .replace(/[ \t]+\n/g, "\n")
+          .replace(/\n{3,}/g, "\n\n")
+          .replace(/[ \t]{2,}/g, " ")
+          .trim();
+      }
+
+      function attentionBriefSummaryText(item) {
+        const title = cleanAttentionBriefText(item?.title);
+        const summary = cleanAttentionBriefText(item?.summary);
+        if (summary && summary !== title) return summary.slice(0, 2000);
+        const side = cleanAttentionBriefText(item?.sideQuestion);
+        if (side) return side.slice(0, 1000);
+        return attentionDoingText(item);
+      }
+
       function attentionStateLabel(item) {
         return attentionNeedsReply(item) ? "等你回复" : "待你看";
       }
@@ -12778,6 +12939,8 @@
             item.suggestedReplies || [],
             item.pinned === true,
             state.inboxActionBusy[item.id] || "",
+            state.expandedAttentionIds.has(item.id),
+            item.sessionKey ? (state.sessionMeta?.[item.sessionKey]?.preview || "") : "",
           ]),
           states: items.map((item) => state.attentionActionStates[item.id] || null),
         });
@@ -12960,6 +13123,23 @@
             .slice(0, 2);
 
           if (!needsReply && chooseActions.length === 0) {
+            const briefOpen = state.expandedAttentionIds.has(item.id);
+            const briefBtn = document.createElement("button");
+            briefBtn.type = "button";
+            briefBtn.className = "attention-icon-btn attention-brief-toggle";
+            briefBtn.dataset.attentionBriefToggle = item.id;
+            briefBtn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+            briefBtn.title = briefOpen ? "收起概况（收起详情与判断区）" : "展开概况：浏览完整说明后直接判断「可以收掉」或「留言调整」";
+            briefBtn.setAttribute("aria-label", briefOpen ? "收起概况" : `展开概况：${item.title || item.id}`);
+            briefBtn.setAttribute("aria-expanded", briefOpen ? "true" : "false");
+            briefBtn.addEventListener("click", (event) => {
+              event.stopPropagation();
+              if (state.expandedAttentionIds.has(item.id)) state.expandedAttentionIds.delete(item.id);
+              else state.expandedAttentionIds.add(item.id);
+              renderLiveState();
+            });
+            doing.append(briefBtn);
+
             const ackWrap = document.createElement("span");
             ackWrap.className = "attention-doing-actions";
             ackWrap.append(makeInlineAckIconButton(
@@ -12969,6 +13149,88 @@
             ));
             doing.append(ackWrap);
             row.append(doing);
+            row.classList.toggle("brief-open", briefOpen);
+
+            if (briefOpen) {
+              const card = document.createElement("div");
+              card.className = "attention-brief-card";
+              card.addEventListener("click", (event) => event.stopPropagation());
+
+              const summaryText = attentionBriefSummaryText(item);
+              const summaryEl = document.createElement("div");
+              summaryEl.className = "attention-brief-summary";
+              summaryEl.textContent = summaryText;
+              card.append(summaryEl);
+
+              const latestRaw = String(state.sessionMeta?.[item.sessionKey]?.preview || "").replace(/\s+/g, " ").trim();
+              if (latestRaw && !summaryText.includes(latestRaw.slice(0, 30))) {
+                const latestEl = document.createElement("div");
+                latestEl.className = "attention-brief-latest";
+                latestEl.textContent = `最近回复：${latestRaw}`;
+                latestEl.title = latestRaw;
+                card.append(latestEl);
+              }
+
+              const metaParts = [];
+              if (item.whoName) metaParts.push(`发起人：${item.whoName}`);
+              const turns = turnCountForSessionKey(item.sessionKey);
+              if (turns !== null) metaParts.push(`${turns} 轮`);
+              const ts = item.updatedAt || item.waitingSince || 0;
+              if (ts) metaParts.push(`更新：${relativeTimeLabel(ts)}`);
+              if (metaParts.length) {
+                const metaEl = document.createElement("div");
+                metaEl.className = "attention-brief-meta";
+                metaEl.textContent = metaParts.join(" · ");
+                card.append(metaEl);
+              }
+
+              const replyBox = document.createElement("div");
+              replyBox.className = "attention-brief-reply";
+              const replyLine = document.createElement("div");
+              replyLine.className = "attention-reply-line";
+              const input = document.createElement("input");
+              input.type = "text";
+              input.className = "attention-reply-input";
+              input.placeholder = "判断不行？在这里写下调整意见…";
+              input.setAttribute("aria-label", `回复调整意见：${item.title || item.id}`);
+              input.maxLength = 8000;
+              input.value = state.attentionDrafts[item.id] ?? "";
+              input.disabled = busy;
+              input.addEventListener("input", () => {
+                state.attentionDrafts[item.id] = input.value;
+              });
+              input.addEventListener("click", (event) => event.stopPropagation());
+              input.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+                  event.preventDefault();
+                  void submitAttentionAction(item, "reply");
+                }
+              });
+              const sendLabel = busy && st?.mode === "reply" ? "发送中…" : "发送意见";
+              replyLine.append(input, makeHandleButton(
+                "attention-btn primary",
+                sendLabel,
+                () => { void submitAttentionAction(item, "reply"); },
+                makeReplySendTitle(item),
+              ));
+              replyBox.append(replyIdentityHint(item), replyLine);
+              card.append(replyBox);
+
+              const actionsLine = document.createElement("div");
+              actionsLine.className = "attention-brief-actions";
+              actionsLine.append(makeHandleButton(
+                "attention-btn primary attention-brief-ok-btn",
+                busy && st?.mode === "dismiss" ? "处理中…" : "可以，收掉",
+                () => { void submitAttentionAction(item, "dismiss"); },
+                "判断任务结果可以：收掉这条提示（等同原「知道了」确认，8 秒内可撤销）",
+              ));
+              const note = document.createElement("span");
+              note.className = "attention-brief-actions-note";
+              note.textContent = "若觉得不行，直接在上方写修改意见发送给执行者";
+              actionsLine.append(note);
+              card.append(actionsLine);
+              row.append(card);
+            }
           } else {
             row.append(doing);
             const handle = document.createElement("div");
