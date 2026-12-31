@@ -34,7 +34,7 @@
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
 
-## 0.9.41 更新
+## 0.9.42 更新
 
 - **取消「全部 BOT / 相关 BOT」组与独立筛选逻辑（用户 #2138）**：移除 `#bot-scope-row`、底部 `#related-tail-note` 尾注、`state.botScope` 及 `bot-scope.v1` 持久化读取与监听；显示范围直接由状态筛选决定：`全部` 显示全部 Bot（含主 Bot 与空闲 Bot），`待处理` 只显示有 `attentionForView` 事项的 Bot，`进行中` 只显示有运行会话的 Bot；`已延后` / `已处理` 沿用原有专用列表与恢复/捞回。
 - **状态切换上移并与模式组同款合并成一行**：`#inbox-view-bar` 移入 `.list-toolbar`（与 `#mode-switch` 并列）并加 `.segmented-group` 类，五个状态按钮 `data-inbox-view = all/action/running/snoozed/recent` 不变；两分段组按钮统一 24px 高、10.5px 字、3px 小圆角，CSS 覆盖 `.list-toolbar #inbox-view-bar .inbox-view-chip` 原胶囊外框样式。
