@@ -324,14 +324,24 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
       compactButtons: (() => {
         const sendH = document.querySelector(".attention-reply-line .attention-btn.primary")?.getBoundingClientRect().height || 99;
         const chipH = document.querySelector(".attention-chip")?.getBoundingClientRect().height || 99;
-        const ackH = document.querySelector(".attention-inline-ack")?.getBoundingClientRect().height || 99;
-        return sendH <= 26 && chipH <= 22 && ackH <= 22;
+        const ackEl = document.querySelector(".attention-inline-ack");
+        const ackH = ackEl?.getBoundingClientRect().height || 99;
+        const ackW = ackEl?.getBoundingClientRect().width || 99;
+        return sendH <= 26 && chipH <= 22 && ackH <= 22 && ackW <= 22;
       })(),
       queueChipText: devCard.querySelector('.run-sessions-row[data-session-key="s-run"] .run-queue-chip')?.textContent || "",
       queueChipTitle: devCard.querySelector('.run-sessions-row[data-session-key="s-run"] .run-queue-chip')?.title || "",
     };
   });
 
+  const ackIcon = await page.evaluate(() => {
+    const b = document.querySelector(".attention-inline-ack");
+    const cs = getComputedStyle(b);
+    return { aria: b.getAttribute("aria-label"), title: b.title, hasSvg: Boolean(b.querySelector("svg path")), isPrimary: b.classList.contains("primary"), textLen: (b.textContent || "").trim().length, borderW: parseFloat(cs.borderTopWidth), radius: parseFloat(cs.borderRadius) };
+  });
+  assert.equal(ackIcon.aria, "知道了", "对勾图标按钮无障碍名称为知道了");
+  assert.ok(ackIcon.title.includes("知道了") && ackIcon.hasSvg && !ackIcon.isPrimary && ackIcon.textLen === 0, `对勾图标轻量无文字无 primary: ${JSON.stringify(ackIcon)}`);
+  assert.ok(ackIcon.borderW <= 1 && ackIcon.radius <= 5, `轻边框小圆角: ${JSON.stringify(ackIcon)}`);
   assert.equal(initial.editPressed, "false");
   assert.equal(initial.editText, "编辑模式");
   assert.equal(initial.viewPressed, "true");
@@ -472,7 +482,7 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
   // 2) 待你看：失败原因展示 + 重试成功 + 本地移除 + 在途旧响应不闪回
   const fyiRowSel = '.attention-row[data-attention-id="tr_fyi"]';
   await page.evaluate(() => { window.testState.failDismiss = true; });
-  await page.click(`${fyiRowSel} .attention-btn.primary`);
+  await page.click(`${fyiRowSel} .attention-inline-ack`);
   await page.waitForFunction(
     (sel) => document.querySelector(`${sel} .attention-feedback.error`)?.textContent.includes("模拟 triage 拒绝原因"),
     fyiRowSel,
@@ -481,13 +491,13 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
   const failRowState = await page.evaluate((sel) => {
     const row = document.querySelector(sel);
     return {
-      disabled: row.querySelector(".attention-btn.primary").disabled,
-      label: row.querySelector(".attention-btn.primary").textContent,
+      disabled: row.querySelector(".attention-inline-ack").disabled,
+      label: row.querySelector(".attention-inline-ack").getAttribute("aria-label"),
     };
   }, fyiRowSel);
   assert.equal(failRowState.disabled, false);
   await page.evaluate(() => { window.testState.failDismiss = false; window.testState.keepLagged = true; });
-  await page.click(`${fyiRowSel} .attention-btn.primary`);
+  await page.click(`${fyiRowSel} .attention-inline-ack`);
   await page.waitForFunction(
     (sel) => !document.querySelector(sel),
     fyiRowSel,

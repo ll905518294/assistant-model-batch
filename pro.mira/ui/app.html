@@ -6736,6 +6736,40 @@
     .unbound-head-spacer { flex: 1; min-width: 4px; }
     .unbound-toggle-btn { flex: none; }
     .unbound-body .run-sessions { display: grid; margin-top: 2px; }
+
+    /* 0.9.68 独立「知道了」确认改轻量对勾图标（覆盖 .attention-btn.primary 蓝底蓝边） */
+    .attention-doing .attention-inline-ack,
+    .attention-inline-ack {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 20px;
+      min-width: 20px;
+      max-width: 20px;
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      padding: 0;
+      border-radius: 4px;
+      border: 1px solid rgba(100, 116, 139, 0.28);
+      background: transparent;
+      color: #2b8a78;
+      box-shadow: none;
+    }
+    .attention-inline-ack:hover:not(:disabled) {
+      background: rgba(63, 179, 154, 0.12);
+      border-color: rgba(63, 179, 154, 0.45);
+      color: #217466;
+    }
+    .attention-inline-ack:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .attention-inline-ack:focus-visible {
+      outline: 1px solid rgba(43, 138, 120, 0.65);
+      outline-offset: 1px;
+    }
 </style>
 </head>
 <body>
@@ -7524,6 +7558,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.68",
+          releasedAt: "2026-12-31 15:32",
+          summary: "行内文字「知道了」按钮改为轻量对勾小图标，去掉蓝底蓝边重按钮",
+          items: [
+            "把「待你看」纯确认行第二行右侧的独立「知道了」文字按钮（原带 primary 蓝底蓝边，视觉上偏重）改为 20×20 轻量对勾小图标：4px 小圆角、1px 浅灰轻边框、透明底、青绿对勾，悬停轻底色；",
+            "行为、目标与撤销完全不变：仍对原事项执行 dismiss（自动处理置顶解顶与关联会话报错消除），aria-label 保留精确「知道了」，悬停提示写明作用与底部 8 秒可撤销；处理中禁用防连点；",
+            "与合并行已有的对勾按钮视觉统一。本版包含 0.9.67 去掉重复事项文字标签、左侧蓝色竖条直达事项内部等全部内容。",
+          ],
+        },
         {
           version: "0.9.67",
           releasedAt: "2026-12-31 15:13",
@@ -12327,6 +12371,21 @@
         return pill;
       }
 
+      function makeInlineAckIconButton(item, busy, onClick) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "attention-inline-ack";
+        btn.innerHTML = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.3l3.1 3.1 6.5-6.8"/></svg>';
+        btn.title = busy ? "知道了（正在处理…）" : "知道了（确认收掉这条提示，不影响 Bot 继续工作；处理结果在底部 8 秒内可撤销）";
+        btn.setAttribute("aria-label", "知道了");
+        btn.disabled = Boolean(busy);
+        btn.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (!btn.disabled) onClick();
+        });
+        return btn;
+      }
+
       function attentionDismissLabel(item) {
         const found = (Array.isArray(item?.actions) ? item.actions : []).find((entry) =>
           entry.kind === "dismiss" || entry.id === "dismiss" || entry.value === "dismiss",
@@ -12701,9 +12760,9 @@
           if (!needsReply && chooseActions.length === 0) {
             const ackWrap = document.createElement("span");
             ackWrap.className = "attention-doing-actions";
-            ackWrap.append(makeHandleButton(
-              "attention-btn primary attention-inline-ack",
-              busy && st?.mode === "dismiss" ? "处理中…" : attentionDismissLabel(item),
+            ackWrap.append(makeInlineAckIconButton(
+              item,
+              busy && st?.mode === "dismiss",
               () => { void submitAttentionAction(item, "dismiss"); },
             ));
             doing.append(ackWrap);
