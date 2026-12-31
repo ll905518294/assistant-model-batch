@@ -27,6 +27,7 @@ const CASES = [
   ["ui-pending-filter.browser.mjs", "runPendingFilterBrowserTest"],
   ["ui-item-tag.browser.mjs", "runItemTagBrowserTest"],
   ["ui-reply-and-expand.browser.mjs", "runReplyAndExpandBrowserTest"],
+  ["ui-unbound-sessions.browser.mjs", "runUnboundSessionsBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {

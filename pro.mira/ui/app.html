@@ -6729,6 +6729,45 @@
     body:not(.edit-mode) .batch-apply-hint {
       display: none !important;
     }
+
+    .unbound-sessions-card {
+      background: var(--card, #fff);
+      border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      display: grid;
+      gap: 4px;
+      max-width: 100%;
+    }
+    .unbound-sessions-card[hidden] { display: none !important; }
+    .unbound-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 28px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .unbound-head-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      background: rgba(63, 179, 154, 0.14);
+      color: #2b8a78;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex: none;
+    }
+    .unbound-head-text { min-width: 0; }
+    .unbound-title { font-size: 12.5px; font-weight: 700; color: var(--foreground); line-height: 1.3; }
+    .unbound-sub { font-size: 10px; color: var(--muted-foreground, #64748b); line-height: 1.3; }
+    .unbound-head-spacer { flex: 1; min-width: 4px; }
+    .unbound-toggle-btn { flex: none; }
+    .unbound-body .run-sessions { display: grid; margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -6874,6 +6913,7 @@
           <div id="loading" class="loading">正在读取 Bot 配置...</div>
           <div id="empty" class="empty" hidden>没有可读取的 Bot。</div>
           <div id="bot-list" class="bot-list" role="list" hidden></div>
+          <section id="unbound-sessions-card" class="unbound-sessions-card" aria-label="独立会话" hidden></section>
           <div id="disabled-bots" class="disabled-bots" hidden>
             <button id="disabled-toggle" class="disabled-toggle" type="button" aria-expanded="false" aria-controls="disabled-bot-list">
               <span id="disabled-toggle-label">已停用</span>
@@ -7438,6 +7478,7 @@
         freshSnapshotLoaded: false,
         lastLivePoll: 0,
         expandedRunBotIds: new Set(),
+        unboundExpanded: true,
         runningBotIds: new Set(),
         disabledGroupOpen: false,
         togglingBotId: "",
@@ -7516,6 +7557,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.66",
+          releasedAt: "2026-12-31 14:44",
+          summary: "新增「独立会话」管理区：未绑定 Bot 的直接会话也显示列表，顶部/进行中计数与下方一致",
+          items: [
+            "修复直接在会话界面发起、未绑定 Bot 卡片（无 task.assistant / chat.assistant）的会话被顶部摘要和「进行中」角标计数、却不渲染在列表里的问题：现在 Bot 列表下方出现「独立会话」管理卡（标注「未绑定 Bot 的会话」），默认展开这些会话；",
+            "独立会话行与普通运行行完全同源：彩色竖线、标题、状态标签、收件箱同源进展摘要、事项标签（如有正式 T 绑定）以及「话题 / 会话」按钮全部保留；展开详情可查看模型/轮数/用量，并可直接标未读、归档会话、清除报错提示；",
+            "「全部」与「进行中」视图均显示独立会话区（搜索标题可命中），「待处理 / 已延后 / 已处理」视图不误显；无匹配行时不显示独立会话卡，列表空态提示也不会再和计数打架。本版包含 0.9.65 审核边界说明与 0.9.64 进展同步全部内容。",
+          ],
+        },
         {
           version: "0.9.65",
           releasedAt: "2026-12-31 14:32",
@@ -9382,7 +9433,7 @@
         else bar.removeAttribute("title");
 
         const actionCount = actionItemCount();
-        const runningCount = state.liveSessions.filter((session) => isActiveLiveSession(session)).length;
+        const runningCount = summaryActiveLiveSessions().length;
         const snoozedCount = state.inboxBoard.kept?.length || 0;
         const setCount = (id, n) => {
           const el = $(id);
@@ -10948,6 +10999,7 @@
         state.botOrder = next;
         state.suppressCardClickUntil = Date.now() + 300;
         renderRows();
+          syncUnboundSessionsCard();
         persistBotOrder();
       }
 
@@ -14302,6 +14354,127 @@
         syncAllRowTurnChips();
       }
 
+      const UNBOUND_ASSISTANT = Object.freeze({
+        id: "__unbound__",
+        uid: "",
+        name: "独立会话",
+        agent: "",
+        model: "",
+        effort: "",
+        disabled: false,
+        __unbound: true,
+      });
+
+      function unboundLiveSessions() {
+        const knownBotKeys = new Set(state.assistants.map((a) => botMatchKey(a.id)));
+        return sortActiveSessionsForDisplay(
+          state.liveSessions.filter((session) => {
+            if (!isActiveLiveSession(session)) return false;
+            if (!state.includeArchivedSessions && isSessionArchived(session.sessionKey)) return false;
+            const bKey = botMatchKey(session.botId || "");
+            return !bKey || !knownBotKeys.has(bKey);
+          }),
+        );
+      }
+
+      function visibleUnboundSessions() {
+        const view = state.inboxView || "all";
+        if (view !== "all" && view !== "running") return [];
+        const list = unboundLiveSessions();
+        if (!list.length) return [];
+        const q = state.search.trim().toLowerCase();
+        if (!q) return list;
+        return list.filter((s) =>
+          `${s.title || ""} ${s.sessionKey || ""} 独立会话 未绑定`.toLowerCase().includes(q),
+        );
+      }
+
+      function syncUnboundSessionsCard() {
+        const card = $("unbound-sessions-card");
+        if (!card) return;
+        const rows = visibleUnboundSessions();
+        if (!rows.length) {
+          card.hidden = true;
+          card.querySelector(".unbound-body")?.replaceChildren();
+          const emptyEl = $("empty");
+          if (emptyEl) {
+            const viewNow = state.inboxView || "all";
+            const subView = viewNow === "snoozed" || viewNow === "recent";
+            const showEmptyNow = !state.loading && visibleAssistants().length === 0 && !subView;
+            emptyEl.hidden = !showEmptyNow || subView;
+            if (showEmptyNow) {
+              emptyEl.textContent = viewNow === "action"
+                ? "当前没有待你处理的事项。"
+                : viewNow === "running"
+                  ? "当前没有正在进行的任务。"
+                  : state.assistants.length
+                    ? (state.search.trim() ? "没有符合搜索的 Bot。" : "当前筛选下没有 Bot。")
+                    : "没有可读取的 Bot。";
+            }
+          }
+          return;
+        }
+        card.hidden = false;
+        $("empty") && ($("empty").hidden = true);
+
+        if (card.dataset.built !== "1") {
+          card.dataset.built = "1";
+          const head = document.createElement("div");
+          head.className = "unbound-head";
+          head.title = "直接在会话界面运行、未绑定 Bot 卡片的会话（单击展开/收起）";
+          const dot = document.createElement("span");
+          dot.className = "unbound-head-dot";
+          dot.setAttribute("aria-hidden", "true");
+          dot.textContent = "会";
+          const titleWrap = document.createElement("div");
+          titleWrap.className = "unbound-head-text";
+          const titleEl = document.createElement("div");
+          titleEl.className = "unbound-title";
+          titleEl.textContent = "独立会话";
+          const subEl = document.createElement("div");
+          subEl.className = "unbound-sub";
+          subEl.textContent = "未绑定 Bot 的会话";
+          titleWrap.append(titleEl, subEl);
+          const spacer = document.createElement("span");
+          spacer.className = "unbound-head-spacer";
+          const toggle = document.createElement("button");
+          toggle.type = "button";
+          toggle.className = "run-pill unbound-toggle-btn";
+          head.append(dot, titleWrap, spacer, toggle);
+          const body = document.createElement("div");
+          body.className = "unbound-body";
+          card.append(head, body);
+          head.addEventListener("click", (event) => {
+            event.stopPropagation();
+            state.unboundExpanded = !state.unboundExpanded;
+            syncUnboundSessionsCard();
+          });
+        }
+
+        const expanded = state.unboundExpanded !== false;
+        const toggleBtn = card.querySelector(".unbound-toggle-btn");
+        if (toggleBtn) {
+          toggleBtn.textContent = `运行 ${rows.length}`;
+          toggleBtn.title = expanded ? "点击收起独立会话列表" : "点击展开独立会话列表";
+          toggleBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+          toggleBtn.setAttribute("aria-label", `独立会话 运行 ${rows.length}，${expanded ? "收起" : "展开"}`);
+        }
+        const body = card.querySelector(".unbound-body");
+        body.hidden = !expanded;
+        if (!expanded) return;
+
+        const sig = runPanelSignature(UNBOUND_ASSISTANT, rows, new Map());
+        let panel = body.querySelector(":scope > .run-sessions");
+        if (!panel) {
+          panel = makeRunPanel(UNBOUND_ASSISTANT, rows, new Map());
+          panel.dataset.signature = sig;
+          body.replaceChildren(panel);
+        } else if (panel.dataset.signature !== sig) {
+          syncRunPanel(panel, UNBOUND_ASSISTANT, rows, new Map());
+          panel.dataset.signature = sig;
+        }
+      }
+
       function renderLiveState() {
         for (const id of [...state.expandedAttentionBotIds]) {
           const bot = state.assistants.find((assistant) => assistant.id === id);
@@ -14329,6 +14502,7 @@
           || cards.some((card, index) => card.dataset.botId !== expectedOrder[index])
         ) {
           renderRows();
+          syncUnboundSessionsCard();
           cards = [
             ...document.querySelectorAll(
               "#bot-list .bot-card[data-bot-id], #disabled-bot-list .bot-card[data-bot-id]",
@@ -14417,6 +14591,7 @@
             );
           }
         }
+        syncUnboundSessionsCard();
         updateWorkbenchStatusWidgets();
         renderInboxBoardWidgets();
       }
@@ -14485,7 +14660,7 @@
         const visible = visibleAssistants();
         const activeVisible = visible.filter((assistant) => !assistant.disabled);
         const disabledVisible = visible.filter((assistant) => assistant.disabled);
-        const showEmpty = !state.loading && visible.length === 0;
+        const showEmpty = !state.loading && visible.length === 0 && visibleUnboundSessions().length === 0;
         const listView = state.inboxView || "all";
         const subPanelView = listView === "snoozed" || listView === "recent";
 
@@ -14970,7 +15145,7 @@
             : `${assistant.name || assistant.id} · 左侧标题文字/头像单击打开聊天；右侧空白单击立即展开或收起、双击打开聊天窗口且不改变展开状态`;
         }
         const hasData = state.assistants.length > 0;
-        const showEmpty = !state.loading && visible.length === 0;
+        const showEmpty = !state.loading && visible.length === 0 && visibleUnboundSessions().length === 0;
         const listView = state.inboxView || "all";
         const subPanelView = listView === "snoozed" || listView === "recent";
         $("loading").hidden = true;
@@ -15776,6 +15951,7 @@
         renderSessionSync();
         if (!skipRows) {
           renderRows();
+          syncUnboundSessionsCard();
           state.pendingSnapshotRender = false;
         }
         renderPresets();
@@ -16541,6 +16717,7 @@
           }
         }
         renderRows();
+          syncUnboundSessionsCard();
       });
       document.addEventListener("click", (event) => {
         if (
