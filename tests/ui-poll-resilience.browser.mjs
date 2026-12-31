@@ -134,6 +134,21 @@ export async function runPollResilienceBrowserTest(page) {
   assert.equal(toolbarInfo.ackVisible, true, "ack-all icon shown when fyi items exist");
   assert.ok(toolbarInfo.summaryWrapOverflow <= 3, `header summary stays single-line without wrap clipping: ${toolbarInfo.summaryWrapOverflow}`);
 
+  // 触屏 coarse 360px 且全部知道图标出现（顶栏 5 图标）时，Bot工作台 标题仍完整不省略
+  await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: "coarse" }] });
+  await new Promise((r) => setTimeout(r, 150));
+  const coarseTitle = await page.evaluate(() => {
+    const t = document.querySelector(".pane-heading strong");
+    const h = document.querySelector(".pane-heading").getBoundingClientRect();
+    const a = document.querySelector(".pane-actions").getBoundingClientRect();
+    return { fits: t.scrollWidth <= t.clientWidth + 1, text: t.textContent, overlap: h.right > a.left + 0.5, docSW: document.documentElement.scrollWidth };
+  });
+  assert.ok(coarseTitle.fits && !coarseTitle.overlap && coarseTitle.docSW <= 360, `coarse 360 title full with ack icon: ${JSON.stringify(coarseTitle)}`);
+  await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: "fine" }] });
+  await new Promise((r) => setTimeout(r, 80));
+
   // 状态决定 Bot 显示范围：全部含主 Bot（无待办也显示），待处理/进行中只含有对应项的 Bot
   await page.click('[data-inbox-view="action"]');
   await page.waitForFunction(() => !document.querySelector('[data-bot-id="matrix"]') && Boolean(document.querySelector('[data-bot-id="dev"]')), undefined, { timeout: 5000 });

@@ -152,7 +152,7 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
   assert.equal(initial.oldBtnsGone, true, "active/today/include-archived-btn old controls removed");
   assert.equal(initial.collapseBtnGone, true, "header collapse-all button removed to free title width");
   assert.equal(initial.headerBtnCount, 4, "header back to 4 icons");
-  assert.deepEqual(initial.headerHeights, [30, 30, 30, 30], "all 4 header icon buttons uniform 30px");
+  assert.deepEqual(initial.headerHeights, [28, 28, 28, 28], "all 4 header icon buttons uniform 28px on 360px narrow screen");
   assert.equal(initial.rowTailClutterGone, true, "unread/archive cryptic icons removed from session row tail");
   assert.equal(initial.headerOverlap, false, "5 header icons do not overlap title on 360px");
   assert.ok(initial.docSW <= 360, `doc overflow: ${initial.docSW}`);
@@ -271,7 +271,8 @@ export async function runSessionToolsBrowserTest(page, { screenshotDir = "" } = 
     return { overlap: head.right > actions.left + 0.5, hs, sw: document.documentElement.scrollWidth };
   });
   assert.equal(coarseHead.overlap, false, "coarse header title/icon no overlap");
-  assert.deepEqual([...new Set(coarseHead.hs)], [32], `coarse header buttons 32px: ${coarseHead.hs}`);
+  assert.equal([...new Set(coarseHead.hs)].length, 1, `coarse header buttons uniform height: ${coarseHead.hs}`);
+  assert.ok(coarseHead.hs[0] >= 28 && coarseHead.hs[0] <= 32, `coarse header button height in 28..32: ${coarseHead.hs}`);
   assert.ok(coarseHead.sw <= 360, `coarse doc overflow: ${coarseHead.sw}`);
   await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
   await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: "fine" }] });

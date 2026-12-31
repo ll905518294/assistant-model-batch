@@ -5909,6 +5909,26 @@
       max-width: 100%;
     }
 
+    @media (max-width: 420px) {
+      .pane-actions {
+        gap: 3px;
+      }
+
+      .pane-actions #search-toggle,
+      .pane-actions #guide-toggle,
+      .pane-actions #inbox-ack-all-btn,
+      .pane-actions #refresh,
+      .pane-actions #sync-settings-toggle,
+      .pane-actions .icon-btn,
+      .pane-actions .guide-btn {
+        width: 28px !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        max-height: 28px !important;
+        padding: 0 !important;
+      }
+    }
+
     .ack-all-icon-btn[hidden] {
       display: none !important;
     }
