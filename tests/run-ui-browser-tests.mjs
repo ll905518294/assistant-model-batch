@@ -17,6 +17,7 @@ const CASES = [
   ["ui-density-modes.browser.mjs", "runDensityModesBrowserTest"],
   ["ui-topic-nav.browser.mjs", "runTopicNavBrowserTest"],
   ["ui-error-summary.browser.mjs", "runErrorSummaryBrowserTest"],
+  ["ui-ack-pinned.browser.mjs", "runAckPinnedBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {

@@ -2217,6 +2217,127 @@ async function testActAttentionItemIsolationAndErrors() {
   assert.equal(ioFail.ok, false);
   assert.equal(ioFail.code, "io");
   assert.ok(ioFail.message.length > 0);
+
+  // Pinned item pre-known (pinned: true): bridge unpins first then dismisses once
+  const pinnedRow1 = {
+    id: "tr_pin1", disposition: "pending", pinned: true,
+    actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }],
+  };
+  const actsPin1 = [];
+  const pinCli1 = makeTriageCli({
+    pending: [pinnedRow1],
+    onAct: (parsed) => {
+      actsPin1.push(parsed.act);
+      if (parsed.act.kind === "pin") {
+        pinnedRow1.pinned = false;
+        return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: true, summary: "已取消置顶" }] };
+      }
+      return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: true, summary: "已知道了" }] };
+    },
+  });
+  const resPin1 = await actAttentionItem(pinCli1, 4970, { id: "tr_pin1", action: "dismiss" });
+  assert.equal(resPin1.ok, true);
+  assert.equal(resPin1.unpinned, true);
+  assert.deepEqual(actsPin1, [
+    { kind: "pin", id: "tr_pin1", pinned: false },
+    { kind: "dismiss", id: "tr_pin1" },
+  ]);
+
+  // pinnedAt-based row pre-known
+  const pinnedRow2 = {
+    id: "tr_pin2", disposition: "pending", pinnedAt: Date.now(),
+    actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }],
+  };
+  const actsPin2 = [];
+  const pinCli2 = makeTriageCli({
+    pending: [pinnedRow2],
+    onAct: (parsed) => {
+      actsPin2.push(parsed.act);
+      return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: true, summary: "ok" }] };
+    },
+  });
+  const resPin2 = await actAttentionItem(pinCli2, 4970, { id: "tr_pin2", action: "dismiss" });
+  assert.equal(resPin2.ok, true);
+  assert.equal(actsPin2.length, 2);
+  assert.equal(actsPin2[0].kind, "pin");
+  assert.equal(actsPin2[1].kind, "dismiss");
+
+  // Stale flag (row says unpinned) but host rejects dismiss with pinned -> unpin once and retry dismiss once
+  const actsPin3 = [];
+  let hostPinned = true;
+  const pinCli3 = makeTriageCli({
+    pending: [{ id: "tr_pin3", disposition: "pending", actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }] }],
+    onAct: (parsed) => {
+      actsPin3.push(parsed.act);
+      if (parsed.act.kind === "pin") {
+        hostPinned = false;
+        return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: true, summary: "已取消置顶" }] };
+      }
+      if (parsed.act.kind === "dismiss" && hostPinned) {
+        return {
+          ok: true,
+          frames: [{ type: "triageActed", reqId: parsed.reqId, ok: false, error: "pinned", summary: "请先取消置顶后再归档" }],
+        };
+      }
+      return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: true, summary: "已知道了" }] };
+    },
+  });
+  const resPin3 = await actAttentionItem(pinCli3, 4970, { id: "tr_pin3", action: "dismiss" });
+  assert.equal(resPin3.ok, true);
+  assert.equal(resPin3.unpinned, true);
+  assert.deepEqual(actsPin3.map((a) => a.kind), ["dismiss", "pin", "dismiss"]);
+
+  // Unpin auto-dismisses special pinnedFromActive row -> following dismiss not-found treated as done
+  const nfCli = makeTriageCli({
+    pending: [{ id: "tr_nf", disposition: "pending", pinned: true, actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }] }],
+    onAct: (parsed) => {
+      if (parsed.act.kind === "pin") {
+        return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: true, summary: "已取消置顶" }] };
+      }
+      return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: false, error: "not-found" }] };
+    },
+  });
+  const nfRes = await actAttentionItem(nfCli, 4970, { id: "tr_nf", action: "dismiss" });
+  assert.equal(nfRes.ok, true);
+
+  // Unpin itself fails -> clear Chinese error, no dismiss retry, no raw (pinned) suffix
+  const actsPinFail = [];
+  const failUnpinCli = makeTriageCli({
+    pending: [{ id: "tr_pf", disposition: "pending", pinned: true, actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }] }],
+    onAct: (parsed) => {
+      actsPinFail.push(parsed.act);
+      if (parsed.act.kind === "pin") {
+        return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: false, error: "pinned" }] };
+      }
+      return { ok: true, frames: [{ type: "triageActed", reqId: parsed.reqId, ok: true }] };
+    },
+  });
+  const resFailUnpin = await actAttentionItem(failUnpinCli, 4970, { id: "tr_pf", action: "dismiss" });
+  assert.equal(resFailUnpin.ok, false);
+  assert.doesNotMatch(resFailUnpin.message, /（[a-z]/i);
+  assert.deepEqual(actsPinFail, [{ kind: "pin", id: "tr_pf", pinned: false }]);
+
+  // Unknown host error code uses host Chinese summary, never appends raw English code
+  const unknownCli = makeTriageCli({
+    pending: [{ id: "tr_unk", disposition: "pending", actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }] }],
+    onAct: (parsed) => ({
+      ok: true,
+      frames: [{ type: "triageActed", reqId: parsed.reqId, ok: false, error: "brand_new_code", summary: "宿主提示：请稍后再试" }],
+    }),
+  });
+  const unkRes = await actAttentionItem(unknownCli, 4970, { id: "tr_unk", action: "dismiss" });
+  assert.equal(unkRes.ok, false);
+  assert.equal(unkRes.message, "宿主提示：请稍后再试");
+  const unknownNoSumCli = makeTriageCli({
+    pending: [{ id: "tr_unk2", disposition: "pending", actions: [{ id: "dismiss", label: "知道了", kind: "dismiss" }] }],
+    onAct: (parsed) => ({
+      ok: true,
+      frames: [{ type: "triageActed", reqId: parsed.reqId, ok: false, error: "brand_new_code" }],
+    }),
+  });
+  const unkRes2 = await actAttentionItem(unknownNoSumCli, 4970, { id: "tr_unk2", action: "dismiss" });
+  assert.equal(unkRes2.ok, false);
+  assert.doesNotMatch(unkRes2.message, /brand_new_code/);
 }
 
 async function testReadAttentionInlineFields() {

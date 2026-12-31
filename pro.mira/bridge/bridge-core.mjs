@@ -1546,7 +1546,7 @@ function sanitizeAttentionActions(actions) {
     .slice(0, 12);
 }
 
-function triageErrorMessage(code, fallback) {
+function triageErrorMessage(code, fallback, summary = "") {
   const map = {
     invalid: "参数无效或回复内容为空",
     "not-found": "该待办已被处理或已不存在",
@@ -1555,8 +1555,12 @@ function triageErrorMessage(code, fallback) {
     answer: "回复投递失败，请到原话题确认后重试",
     "action-not-allowed": "该待办不支持此处理动作",
     "high-risk": "该操作风险较高，请到 Mira 收件箱确认后执行",
+    pinned: "事项处于置顶状态，需先取消置顶",
   };
-  return map[code] || (code ? `${fallback}（${code}）` : fallback);
+  if (map[code]) return map[code];
+  const hostSummary = typeof summary === "string" ? summary.trim() : "";
+  if (hostSummary) return hostSummary;
+  return fallback.includes("重试") ? fallback : `${fallback}，请稍后重试`;
 }
 
 export async function replyAttentionItem(cli, port, { id, text } = {}) {
@@ -1578,7 +1582,7 @@ export async function replyAttentionItem(cli, port, { id, text } = {}) {
       return {
         ok: false,
         code,
-        message: triageErrorMessage(code, "回复未送达"),
+        message: triageErrorMessage(code, "回复未送达", frame.summary),
       };
     }
     return {
@@ -1658,23 +1662,60 @@ export async function actAttentionItem(cli, port, { id, action = "dismiss", acti
       }
       act = { kind: "choose", id: itemId, actionId: match.id };
     }
-    const acted = await callAtom(cli, port, "triageAct", {
-      reqId: `triage-act-${crypto.randomUUID()}`,
-      act,
-    }, 30000);
-    const frame = frameOf(acted, "triageActed");
-    if (frame.ok !== true) {
-      const code = frame.error || "act-failed";
+    const runTriageAct = async (action) => {
+      const acted = await callAtom(cli, port, "triageAct", {
+        reqId: `triage-act-${crypto.randomUUID()}`,
+        act: action,
+      }, 30000);
+      return frameOf(acted, "triageActed");
+    };
+    const unpinOnce = async () => {
+      const unpinFrame = await runTriageAct({ kind: "pin", id: itemId, pinned: false });
+      if (unpinFrame?.ok === true) return null;
+      const code = unpinFrame?.error || "pinned";
       return {
         ok: false,
         code,
-        message: triageErrorMessage(code, "待办处理失败"),
+        message: triageErrorMessage(code, "取消置顶未成功，请点「重试」再试一次", unpinFrame?.summary),
+      };
+    };
+
+    let unpinned = false;
+    const targetPinned = target.pinned === true || Number(target.pinnedAt) > 0;
+    if (actKind === "dismiss" && targetPinned) {
+      const unpinError = await unpinOnce();
+      if (unpinError) return unpinError;
+      unpinned = true;
+    }
+    let frame = await runTriageAct(act);
+    if (actKind === "dismiss" && frame?.ok !== true && frame?.error === "pinned" && !unpinned) {
+      const unpinError = await unpinOnce();
+      if (unpinError) return unpinError;
+      unpinned = true;
+      frame = await runTriageAct(act);
+    }
+    if (frame?.ok !== true) {
+      const code = frame?.error || "act-failed";
+      if (actKind === "dismiss" && unpinned && code === "not-found") {
+        return {
+          ok: true,
+          id: itemId,
+          action: actKind,
+          unpinned: true,
+          message: "已知道了",
+        };
+      }
+      return {
+        ok: false,
+        code,
+        message: triageErrorMessage(code, "待办处理失败，请点「重试」再试一次", frame?.summary),
       };
     }
     return {
       ok: true,
       id: itemId,
       action: actKind,
+      ...(unpinned ? { unpinned: true } : {}),
       message: frame.summary || (actKind === "dismiss" ? "已知道了" : "已处理"),
     };
   } catch (error) {
@@ -2618,14 +2659,25 @@ export async function actInboxItem(cli, port, options = {}) {
         reqId: `ack-many-check-${crypto.randomUUID()}`,
       }, 15000);
       const pending = frameOf(viewOut, "triageView")?.view?.pending || [];
-      const fyiSet = new Set(
-        (Array.isArray(pending) ? pending : [])
-          .filter((row) => row && row.bucket === "fyi" && (!row.disposition || row.disposition === "pending"))
+      const fyiRows = (Array.isArray(pending) ? pending : [])
+        .filter((row) => row && row.bucket === "fyi" && (!row.disposition || row.disposition === "pending"));
+      const fyiSet = new Set(fyiRows.map((row) => row.id));
+      const unpinnedFyiSet = new Set(
+        fyiRows
+          .filter((row) => !(row.pinned === true || Number(row.pinnedAt) > 0))
           .map((row) => row.id),
       );
-      const allowedIds = wantedIds.filter((itemId) => fyiSet.has(itemId));
+      const matchedFyiIds = wantedIds.filter((itemId) => fyiSet.has(itemId));
+      const allowedIds = wantedIds.filter((itemId) => unpinnedFyiSet.has(itemId));
       if (!allowedIds.length) {
-        return { ok: false, code: "not-fyi", message: "所选事项中没有知会类条目，未批量收起。" };
+        if (matchedFyiIds.length > 0) {
+          return {
+            ok: false,
+            code: "pinned-only",
+            message: "所选知会事项均已置顶，请单独点「知道了」（会自动取消置顶）或先手动取消置顶。",
+          };
+        }
+        return { ok: false, code: "not-fyi", message: "所选事项中没有可收起的知会类条目，未批量收起。" };
       }
       const out = await callAtom(cli, port, "triageAct", {
         reqId: `inbox-act-${crypto.randomUUID()}`,
@@ -2636,12 +2688,15 @@ export async function actInboxItem(cli, port, options = {}) {
         const code = frame.error || "act-failed";
         return { ok: false, code, message: triageErrorMessage(code, "批量处理失败") };
       }
+      const skippedPinned = matchedFyiIds.length - allowedIds.length;
+      const baseSummary = frame.summary || `已知道了 ${allowedIds.length} 项`;
       return {
         ok: true,
         action,
         ids: allowedIds,
         count: allowedIds.length,
-        message: frame.summary || `已知道了 ${allowedIds.length} 项`,
+        ...(skippedPinned ? { skippedPinned } : {}),
+        message: skippedPinned ? `${baseSummary}（${skippedPinned} 项已置顶保留）` : baseSummary,
       };
     } else {
       return { ok: false, code: "action-not-allowed", message: "不支持的收件箱操作。" };

@@ -6425,6 +6425,47 @@
       flex: none;
       margin-right: 2px;
     }
+
+    .attention-error-with-retry {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: 100%;
+    }
+    .attention-error-text {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .attention-retry-inline {
+      flex: none;
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      padding: 0 6px;
+      border: 1px solid color-mix(in srgb, var(--primary, #2563eb) 28%, var(--border, #e5e7eb));
+      border-radius: 4px;
+      background: var(--card, #fff);
+      color: var(--primary, #2563eb);
+      font-size: 10.5px;
+      line-height: 18px;
+      cursor: pointer;
+    }
+    .attention-retry-inline:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary, #2563eb) 8%, var(--card, #fff));
+    }
+    .attention-retry-inline:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .attention-btn.primary,
+    .attention-btn.primary:hover:not(:disabled) {
+      background: rgba(24, 108, 142, 0.10);
+      border-color: rgba(24, 108, 142, 0.38);
+      color: var(--primary, #186c8e);
+    }
 </style>
 </head>
 <body>
@@ -7210,6 +7251,17 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.49",
+          releasedAt: "2026-12-31 11:05",
+          summary: "修复置顶事项点知道了报 pinned 失败，同步清报错并加重试入口",
+          items: [
+            "修复置顶事项点「知道了」报「待办处理失败（pinned）」：Mira 的规则是置顶事项不能直接收掉或延后，原桥接只弹一次失败、还把英文错误码拼进括号里。现在点「知道了」遇到置顶事项会自动先取消置顶、再执行收掉（若界面缓存没显示置顶但宿主拒收，也会自动取消置顶重试一次）；",
+            "同步消除关联报错状态：待看事项「知道了」成功后，若它关联的会话还挂着本地报错提示，会一并清掉报错标记，不再出现事项没了但报错数还挂着的情况；正常 8 秒撤销条照旧保留；",
+            "失败可看懂、可重试：所有待办处理失败优先展示宿主返回的中文原因，去掉生硬的英文错误码括号；失败提示旁新增 20px 轻边框「重试」按钮，点一下直接重试刚才的动作（合并行即使回复框收起，失败原因和「重试」也会显示出来）；批量顶栏「全部知道」遇到置顶知会项会保留置顶项并在结果里写明保留了几项，不再误报找不到；",
+            "修复主色按钮偶发变成实心蓝块看不清文字的问题：「知道了」主色小按钮改用稳定的浅蓝底色写法，避免部分手机 WebView 把嵌套颜色计算渲染成实心色块。",
+          ],
+        },
         {
           version: "0.9.48",
           releasedAt: "2026-12-31 10:11",
@@ -11523,18 +11575,69 @@
         return found?.label || "知道了";
       }
 
+      function friendlyAttentionActionError(data, fallback = "处理失败，请点「重试」再试") {
+        const code = typeof data?.code === "string" ? data.code : "";
+        const rawMsg = typeof data?.message === "string" ? data.message.trim() : "";
+        const map = {
+          pinned: "这条事项处于置顶状态，自动取消置顶未成功，请点「重试」再试",
+          "not-found": "这条事项已被处理或已不存在，正在刷新列表",
+          "pinned-only": "所选事项均已置顶，请先取消置顶或单独点「知道了」处理",
+          "action-not-allowed": "当前状态不支持这个动作，请刷新后重试",
+          "high-risk": "该操作风险较高，请到 Mira 收件箱确认后执行",
+          io: "写入 Mira 消息失败，请稍后点「重试」",
+        };
+        const cleaned = rawMsg.replace(/（[a-z][a-z0-9_-]{1,40}）$/i, "").trim();
+        const generic = new Set(["待办处理失败", "处理失败", "操作未完成", "操作失败", ""]);
+        if (cleaned && cleaned !== code && !(generic.has(cleaned) && map[code])) return cleaned;
+        if (map[code]) return map[code];
+        return cleaned && cleaned !== code ? cleaned : fallback;
+      }
+
+      function makeAttentionFeedback(item, st) {
+        if (st?.error && !st?.busy) {
+          const box = document.createElement("span");
+          box.className = "attention-feedback error attention-error-with-retry";
+          box.setAttribute("role", "status");
+          const text = document.createElement("span");
+          text.className = "attention-error-text";
+          text.textContent = st.error;
+          const retry = document.createElement("button");
+          retry.type = "button";
+          retry.className = "attention-retry-inline";
+          retry.textContent = "重试";
+          retry.title = "重试刚才失败的操作";
+          retry.disabled = Boolean(state.attentionActionStates[item.id]?.busy);
+          retry.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const cur = state.attentionActionStates[item.id];
+            if (cur?.busy) return;
+            const mode = cur?.mode === "reply" ? "reply" : cur?.mode === "choose" ? "choose" : "dismiss";
+            void submitAttentionAction(item, mode, { actionId: cur?.actionId || "" });
+          });
+          box.append(text, retry);
+          return box;
+        }
+        const fb = document.createElement("span");
+        fb.className = `attention-feedback${st?.okText ? " ok" : ""}`;
+        fb.setAttribute("role", "status");
+        fb.textContent = st?.busy ? (st.mode === "reply" ? "正在发送回复…" : "正在处理…") : (st?.okText || "");
+        return fb;
+      }
+
       async function submitAttentionAction(item, mode, extra = {}) {
         const itemId = item?.id;
         if (!itemId || !window.space?.service?.call) return;
         if (state.attentionActionStates[itemId]?.busy) return;
         let tool = "act_attention";
         let args = { id: itemId };
+        const actionIdExtra = extra.actionId || "";
         if (mode === "reply") {
           const text = String(state.attentionDrafts[itemId] || "").trim();
           if (!text) {
             state.attentionActionStates[itemId] = {
               busy: false,
               mode: "reply",
+              actionId: "",
               error: "请先输入回复内容。",
             };
             renderLiveState();
@@ -11543,7 +11646,7 @@
           tool = "reply_attention";
           args = { id: itemId, text };
         } else if (mode === "choose") {
-          args = { id: itemId, action: "choose", actionId: extra.actionId || "" };
+          args = { id: itemId, action: "choose", actionId: actionIdExtra };
         } else {
           args = {
             id: itemId,
@@ -11555,6 +11658,7 @@
         state.attentionActionStates[itemId] = {
           busy: true,
           mode: effectiveMode,
+          actionId: actionIdExtra,
           error: "",
         };
         renderLiveState();
@@ -11562,12 +11666,18 @@
           const got = await space.service.call("mirasim", tool, args);
           const data = unwrapServiceResult(got);
           if (got?.isError || data?.ok === false) {
+            const code = data?.code || "";
             state.attentionActionStates[itemId] = {
               busy: false,
               mode: effectiveMode,
-              error: data?.message || "处理失败，请重试。",
+              actionId: actionIdExtra,
+              error: friendlyAttentionActionError(data),
             };
             renderLiveState();
+            if (code === "not-found") {
+              state.attentionPollAt = 0;
+              void pollAttention(true);
+            }
             return;
           }
           const okMessage = data?.message
@@ -11576,6 +11686,9 @@
           delete state.attentionActionStates[itemId];
           state.handledAttentionAt[itemId] = Date.now();
           state.attentionItems = state.attentionItems.filter((entry) => entry.id !== itemId);
+          if (effectiveMode === "dismiss" && item.sessionKey) {
+            markSessionErrorDismissed(item.sessionKey);
+          }
           space.ui?.toast?.(okMessage);
           showInboxUndo({
             ids: [itemId],
@@ -11588,7 +11701,11 @@
           state.attentionActionStates[itemId] = {
             busy: false,
             mode: effectiveMode,
-            error: `操作失败：${serviceErrorText(error)}`,
+            actionId: actionIdExtra,
+            error: friendlyAttentionActionError(
+              { code: error?.code, message: serviceErrorText(error) },
+              "操作失败，请点「重试」再试一次",
+            ),
           };
           renderLiveState();
         }
@@ -11877,13 +11994,7 @@
           }
 
           if (busy || st?.error || st?.okText) {
-            const feedback = document.createElement("span");
-            feedback.className = `attention-feedback${st?.error ? " error" : st?.okText ? " ok" : ""}`;
-            feedback.setAttribute("role", "status");
-            feedback.textContent = busy
-              ? st.mode === "reply" ? "正在发送回复…" : "正在处理…"
-              : st.error || st.okText;
-            row.append(feedback);
+            row.append(makeAttentionFeedback(item, st));
           }
           panel.append(row);
         }
@@ -12109,15 +12220,28 @@
       function syncMergedReplyHandle(row, item) {
         const key = row.dataset.sessionKey || "";
         const open = isMergedReplyOpen(key, item);
+        const st = state.attentionActionStates[item.id] || null;
         let handle = row.querySelector(".merged-reply-handle");
-        if (!open) {
+        if (!open && !st?.error) {
           if (handle) handle.remove();
           return;
         }
-        const st = state.attentionActionStates[item.id] || null;
+        if (!open) {
+          const closedSig = JSON.stringify({ id: item.id, open: false, error: st.error, busy: st.busy === true });
+          if (!handle) {
+            handle = document.createElement("div");
+            handle.className = "attention-handle merged-reply-handle";
+            row.append(handle);
+          }
+          if (handle.dataset.signature !== closedSig) {
+            handle.dataset.signature = closedSig;
+            handle.replaceChildren(makeAttentionFeedback(item, st));
+          }
+          return;
+        }
         const busy = st?.busy === true;
         const sig = JSON.stringify({
-          id: item.id, busy, mode: st?.mode || "", error: st?.error || "",
+          id: item.id, open, busy, mode: st?.mode || "", error: st?.error || "",
           needsReply: attentionNeedsReply(item),
           actions: item.actions || [], suggestions: item.suggestedReplies || [],
         });
@@ -12189,11 +12313,7 @@
         }
         handle.append(extra);
         if (busy || st?.error) {
-          const fb = document.createElement("span");
-          fb.className = `attention-feedback${st?.error ? " error" : ""}`;
-          fb.setAttribute("role", "status");
-          fb.textContent = busy ? "正在处理…" : st.error;
-          handle.append(fb);
+          handle.append(makeAttentionFeedback(item, st));
         }
       }
 
@@ -12977,12 +13097,17 @@
         } catch {}
       }
 
-      function dismissSessionError(sessionKey) {
+      function markSessionErrorDismissed(sessionKey) {
         const key = String(sessionKey || "").trim();
         if (!key) return;
         state.dismissedErrors = pruneDismissedErrors(state.dismissedErrors);
         state.dismissedErrors[key] = Date.now();
         void persistDismissedErrors();
+      }
+
+      function dismissSessionError(sessionKey) {
+        if (!String(sessionKey || "").trim()) return;
+        markSessionErrorDismissed(sessionKey);
         syncAutoExpandedRuns();
         renderLiveState();
       }

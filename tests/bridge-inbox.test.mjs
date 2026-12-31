@@ -275,6 +275,30 @@ async function testActInboxItem() {
   const badAction = await actInboxItem(cli, 4970, { action: "purge", id: "tr_f1" });
   assert.equal(badAction.ok, false);
   assert.equal(badAction.code, "action-not-allowed");
+
+  // ack_many preserves pinned fyi items and reports skipped count clearly
+  const prevRows = pendingRows;
+  pendingRows = [
+    { id: "tr_f1", bucket: "fyi", disposition: "pending" },
+    { id: "tr_fp", bucket: "fyi", disposition: "pending", pinned: true, pinnedAt: Date.now() },
+    { id: "tr_fp2", bucket: "fyi", disposition: "pending", pinnedAt: Date.now() },
+  ];
+  try {
+    const mixAck = await actInboxItem(cli, 4970, { action: "ack_many", ids: ["tr_f1", "tr_fp", "tr_fp2"] });
+    assert.equal(mixAck.ok, true);
+    assert.deepEqual(mixAck.ids, ["tr_f1"]);
+    assert.equal(mixAck.skippedPinned, 2);
+    assert.match(mixAck.message, /2 项已置顶保留/);
+    assert.deepEqual(acts.at(-1), { kind: "ackMany", ids: ["tr_f1"], archive: false });
+
+    const onlyPinned = await actInboxItem(cli, 4970, { action: "ack_many", ids: ["tr_fp", "tr_fp2"] });
+    assert.equal(onlyPinned.ok, false);
+    assert.equal(onlyPinned.code, "pinned-only");
+    assert.match(onlyPinned.message, /置顶/);
+    assert.doesNotMatch(onlyPinned.message, /pinned/);
+  } finally {
+    pendingRows = prevRows;
+  }
 }
 
 async function testCallAtomsBatchSingleSocket() {

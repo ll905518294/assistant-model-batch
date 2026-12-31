@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.48</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.49</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「查看模式」只读工作台，显示「相关 BOT」（主 Bot 固定显示）与待办处理；在列表上方切到「编辑模式」可批量或单独改模型，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,12 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.49 更新
+
+- **置顶事项点「知道了」自动处理（用户 #2202）**：修复 `待办处理失败（pinned）`。宿主 `triageAct` 的 `dismiss` 遇到置顶（`pinnedAt`）事项会返回 `error: "pinned"`，原 `actAttentionItem` 丢弃宿主中文 `summary` 又拼上原始 `code` 造成难懂的报错。现在 `actAttentionItem` 在目标已知置顶（`target.pinned === true` 或 `target.pinnedAt > 0`）时先 `pin pinned:false` 再 `dismiss`；未预知置顶但被宿主拒收 `pinned` 时自动补一次 `unpin` 并重试 `dismiss`（只重试一次，不循环）。取消置顶失败直接返回中文原因；解顶已自动收掉导致的 `not-found` 视为完成。
+- **同步清报错与持久失败文案**：`submitAttentionAction` 的 `dismiss` 成功后调用 `markSessionErrorDismissed(item.sessionKey)` 同步清掉本地报错提示。`triageErrorMessage(code, fallback, summary)` 去掉裸 `（code）` 拼接，未知码优先用宿主中文 `summary`；`ack_many` 批量知会只收未置顶项并标注跳过保留的置顶数量，全是置顶时给 `pinned-only` 中文说明。
+- **失败反馈可重试**：`makeAttentionFeedback` 统一渲染错误行与 20px「重试」按钮（`.attention-retry-inline`），重试原 `mode`/`actionId`；合并行回复框收起时（`syncMergedReplyHandle` 的 `!open` 分支）失败也会渲染紧凑错误条与重试入口，`sig` 补入 `open`。前端 `friendlyAttentionActionError` 再兜底把遗留英文码（如 `（pinned）`）转成中文说明。另修复 `.attention-btn.primary` 的 `color-mix` 嵌套底色在部分 WebView 被画成实心蓝块盖住文字的问题（覆盖为 rgba 浅蓝底）。
 
 ## 0.9.48 更新
 
