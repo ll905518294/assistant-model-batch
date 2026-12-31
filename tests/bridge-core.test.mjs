@@ -21,6 +21,7 @@ import {
   openBotChat,
   openChatCard,
   openItemPage,
+  openMobileNativeViaInteract,
   pruneSnapshotMap,
   preflightUpdates,
   preflightSessionUpdates,
@@ -1235,6 +1236,121 @@ function makeFakeWsClass(onFrame, sink) {
   };
 }
 
+function makeMobileDomFake(onClickEvent, sink, opts = {}) {
+  const state = { topicTabOpen: false, threadOpened: false, roomOpened: false };
+  const onFrame = (frame) => {
+    if (opts.mobileOffline && frame.shell === "mobile") {
+      return { ok: false, shell: "mobile", error: "no 'mobile' shell attached to this server" };
+    }
+    if (frame.shell === "desktop-client" || frame.shell === "") {
+      if (opts.desktopOffline || frame.shell !== "desktop-client") {
+        return { ok: false, shell: frame.shell, error: `no '${frame.shell || "desktop"}' shell attached to this server` };
+      }
+      const v = String(frame.args?.value || "");
+      if (opts.refuseThread && frame.args?.command === "chat.open" && v.endsWith("/thread")) {
+        return { ok: true, shell: frame.shell, result: { ok: false, error: "no door" } };
+      }
+      return { ok: true, shell: frame.shell, result: { ok: true, text: v } };
+    }
+    const a = frame.args || {};
+    if (a.action === "ui") {
+      // mobile shell must NEVER receive semantic chat.open / place.open from open_chat
+      return { ok: true, shell: "mobile", result: { ok: false, error: `unknown ui command '${a.command}'` } };
+    }
+    if (a.action === "list") {
+      return {
+        ok: true, shell: "mobile",
+        result: {
+          ok: true, matched: 2,
+          elements: [
+            { role: "tab", text: "全部", selector: "#filter-all" },
+            { role: "tab", text: "话题", selector: "#filter-topics" },
+          ],
+        },
+      };
+    }
+    if (a.action === "click") {
+      const sel = String(a.selector || "");
+      if (sel === "#filter-topics") state.topicTabOpen = true;
+      if (sel === "#filter-all") state.topicTabOpen = false;
+      if (sel.startsWith("[data-chat-thread-item=")) {
+        state.threadOpened = true;
+        onClickEvent?.(sel);
+      }
+      if (sel.startsWith("[data-chat-room-row=")) {
+        state.roomOpened = true;
+        onClickEvent?.(sel);
+      }
+      if (sel.startsWith("[data-chat-thread-summary=")) {
+        state.threadOpened = true;
+        onClickEvent?.(sel);
+      }
+      return { ok: true, shell: "mobile", result: { ok: true, matched: 1, text: "clicked" } };
+    }
+    // action === "read"
+    const sel = String(a.selector || "");
+    let matched = 0;
+    let text = "";
+    if (sel === 'nav button[data-mx-tab="chats"]') { matched = 1; text = "消息"; }
+    else if (sel.startsWith("[data-chat-thread-item=")) {
+      matched = (!opts.threadItemMissing && state.topicTabOpen) ? 1 : 0;
+      text = matched ? "话题行" : "";
+    } else if (sel.startsWith("[data-chat-room-row=")) {
+      matched = opts.roomMissing ? 0 : 1;
+      text = matched ? "房间行" : "";
+    } else if (sel.startsWith("[data-chat-thread-summary=")) {
+      matched = opts.summaryMissing ? 0 : (state.roomOpened ? 1 : 0);
+      text = matched ? "1 条回复" : "";
+    } else if (sel === "[data-chat-thread-view], [data-chat-thread-panel]") {
+      matched = state.threadOpened ? 1 : 0;
+    }
+    return { ok: true, shell: "mobile", result: { ok: true, matched, text } };
+  };
+  return { onFrame, state };
+}
+
+async function testOpenMobileNativeViaInteractDirect() {
+  const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "mira-mobile-native-test-"));
+  await fs.mkdir(path.join(tmpHome, "run"), { recursive: true });
+  await fs.writeFile(path.join(tmpHome, "run", "local-4970.token"), "tok\n", "utf8");
+  const env = { MIRASIM_HOME: tmpHome };
+  try {
+    const clicked = [];
+    const sink = [];
+    const fake = makeMobileDomFake((sel) => clicked.push(sel), []);
+    const wsImpl = makeFakeWsClass(fake.onFrame, sink);
+    const r = await openMobileNativeViaInteract(4970, {
+      room: "room+x=1", seq: 778, openThread: true, sleepImpl: async () => {},
+    }, { env, wsImpl });
+    assert.equal(r.ok, true);
+    assert.equal(r.route, "mobile-thread-item");
+    assert.equal(r.verified, true);
+    assert.ok(clicked.some((s) => s === '[data-chat-thread-item="room+x=1#778"]'), `点击精确话题行选择器: ${JSON.stringify(clicked)}`);
+    assert.ok(sink.every((s) => s.frame.args.action !== "ui"), "mobile 原生路径绝不发送语义 ui 命令");
+
+    // Fallback to room + thread summary when thread item missing from list
+    const c2 = [];
+    const fake2 = makeMobileDomFake((sel) => c2.push(sel), [], { threadItemMissing: true });
+    const r2 = await openMobileNativeViaInteract(4970, {
+      room: "room-b", seq: 889, openThread: true, sleepImpl: async () => {},
+    }, { env, wsImpl: makeFakeWsClass(fake2.onFrame, []) });
+    assert.equal(r2.ok, true);
+    assert.equal(r2.route, "mobile-room-thread-summary");
+    assert.ok(c2.includes('[data-chat-room-row="room-b"]') && c2.includes('[data-chat-thread-summary="889"]'), `回退点击房间行与线程摘要: ${JSON.stringify(c2)}`);
+
+    // Room missing -> actionable Chinese error, never raw ui error
+    const fake3 = makeMobileDomFake(() => {}, [], { threadItemMissing: true, roomMissing: true });
+    const r3 = await openMobileNativeViaInteract(4970, {
+      room: "room-c", seq: 10, openThread: true, sleepImpl: async () => {},
+    }, { env, wsImpl: makeFakeWsClass(fake3.onFrame, []) });
+    assert.equal(r3.ok, false);
+    assert.match(r3.error, /手机端消息列表中未找到/);
+    assert.doesNotMatch(r3.error, /unknown ui command/);
+  } finally {
+    await fs.rm(tmpHome, { recursive: true, force: true });
+  }
+}
+
 async function testOpenChatCard() {
   const tmpHome = await fs.mkdtemp(path.join(os.tmpdir(), "mira-open-chat-test-"));
   await fs.mkdir(path.join(tmpHome, "run"), { recursive: true });
@@ -1286,12 +1402,10 @@ async function testOpenChatCard() {
     assert.deepEqual(fbSent.map((s) => s.frame.args.value), ["r1#77/thread", "r1#77"]);
     assert.ok(fbSent.every((s) => s.frame.target === "main" && !("shell" in s.frame)));
 
-    // 3) Phone display: routes to desktop-client shell, never touches native desktop
+    // 3) Phone native mobile shell: uses official interact state machine, never chat.open ui command, never desktop
     const phSent = [];
-    const phWs = makeFakeWsClass(
-      (frame) => ({ ok: true, shell: frame.shell, result: { ok: true, matched: 1, text: frame.args.value } }),
-      phSent,
-    );
+    const phFake = makeMobileDomFake(() => {}, phSent);
+    const phWs = makeFakeWsClass(phFake.onFrame, phSent);
     const phResult = await openChatCard(cli, 4970, {
       room: "dm-a+usr_test",
       seq: 1926,
@@ -1300,52 +1414,40 @@ async function testOpenChatCard() {
       wsImpl: phWs,
     });
     assert.equal(phResult.ok, true);
-    assert.equal(phSent.length, 1);
-    assert.equal(phSent[0].frame.shell, "desktop-client");
-    assert.equal("target" in phSent[0].frame, false);
-    assert.equal(phSent[0].frame.args.value, "dm-a+usr_test#1926/thread");
-    assert.equal(phSent[0].frame.args.command, "chat.open");
+    assert.equal(phResult.route, "mobile-thread-item");
+    assert.ok(phSent.length > 1);
+    assert.ok(phSent.every((s) => s.frame.shell === "mobile" && !("target" in s.frame)));
+    assert.ok(phSent.every((s) => s.frame.args.action !== "ui"), "手机原生话题跳转绝不向 mobile 壳发送 chat.open 等 ui 命令");
+    const clicks = phSent.filter((s) => s.frame.args.action === "click").map((s) => s.frame.args.selector);
+    assert.ok(clicks.includes('[data-chat-thread-item="dm-a+usr_test#1926"]'), `手机精确点击目标话题行: ${JSON.stringify(clicks)}`);
 
-    // 4) Phone desktop-client refuses /thread -> tries room#seq on same shell
+    // 4) Phone mobile offline -> desktop-client chat.open fallback; /thread refused falls back to room#seq; mobile never chat.open
     const phFbSent = [];
-    const phFbWs = makeFakeWsClass(
-      (frame) => frame.args.value.endsWith("/thread")
-        ? { ok: true, shell: frame.shell, result: { ok: false, error: "no door" } }
-        : { ok: true, shell: frame.shell, result: { ok: true, text: frame.args.value } },
-      phFbSent,
-    );
-    const phFb = await openChatCard(cli, 4970, { room: "r9", seq: 31, display: "phone", env, wsImpl: phFbWs });
+    const phFbFake = makeMobileDomFake(() => {}, phFbSent, { mobileOffline: true, refuseThread: true });
+    const phFb = await openChatCard(cli, 4970, { room: "r9", seq: 31, display: "phone", env, wsImpl: makeFakeWsClass(phFbFake.onFrame, phFbSent) });
     assert.equal(phFb.ok, true);
-    assert.deepEqual(phFbSent.map((s) => [s.frame.shell, s.frame.args.value]), [
-      ["desktop-client", "r9#31/thread"],
-      ["desktop-client", "r9#31"],
-    ]);
+    const deskVals = phFbSent.filter((s) => s.frame.shell === "desktop-client").map((s) => s.frame.args.value);
+    assert.deepEqual(deskVals, ["r9#31/thread", "r9#31"]);
+    assert.ok(phFbSent.filter((s) => s.frame.shell === "mobile").every((s) => s.frame.args.action !== "ui"));
 
-    // 5) Phone desktop-client offline -> skips to mobile shell, never desktop native
+    // 5) Phone native mobile present and topic row found -> does not touch desktop-client at all
     const mobSent = [];
-    const mobWs = makeFakeWsClass(
-      (frame) => frame.shell === "mobile"
-        ? { ok: true, shell: "mobile", result: { ok: true, text: frame.args.value } }
-        : { ok: false, shell: frame.shell, error: `no '${frame.shell}' shell attached to this server` },
-      mobSent,
-    );
-    const mobRes = await openChatCard(cli, 4970, { room: "r2", seq: 55, display: "phone", env, wsImpl: mobWs });
+    const mobFake = makeMobileDomFake(() => {}, mobSent);
+    const mobRes = await openChatCard(cli, 4970, { room: "r2", seq: 55, display: "phone", env, wsImpl: makeFakeWsClass(mobFake.onFrame, mobSent) });
     assert.equal(mobRes.ok, true);
-    assert.deepEqual(mobSent.map((s) => s.frame.shell), ["desktop-client", "mobile"]);
-    assert.ok(mobSent.every((s) => !("target" in s.frame)));
+    assert.ok(mobSent.every((s) => s.frame.shell === "mobile" && !("target" in s.frame)), "原生手机在线时不应打开桌面或 Web 壳窗口");
+    assert.ok(mobSent.every((s) => s.frame.args.action !== "ui"));
 
-    // 6) Phone all shells offline -> clear Chinese error, no native desktop jump
+    // 6) Phone all shells offline -> clear Chinese error, no native desktop jump, no chat.open on mobile
     const offSent = [];
-    const offWs = makeFakeWsClass(
-      (frame) => ({ ok: false, shell: frame.shell, error: `no '${frame.shell}' shell attached to this server` }),
-      offSent,
-    );
-    const offRes = await openChatCard(cli, 4970, { room: "r3", seq: 12, display: "phone", env, wsImpl: offWs });
+    const offFake = makeMobileDomFake(() => {}, offSent, { mobileOffline: true, desktopOffline: true });
+    const offRes = await openChatCard(cli, 4970, { room: "r3", seq: 12, display: "phone", env, wsImpl: makeFakeWsClass(offFake.onFrame, offSent) });
     assert.equal(offRes.ok, false);
     assert.equal(offRes.code, "open_chat_failed");
     assert.match(offRes.message, /手机端/);
-    assert.doesNotMatch(offRes.message, /shell attached/);
-    assert.deepEqual(offSent.map((s) => s.frame.shell), ["desktop-client", "mobile"]);
+    assert.doesNotMatch(offRes.message, /shell attached|unknown ui command/);
+    assert.ok(offSent.every((s) => !s.frame.target), "手机错误路径绝不驱动电脑桌面主窗口");
+    assert.ok(offSent.filter((s) => s.frame.shell === "mobile").every((s) => s.frame.args.action !== "ui"));
 
     const invalid = await openChatCard(cli, 4970, { room: "", seq: 0, env, wsImpl: deskWs });
     assert.equal(invalid.ok, false);
@@ -2246,21 +2348,19 @@ async function testOpenItemPage() {
     assert.equal(miss.code, "item_not_found");
     assert.equal(missSent.length, 0);
 
-    // 5) Phone display: client shells only, place.open before chat.open, no native main target
+    // 5) Phone display: native mobile interact route used, never chat.open on mobile, no native main target
     const phSent = [];
-    const phWs = makeFakeWsClass(
-      (frame) => frame.shell === "desktop-client"
-        ? { ok: false, shell: frame.shell, error: "no 'desktop-client' shell attached to this server" }
-        : { ok: true, result: { ok: true, data: frame.args.command === "chat.state" ? { thread: 2349, room: "room-real-item-61", threadRoom: null } : frame.args.command === "place.state" ? { place: "items" } : undefined, text: frame.args.value } },
-      phSent,
-    );
-    // place.state on mobile returns data.place undefined (placeMatches allows isPhone)
-    const ph = await openItemPage(cli, 4970, { itemNo: 61, display: "phone", env, wsImpl: phWs });
+    const phFake = makeMobileDomFake(() => {}, phSent);
+    const ph = await openItemPage(cli, 4970, {
+      itemNo: 61, display: "phone", env,
+      wsImpl: makeFakeWsClass(phFake.onFrame, phSent),
+    });
     assert.equal(ph.ok, true);
-    assert.equal(phSent[0].frame.shell, "desktop-client");
-    assert.equal(phSent.at(-1).frame.shell, "mobile");
-    assert.ok(phSent.filter((s) => s.frame.shell === "mobile").every((s) => !("target" in s.frame)));
-    assert.ok(phSent.filter((s) => s.frame.shell === "mobile").some((s) => s.frame.args.value === "room-real-item-61#2349/thread"));
+    assert.equal(ph.route, "item-page-mobile");
+    assert.ok(phSent.every((s) => s.frame.shell === "mobile" && !("target" in s.frame)));
+    assert.ok(phSent.every((s) => s.frame.args.action !== "ui"));
+    const mobileClicked = phSent.filter((s) => s.frame.args.action === "click").map((s) => s.frame.args.selector);
+    assert.ok(mobileClicked.includes('[data-chat-thread-item="room-real-item-61#2349"]'));
 
     const invalid = await openItemPage(cli, 4970, { itemNo: 0, itemId: "", env, wsImpl: deskWs });
     assert.equal(invalid.ok, false);
@@ -2302,6 +2402,7 @@ async function testOpenItemPage() {
 }
 
 
+await testOpenMobileNativeViaInteractDirect();
 await testOpenChatCard();
 await testOpenItemPage();
 await testOpenBotChat();

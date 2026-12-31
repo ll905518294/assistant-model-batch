@@ -7647,6 +7647,17 @@
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.74",
+          releasedAt: "2026-12-31 17:32",
+          summary: "修复手机端点「话题」报 unknown ui command 及底部重复弹错提示",
+          items: [
+            "根因：手机原生壳（mobile）只注册了 49 个界面命令，本身不含桌面端的 chat.open / place.open，旧代码把话题跳转命令发给手机壳必报 unknown ui command；",
+            "手机端「话题」与事项直达改为走官方手机壳 interact 精确元素操作：先切底部「消息」与「话题」标签，按「房间#话题根」精确定位并点击对应话题行；列表未加载出时回退点对应房间行再点该消息的「N 条回复」线程入口，全程不碰电脑桌面主窗口、不串房间；",
+            "仅当手机壳不在线时才回退已连接的桌面网页客户端（desktop-client）chat.open；手机在线但定位不到话题时给出中文可操作提示，不再刷出英文 unknown ui command；底部「会话」仍走官方 space.ui.openSession；",
+            "底部浮动提示栈 showBottomToast 增加同内容同类型去重：相同错误再次触发时只重置原提示的自动消失计时，不再叠出一模一样的两条红提示。"
+          ],
+        },
+        {
           version: "0.9.73",
           releasedAt: "2026-12-31 17:16",
           summary: "重写插件简介：以「解决 Mira 痛点问题」开头，突出核心能力与日常痛点场景",
@@ -8986,6 +8997,13 @@
         const text = String(message || "").trim();
         if (!text) return "";
         const tone = kind === "success" || kind === "error" ? kind : "info";
+        const dup = state.opToasts.find((entry) => entry.message === text && entry.kind === tone);
+        if (dup) {
+          armBottomEntryTimer(dup, dismissBottomToast, OP_TOAST_AUTO_DISMISS_MS[tone]);
+          renderOpToasts();
+          updateBottomTimerPause();
+          return dup.key;
+        }
         const item = {
           key: `t${++bottomToastSeq}`,
           message: text,

@@ -316,6 +316,21 @@ export async function runBottomToastBrowserTest(page, { screenshotDir = "" } = {
   await page.click(".op-toast-item.error .op-toast-close");
   await page.waitForFunction(() => document.querySelectorAll(".op-toast-item.error").length === 0);
 
+  // 3b) 同一操作/并发失败产生相同文案提示时去重，只保留一条并重置计时
+  await page.evaluate(() => {
+    window.testState.failSnoozeIds.t1 = true;
+  });
+  await snoozeItem(page, "t1");
+  await page.waitForFunction(() => document.querySelectorAll(".op-toast-item.error").length === 1);
+  await snoozeItem(page, "t1");
+  await page.waitForFunction(() => document.querySelectorAll(".op-toast-item.error").length === 1);
+  await snoozeItem(page, "t1");
+  await new Promise((r) => setTimeout(r, 250));
+  assert.equal(await page.evaluate(() => document.querySelectorAll(".op-toast-item.error").length), 1, "相同错误文案不得叠出多条提示");
+  await page.click(".op-toast-item.error .op-toast-close");
+  await page.waitForFunction(() => document.querySelectorAll(".op-toast-item.error").length === 0);
+  await page.evaluate(() => { window.testState.failSnoozeIds = {}; });
+
   // 4) 自动消失：成功 4 秒、撤销 8 秒各自独立计时（指针与焦点移开时）
   await page.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: 3, y: 3 });
   await page.evaluate(() => document.activeElement?.blur());

@@ -6,7 +6,7 @@ function makeSnapshot() {
     ok: true,
     canEdit: true,
     snapshotId: "version-info-test",
-    pluginVersion: "0.9.73",
+    pluginVersion: "0.9.74",
     pluginMode: "local",
     assistants: [
       {
@@ -102,7 +102,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   const zh = pjMeta.extensions["pro.mira"].descriptionZh || "";
   assert.ok(zh.startsWith("解决 Mira") && zh.includes("痛点") && zh.includes("自动上移") && zh.includes("直接回复") && zh.includes("蓝条") && zh.includes("批量"), `descriptionZh 为痛点导向且含核心能力: ${zh}`);
   assert.ok(pjMeta.description.startsWith("Solve Mira"), "英文 description 与中文描述同为痛点导向");
-  assert.ok(readFile && pjMeta.version === "0.9.73", "plugin.json 版本与本次元数据版本一致");
+  assert.ok(readFile && pjMeta.version === "0.9.74", "plugin.json 版本与本次元数据版本一致");
   const baseHtml = await readFile(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
   const snapshot = makeSnapshot();
   const seenKey = "assistant-model-batch.last-seen-version.v1";
@@ -114,7 +114,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   await mount(page, baseHtml, snapshot, { [cacheKey]: makeCache(snapshot, "0.9.18") });
   await page.waitForFunction(
     () => document.querySelector("#version-update-dot")?.hidden === false
-      && document.querySelector("#header-version")?.textContent === "v0.9.73",
+      && document.querySelector("#header-version")?.textContent === "v0.9.74",
     undefined,
     { timeout: 5000 },
   );
@@ -147,7 +147,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
     { timeout: 5000 },
   );
   await page.waitForFunction(
-    () => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.73",
+    () => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.74",
     undefined,
     { timeout: 5000 },
   );
@@ -156,19 +156,19 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
     entries: [...document.querySelectorAll(".version-entry-head strong")].map((node) => node.textContent),
     times: [...document.querySelectorAll(".version-entry-time")].map((node) => node.textContent),
     currentBadge: [...document.querySelectorAll(".version-entry")]
-      .find((node) => node.querySelector(".version-entry-head strong")?.textContent === "v0.9.73")
+      .find((node) => node.querySelector(".version-entry-head strong")?.textContent === "v0.9.74")
       ?.querySelector(".version-entry-badge")?.textContent,
     summaries: [...document.querySelectorAll(".version-entry-summary")].map((node) => node.textContent),
     itemsText: document.querySelector(".version-entry")?.textContent || "",
   }));
   assert.ok(popover.current.includes(`当前版本 v${curVer}`) && popover.current.includes("本地安装版"), JSON.stringify(popover.current));
-  assert.deepEqual(popover.entries.slice(0, 4), ["v0.9.73", "v0.9.72", "v0.9.71", "v0.9.70"]);
+  assert.deepEqual(popover.entries.slice(0, 4), ["v0.9.74", "v0.9.73", "v0.9.72", "v0.9.71"]);
   assert.equal(popover.currentBadge, "当前");
   assert.ok(popover.times.length >= 4, "release times rendered for entries");
   for (const tm of popover.times.slice(0, 6)) {
     assert.ok(timeRe.test(tm), `release time exact to hour & minute: ${tm}`);
   }
-  assert.ok(popover.summaries[0].includes("痛点") && popover.summaries[1].includes("设置") && popover.summaries[2].includes("灰色") && popover.summaries[3].includes("右") && popover.summaries.some((s) => s.includes("中断")) && popover.itemsText.includes(curVer), "current version update content shown at top");
+    assert.ok(popover.summaries[0].includes("手机") && popover.summaries[0].includes("话题") && popover.summaries[1].includes("痛点") && popover.summaries[2].includes("设置") && popover.summaries[3].includes("灰色") && popover.summaries[4].includes("右") && popover.summaries.some((s) => s.includes("中断")) && popover.itemsText.includes(curVer), "current version update content shown at top");
   if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/version-popover-time-1280.png` });
 
   // 原有弹窗交互回归：关闭按钮、再次打开 Escape、点击外部关闭
@@ -187,7 +187,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   const savedStorage = await page.evaluate(() => ({ ...window.testState.storage }));
   assert.equal(savedStorage[seenKey].version, curVer);
   await mount(page, baseHtml, snapshot, savedStorage);
-  await page.waitForFunction(() => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.73" && document.querySelector("#bot-summary")?.textContent, undefined, { timeout: 5000 });
+  await page.waitForFunction(() => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.74" && document.querySelector("#bot-summary")?.textContent, undefined, { timeout: 5000 });
   const afterReload = await page.evaluate(() => ({
     dotHidden: document.querySelector("#version-update-dot")?.hidden,
     banner: Boolean(document.querySelector("#version-notice")),
@@ -197,7 +197,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
 
   // 4) 首次安装不误报小红点，并记录当前已读版本
   await mount(page, baseHtml, snapshot, {});
-  await page.waitForFunction(() => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.73", undefined, { timeout: 5000 });
+  await page.waitForFunction(() => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.74", undefined, { timeout: 5000 });
   const firstInstall = await page.evaluate(() => ({
     dotHidden: document.querySelector("#version-update-dot")?.hidden,
     banner: Boolean(document.querySelector("#version-notice")),

@@ -756,6 +756,7 @@ async function shellOpOverWebSocket(port, frame, { env, wsImpl = globalThis.WebS
               message.error || inner?.error || message.message || "打开话题未成功",
             ),
           data: inner?.data,
+          result: inner,
         });
         return;
       }
@@ -820,6 +821,7 @@ async function requestShellChatOpen(
       ok,
       error: ok ? "" : String(frame.error || inner?.error || "打开话题未成功"),
       data: inner?.data,
+      result: inner,
     };
   } catch (error) {
     return {
@@ -844,6 +846,165 @@ function friendlyChatOpenError(lastError, fallbackMessage, isPhone) {
   return `${fallbackMessage}（${text.slice(0, 120)}）`;
 }
 
+function cssAttrValue(value) {
+  return String(value || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+}
+
+function defaultMobileSleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function openMobileNativeViaInteract(
+  port,
+  { room: rawRoom, seq: rawSeq = 0, openThread = false, shellName = "mobile", timeoutMs = SHELL_CHAT_OPEN_TIMEOUT_MS, sleepImpl = defaultMobileSleep } = {},
+  { env, wsImpl } = {},
+) {
+  const room = typeof rawRoom === "string" ? rawRoom.trim() : "";
+  const seq = Number.isInteger(Number(rawSeq)) && Number(rawSeq) > 0 ? Number(rawSeq) : 0;
+  if (!room) return { ok: false, noShell: false, error: "缺少目标房间地址。" };
+  const opts = { env, wsImpl, timeoutMs: Math.min(Math.max(Number(timeoutMs) || 6000, 2000), 8000) };
+
+  const call = async (args) => {
+    const res = await shellOpOverWebSocket(
+      port,
+      { type: "shellOp", op: "interact", shell: shellName, args },
+      opts,
+    );
+    if (!res) return { ok: false, noShell: true, matched: 0, elements: [], error: "手机端通信通道不可用" };
+    const inner = res.result && typeof res.result === "object" ? res.result : {};
+    const errText = String(res.error || inner.error || "");
+    const noShell = SHELL_NOT_ATTACHED_RE.test(errText) || /no shell attached/i.test(errText);
+    return {
+      ok: res.ok === true && inner.ok !== false,
+      noShell,
+      matched: Number.isFinite(Number(inner.matched)) ? Number(inner.matched) : 0,
+      elements: Array.isArray(inner.elements) ? inner.elements : [],
+      text: typeof inner.text === "string" ? inner.text : "",
+      error: errText,
+    };
+  };
+  const doRead = (selector) => call({ action: "read", selector });
+  const doClick = (selector) => call({ action: "click", selector });
+  const doList = (selector) => call({ action: "list", ...(selector ? { selector } : {}) });
+
+  const fail = (msg, noShell = false) => ({ ok: false, noShell, shellAttached: !noShell, error: msg });
+
+  const navTabSel = 'nav button[data-mx-tab="chats"]';
+  const navRead = await doRead(navTabSel);
+  if (navRead.noShell) return fail("手机端暂未连接在线（请保持手机 Mira 在前台联网）", true);
+  if (!navRead.ok || navRead.matched < 1) {
+    return fail("手机端当前不在主聊天界面，未能找到底部「消息」入口；请先切到「消息」页再试，或点「会话」直接打开会话");
+  }
+
+  const navClick = await doClick(navTabSel);
+  if (navClick.noShell) return fail("手机端连接已断开，请保持手机 Mira 在前台联网后重试", true);
+  if (!navClick.ok) return fail("手机端切换「消息」列表未成功，请重试或点「会话」");
+  await sleepImpl(220);
+
+  const findFilterTab = async (labelPrefix) => {
+    const listed = await doList("section:nth-of-type(1)");
+    const re = labelPrefix === "话题"
+      ? /^话题(?:\s|\d|$)/
+      : /^全部(?:\s|\d|$)/;
+    const el = listed.elements.find((item) => item && item.role === "tab" && re.test(String(item.text || "").trim()));
+    return el?.selector || "";
+  };
+
+  const threadViewPresent = async () => {
+    const v = await doRead("[data-chat-thread-view], [data-chat-thread-panel]");
+    return v.ok && v.matched >= 1;
+  };
+
+  const waitForSelectorMatch = async (selector, tries = 4, intervalMs = 160) => {
+    for (let i = 0; i < tries; i += 1) {
+      const r = await doRead(selector);
+      if (r.noShell) return { noShell: true, matched: 0 };
+      if (r.ok && r.matched >= 1) return { ok: true, matched: r.matched };
+      if (i + 1 < tries) await sleepImpl(intervalMs);
+    }
+    return { ok: false, matched: 0 };
+  };
+
+  if (openThread && seq > 0) {
+    const topicTabSel = await findFilterTab("话题");
+    if (topicTabSel) {
+      const tabClick = await doClick(topicTabSel);
+      if (tabClick.noShell) return fail("手机端连接已断开，请保持手机 Mira 在前台后重试", true);
+      await sleepImpl(220);
+    }
+
+    const threadItemSel = `[data-chat-thread-item="${cssAttrValue(`${room}#${seq}`)}"]`;
+    let found = await waitForSelectorMatch(threadItemSel, 4, 160);
+    if (!found.noShell && !found.ok) {
+      // 话题列表若被「未读」过滤，切回「全部」再查
+      const threadsScope = await doList("[data-chat-threads]");
+      const allChip = threadsScope.elements.find((item) => item && String(item.text || "").trim() === "全部");
+      if (allChip?.selector) {
+        await doClick(allChip.selector);
+        await sleepImpl(180);
+      }
+      found = await waitForSelectorMatch(threadItemSel, 3, 160);
+    }
+    for (let pageTry = 0; pageTry < 2 && !found.noShell && !found.ok; pageTry += 1) {
+      const earlier = await doRead("[data-chat-threads-earlier]");
+      if (!earlier.ok || earlier.matched < 1) break;
+      await doClick("[data-chat-threads-earlier]");
+      await sleepImpl(320);
+      found = await waitForSelectorMatch(threadItemSel, 2, 160);
+    }
+    if (found.noShell) return fail("手机端连接已断开，请保持手机 Mira 在前台后重试", true);
+
+    if (found.ok) {
+      const itemClick = await doClick(threadItemSel);
+      if (itemClick.noShell) return fail("手机端连接已断开，请保持手机 Mira 在前台后重试", true);
+      if (itemClick.ok && itemClick.matched >= 1) {
+        await sleepImpl(280);
+        const verified = await threadViewPresent();
+        return { ok: true, route: "mobile-thread-item", verified };
+      }
+    }
+  }
+
+  // Fallback: open target room in 消息 list, then click thread summary bar or locate message
+  const allTabSel = await findFilterTab("全部");
+  if (allTabSel) {
+    await doClick(allTabSel);
+    await sleepImpl(180);
+  }
+  const roomRowSel = `[data-chat-room-row="${cssAttrValue(room)}"]`;
+  const roomFound = await waitForSelectorMatch(roomRowSel, 4, 180);
+  if (roomFound.noShell) return fail("手机端连接已断开，请保持手机 Mira 在前台后重试", true);
+  if (!roomFound.ok) {
+    return fail("手机端消息列表中未找到对应房间，可在手机「消息」页搜索进入，或点「会话」直接打开任务会话");
+  }
+  const roomClick = await doClick(roomRowSel);
+  if (roomClick.noShell) return fail("手机端连接已断开，请保持手机 Mira 在前台后重试", true);
+  if (!roomClick.ok || roomClick.matched < 1) {
+    return fail("手机端打开对应房间未成功，请重试或点「会话」直接打开会话");
+  }
+  await sleepImpl(300);
+
+  if (openThread && seq > 0) {
+    const summarySel = `[data-chat-thread-summary="${seq}"]`;
+    const summaryFound = await waitForSelectorMatch(summarySel, 4, 180);
+    if (summaryFound.ok) {
+      const sumClick = await doClick(summarySel);
+      if (sumClick.ok && sumClick.matched >= 1) {
+        await sleepImpl(220);
+        const verified = await threadViewPresent();
+        return { ok: true, route: "mobile-room-thread-summary", verified };
+      }
+    }
+    const msgFound = await doRead(`[data-chat-msg="${seq}"]`);
+    if (msgFound.ok && msgFound.matched >= 1) {
+      return { ok: true, route: "mobile-room-message-located", verified: false };
+    }
+    return fail("已打开手机对应会话，但未加载出该话题位置；可点「会话」直接打开任务会话查看");
+  }
+
+  return { ok: true, route: "mobile-room", verified: true };
+}
+
 async function openChatPlace(
   cli,
   port,
@@ -858,11 +1019,28 @@ async function openChatPlace(
     if (!shells.includes(value)) shells.push(value);
   };
   if (isPhone) {
-    if (cleanShell && cleanShell !== "desktop" && cleanShell !== "native") {
+    const canTryMobileNative = !cleanShell || cleanShell === "mobile";
+    if (canTryMobileNative) {
+      const tm = /^([^#]+)#(\d+)(?:\/(?:thread|beside))?$/.exec(String(place || ""));
+      const nativeRoom = tm ? tm[1] : String(place || "").trim();
+      const nativeSeq = tm ? Number(tm[2]) : 0;
+      const nativeRes = await openMobileNativeViaInteract(
+        port,
+        { room: nativeRoom, seq: nativeSeq, openThread: nativeSeq > 0, timeoutMs },
+        { env: env || cli?.env || process.env, wsImpl },
+      );
+      if (nativeRes.ok) return { ok: true, route: nativeRes.route };
+      if (!nativeRes.noShell) {
+        return { ok: false, code: "open_chat_failed", message: nativeRes.error || "手机端未能打开目标话题，可点「会话」直接打开会话。" };
+      }
+      if (cleanShell === "mobile") {
+        return { ok: false, code: "open_chat_failed", message: friendlyChatOpenError(nativeRes.error, fallbackMessage, true) };
+      }
+    }
+    if (cleanShell && cleanShell !== "desktop" && cleanShell !== "native" && cleanShell !== "mobile") {
       pushShell(cleanShell);
     }
     pushShell("desktop-client");
-    pushShell("mobile");
   } else if (cleanShell) {
     pushShell(cleanShell);
   } else {
@@ -1029,7 +1207,23 @@ export async function openItemPage(
       opts,
     );
 
-  for (const shellCandidate of shells) {
+  if (isPhone && (!cleanShell || cleanShell === "mobile")) {
+    const nativeRes = await openMobileNativeViaInteract(
+      port,
+      { room: resolved.room, seq: resolved.seq, openThread: true, timeoutMs },
+      { env: opts.env, wsImpl },
+    );
+    if (nativeRes.ok) {
+      return { ok: true, itemNo, itemId: `T-${itemNo}`, room: resolved.room, seq: resolved.seq, route: "item-page-mobile" };
+    }
+    if (!nativeRes.noShell) {
+      return { ok: false, code: "open_item_failed", itemNo, message: nativeRes.error || `无法打开手机事项 T-${itemNo} 页面。` };
+    }
+  }
+  const phoneShells = isPhone && cleanShell === "mobile"
+    ? []
+    : shells.filter((s) => s !== "mobile");
+  for (const shellCandidate of phoneShells) {
     const target = shellCandidate ? undefined : "main";
     const placeRes = await sendUi(shellCandidate, target, "place.open", "items");
     const placeOpened = placeRes.ok;

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.73</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.74</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「纯净模式」只读工作台（隐藏已停用 Bot 及其底部折叠区），显示启用 Bot 的运行状态与待办处理；在列表上方切到「编辑模式」可批量或单独改模型、管理已停用 Bot，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,10 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.74 更新
+
+- **手机端「话题」跳转修复（2026-12-31 17:32）**：手机原生壳（`mobile`）未注册桌面端 `chat.open`/`place.open` 界面命令，旧桥接向其下发 `chat.open` 必报 `unknown ui command` 并在底部叠出两条相同红提示。现改为桥接直连手机壳官方 `interact`（`read`/`list`/`click`）精确 DOM 操作：切「消息」→「话题」标签 → 按 `[data-chat-thread-item="房间#话题根"]` 唯一定位并点击；列表找不到时依次尝试清除过滤/加载更早，仍无则切回「全部」点 `[data-chat-room-row="房间"]` 进入房间，再点 `[data-chat-thread-summary="seq"]` 线程摘要打开话题（或定位到消息位置）。手机壳在线但找不到时给出中文可操作提示，绝不驱动电脑桌面；手机壳不在线才回退 `desktop-client` 的 `chat.open`。底部「会话」继续使用官方 `space.ui.openSession`。底部 `showBottomToast` 同文案同类型去重并刷新计时。
 
 ## 0.9.73 更新
 
