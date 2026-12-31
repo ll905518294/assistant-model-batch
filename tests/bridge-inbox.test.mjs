@@ -357,7 +357,7 @@ async function testCostAndOverviewHelpers() {
       sessionKey: "s-run", title: "任务一", runState: "running", updatedAt: now - 1000, createdAt: now - 60000, sentAt: now - 30000,
       task: { assistant: "ai-dev", dispatcher: "ai-matrix", record: 1926, origin: { room: "r1", seq: 1900 } },
       workdir: "X:\\Obsidian\\repos\\mira", branch: "main", numTurns: 4, model: "kimi/k3", preview: "最近回复内容",
-      failed: { error: "404 Not Found: 模型不可用" }, people: { creator: { userId: "u1", label: "张三" } },
+      failed: { at: now - 900, error: "404 Not Found: 模型不可用" }, people: { creator: { userId: "u1", label: "张三" } },
     },
     {
       sessionKey: "s-old", title: "昨天任务", runState: "completed", updatedAt: yesterday, createdAt: yesterday, numTurns: 2, archived: true,
@@ -367,6 +367,7 @@ async function testCostAndOverviewHelpers() {
   assert.equal(data.sessionMeta["s-run"].kindLabel, "助手事项");
   assert.equal(data.sessionMeta["s-run"].workdirShort, "mira");
   assert.equal(data.sessionMeta["s-run"].failureText, "404 Not Found: 模型不可用");
+  assert.equal(data.sessionMeta["s-run"].failedAt, now - 900);
   assert.equal(data.sessionMeta["s-old"].archived, true);
   assert.deepEqual(data.todaySessions.map((r) => r.sessionKey), ["s-run"]);
   assert.equal(data.todaySessions[0].botKey, "dev");

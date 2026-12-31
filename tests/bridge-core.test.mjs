@@ -2362,6 +2362,7 @@ function testInlineWorkbenchRules() {
   assert.equal(rules.sessionIsActiveForDisplay({ sessionKey: "codex:wait", status: "waiting" }, hidden, now, 900000), true);
   assert.equal(rules.sessionIsActiveForDisplay({ sessionKey: "codex:e1", status: "error", updatedAt: now - 5 * 60000 }, hidden, now, 900000), true);
   assert.equal(rules.sessionIsActiveForDisplay({ sessionKey: "codex:e2", status: "error", updatedAt: now - 20 * 60000 }, hidden, now, 900000), false);
+  assert.equal(rules.sessionIsActiveForDisplay({ sessionKey: "codex:e0", status: "error", updatedAt: 0 }, hidden, now, 900000), false);
 
   const sorted = rules.sortActiveSessionsForDisplay([
     { sessionKey: "waiting-1", status: "waiting", updatedAt: 500 },

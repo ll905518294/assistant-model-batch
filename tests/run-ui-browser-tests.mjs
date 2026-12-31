@@ -16,6 +16,7 @@ const CASES = [
   ["ui-poll-resilience.browser.mjs", "runPollResilienceBrowserTest"],
   ["ui-density-modes.browser.mjs", "runDensityModesBrowserTest"],
   ["ui-topic-nav.browser.mjs", "runTopicNavBrowserTest"],
+  ["ui-error-summary.browser.mjs", "runErrorSummaryBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {

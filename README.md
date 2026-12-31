@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.47</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.48</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「查看模式」只读工作台，显示「相关 BOT」（主 Bot 固定显示）与待办处理；在列表上方切到「编辑模式」可批量或单独改模型，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,12 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.48 更新
+
+- **报错总数与明细对齐（用户 #2192）**：统一顶部摘要与下方展示的统计口径——已归档会话在默认隐藏时不再计入顶部报错数（卡片头部报错 pill 也统一改用与行列表同源的 `sessionRowsForBot`，不再出现 pill 数字大于实际行数）。无 Bot 归属的独立会话报错以前计入了顶部却在任何卡片都不显示，现在统一在新增的「报错明细」面板里完整列出，每条可点击「会话」直达、点「知道了」消除。
+- **报错明细面板与消除机制**：`#live-error-panel` 位于 Bot 列表上方，报错存在时默认展开（可收起/点副标题 `#bot-summary` 展开定位），每条展示真实原因（`sessionMeta.failureText`）、所属 Bot 或「独立会话（非 Bot 卡片）· 目录」、相对时间与「会话 / 知道了」按钮，面板右上带「全部知道了」。卡片报错行内 `.run-extra-actions` 新增 `.run-error-ack-btn`「知道了」，错误行进展文字也优先展示真实 `failureText`。
+- **持久化忽略与自动重现/过期**：`assistant-model-batch.dismissed-errors.v1` 存 `{ [sessionKey]: dismissedAt }`（保留 24h），`isErrorDismissed` 以 `sessionMeta.failedAt`（桥接新增 `failedAt` 字段，缺失回退 `updatedAt`）为报错时间戳比对；仅当新报错 `failedAt` 晚于上次忽略时间才自动重现，恢复正常或超过 15 分钟自然清除。修复 `sessionIsActiveForDisplay` 对 `updatedAt=0` 报错永不过期的漏洞。
 
 ## 0.9.47 更新
 

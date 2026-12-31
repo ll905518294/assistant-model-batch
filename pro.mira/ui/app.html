@@ -6233,7 +6233,199 @@
       font-size: 10px;
       font-variant-numeric: tabular-nums;
     }
-  </style>
+  
+    /* 0.9.48 报错明细面板与可消除报错机制（小圆角轻边框、20px 行内控件） */
+    .pane-heading #bot-summary.summary-has-error {
+      color: var(--bad, #d93025);
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .pane-heading #bot-summary.summary-has-error:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .live-error-panel {
+      margin: 0 0 8px;
+      border: 1px solid color-mix(in srgb, var(--bad, #d93025) 28%, var(--border, #e5e7eb));
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--bad, #d93025) 4%, var(--card, #fff));
+      padding: 6px 8px;
+      overflow: hidden;
+    }
+    .live-error-panel[hidden] {
+      display: none !important;
+    }
+    .live-error-panel.error-flash {
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--bad, #d93025) 35%, transparent);
+    }
+    .live-error-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .live-error-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: var(--bad, #d93025);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .live-error-toggle strong {
+      font-weight: 600;
+    }
+    .live-error-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--bad, #d93025);
+      flex: none;
+    }
+    .live-error-caret {
+      font-size: 10px;
+      color: var(--muted-foreground, #6b7280);
+    }
+    .live-error-ack-all {
+      flex: none;
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      padding: 0 6px;
+      border: 1px solid color-mix(in srgb, var(--bad, #d93025) 25%, var(--border, #e5e7eb));
+      border-radius: 4px;
+      background: var(--card, #fff);
+      color: var(--fg, #1f2937);
+      font-size: 10.5px;
+      line-height: 18px;
+      cursor: pointer;
+    }
+    .live-error-ack-all:hover {
+      border-color: color-mix(in srgb, var(--bad, #d93025) 45%, var(--border, #e5e7eb));
+      background: color-mix(in srgb, var(--bad, #d93025) 8%, var(--card, #fff));
+    }
+    .live-error-panel-list {
+      margin-top: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .live-error-panel-list[hidden] {
+      display: none !important;
+    }
+    .live-error-item {
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 4px;
+      background: var(--card, #fff);
+      padding: 4px 6px;
+      min-width: 0;
+    }
+    .live-error-item-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .live-error-badge {
+      flex: none;
+      height: 20px;
+      padding: 0 4px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: color-mix(in srgb, var(--bad, #d93025) 14%, transparent);
+      color: var(--bad, #d93025);
+    }
+    .live-error-title {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg, #1f2937);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .live-error-item-actions {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .live-error-btn {
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      padding: 0 5px;
+      border: 1px solid var(--border, #e5e7eb);
+      border-radius: 4px;
+      background: var(--card, #fff);
+      color: var(--fg, #1f2937);
+      font-size: 10.5px;
+      line-height: 18px;
+      cursor: pointer;
+      flex: none;
+    }
+    .live-error-btn:hover {
+      background: color-mix(in srgb, var(--primary, #2563eb) 7%, var(--card, #fff));
+      border-color: color-mix(in srgb, var(--primary, #2563eb) 30%, var(--border, #e5e7eb));
+    }
+    .live-error-btn.ack {
+      color: var(--primary, #2563eb);
+      background: color-mix(in srgb, var(--primary, #2563eb) 9%, var(--card, #fff));
+      border-color: color-mix(in srgb, var(--primary, #2563eb) 26%, var(--border, #e5e7eb));
+    }
+    .live-error-item-meta {
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      font-size: 10.5px;
+      color: var(--muted-foreground, #6b7280);
+    }
+    .live-error-owner {
+      flex: 0 1 auto;
+      max-width: 48%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .live-error-reason {
+      flex: 1 1 auto;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .live-error-time {
+      flex: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .run-sessions-row .run-error-ack-btn {
+      height: 20px;
+      min-height: 20px;
+      max-height: 20px;
+      padding: 0 5px;
+      border: 1px solid color-mix(in srgb, var(--primary, #2563eb) 26%, var(--border, #e5e7eb));
+      border-radius: 4px;
+      font-size: 10.5px;
+      line-height: 18px;
+      color: var(--primary, #2563eb);
+      background: color-mix(in srgb, var(--primary, #2563eb) 9%, var(--card, #fff));
+      flex: none;
+      margin-right: 2px;
+    }
+</style>
 </head>
 <body>
   <main class="shell">
@@ -6365,6 +6557,18 @@
           <div id="result-title" class="notice-title"></div>
           <div id="result-body" class="notice-body"></div>
           <ul id="result-list" class="problem-list" hidden></ul>
+        </section>
+
+        <section id="live-error-panel" class="live-error-panel" aria-label="报错会话明细" hidden>
+          <div class="live-error-panel-head">
+            <button id="live-error-panel-toggle" class="live-error-toggle" type="button" aria-expanded="true" aria-controls="live-error-panel-list" title="展开或收起报错明细">
+              <span class="live-error-dot" aria-hidden="true"></span>
+              <strong id="live-error-panel-title">报错明细</strong>
+              <span id="live-error-panel-caret" class="live-error-caret" aria-hidden="true">▾</span>
+            </button>
+            <button id="live-error-ack-all" class="live-error-ack-all" type="button" title="清除当前全部报错提示（之后会话再次报错时会重新显示）">全部知道了</button>
+          </div>
+          <div id="live-error-panel-list" class="live-error-panel-list"></div>
         </section>
 
         <section class="list-shell" aria-label="Bot 列表">
@@ -6956,6 +7160,8 @@
         sessionUnreadSet: new Set(),
         todaySessions: [],
         includeArchivedSessions: false,
+        dismissedErrors: {},
+        errorPanelOpen: true,
         displayDensity: "detail",
         manualCollapsedAll: false,
         expandedDetailSessions: new Set(),
@@ -6994,6 +7200,7 @@
       const RUN_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.run-auto-expand.v1";
       const ATTENTION_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.attention-auto-expand.v1";
       const INCLUDE_ARCHIVED_STORAGE_KEY = "assistant-model-batch.include-archived.v1";
+      const DISMISSED_ERRORS_STORAGE_KEY = "assistant-model-batch.dismissed-errors.v1";
       const DISPLAY_DENSITY_STORAGE_KEY = "assistant-model-batch.display-density.v1";
       const FLOW_ANIMATION_STORAGE_KEY = "assistant-model-batch.flow-animation.v1";
       const CARD_LAYOUT_STORAGE_KEY = "assistant-model-batch.card-layout.v1";
@@ -7003,6 +7210,17 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.48",
+          releasedAt: "2026-12-31 10:11",
+          summary: "报错总数与明细对齐，新增报错明细框与「知道了」消除机制",
+          items: [
+            "查明并修复「顶部显示报错、下方看不到」：顶部副标题把没有归属 Bot 卡片的独立会话（例如非 Bot 任务的单次编程会话）和已归档会话也统计进了报错数，而下方卡片只画归属匹配且未归档的行。现在顶部报错数与报错明细严格同源，归档会话默认两边都不计入（打开「显示已归档会话」后两边一起恢复）；",
+            "新增「报错明细」面板：只要有报错，Bot 列表上方自动显示一块轻边框小面板，列出全部计入报错的会话——每条显示真实报错原因（如进程退出码、额度 429、模型不可用等）、所属 Bot 或标注「独立会话（非 Bot 卡片）」及所在目录、发生时间，并提供「会话」（打开原会话）和「知道了」（消除这条报错提示）按钮；",
+            "消除报错机制：卡片里的报错行右下角同样新增「知道了」按钮。点「知道了」或顶部面板的「全部知道了」后，报错提示立即消失、不再占用红色计数，选择持久保存在本机（重启或重开插件不复活）；被忽略的报错不会误吞未来问题——会话之后再次报错（失败时间晚于上次忽略时间）会自动重新显示，恢复正常运行或超时 15 分钟也会自然清除；",
+            "顺带修复旧漏洞：updatedAt 缺失（为 0）的报错以前会被当成永不过期一直挂计数，现在首次见到起算 15 分钟自动过期；卡片头部的报错小标签（pill）计数也改为与卡片内实际显示的报错行完全一致，不再出现 pill 数字大于行数。",
+          ],
+        },
         {
           version: "0.9.47",
           releasedAt: "2026-12-31 09:34",
@@ -7599,10 +7817,10 @@
         if (hidden.has(session.sessionKey)) return false;
         if (session.status === "running" || session.status === "waiting") return true;
         if (session.status === "error") {
-          const at = Number(session.updatedAt) || 0;
+          const at = Number(session.errorSince || session.updatedAt) || 0;
           const limit = Number.isFinite(errorFreshMs) ? errorFreshMs : 900000;
           const current = Number.isFinite(now) ? now : Date.now();
-          return !at || current - at <= limit;
+          return at > 0 && current - at <= limit;
         }
         return false;
       }
@@ -7674,8 +7892,12 @@
 
       function sanitizeLiveSessions(sessions) {
         const rows = Array.isArray(sessions) ? sessions : [];
+        const now = Date.now();
         const byKey = new Map(
           state.sessions.map((session) => [session.sessionKey, session]),
+        );
+        const prevLiveByKey = new Map(
+          state.liveSessions.map((session) => [session.sessionKey, session]),
         );
         const next = [];
         for (const raw of rows) {
@@ -7705,6 +7927,14 @@
             status,
             activity: typeof raw.activity === "string" ? raw.activity : "",
             updatedAt: Number.isFinite(raw?.updatedAt) ? raw.updatedAt : existing?.updatedAt || 0,
+            errorSince: status === "error"
+              ? (() => {
+                const prev = prevLiveByKey.get(key);
+                if (prev?.status === "error" && Number(prev.errorSince) > 0) return prev.errorSince;
+                if (Number.isFinite(raw?.updatedAt) && raw.updatedAt > 0) return raw.updatedAt;
+                return now;
+              })()
+              : 0,
             model: typeof raw.model === "string" && raw.model
               ? raw.model
               : existing?.model || "",
@@ -7717,12 +7947,44 @@
         return next;
       }
 
+      function sessionErrorOccurredAt(session) {
+        if (!session) return 0;
+        const failedAt = Number(state.sessionMeta?.[session.sessionKey]?.failedAt) || 0;
+        if (failedAt > 0) return failedAt;
+        return Number(session.updatedAt) || 0;
+      }
+
+      function isErrorDismissed(session) {
+        if (!session || session.status !== "error") return false;
+        const dismissedAt = Number(state.dismissedErrors?.[session.sessionKey]) || 0;
+        if (dismissedAt <= 0) return false;
+        const errAt = sessionErrorOccurredAt(session);
+        return errAt > 0 ? dismissedAt >= errAt - 2000 : true;
+      }
+
       function isActiveLiveSession(session, now = Date.now()) {
-        return sessionIsActiveForDisplay(
+        if (!sessionIsActiveForDisplay(
           session,
           state.supersededSessionKeys,
           now,
           RUN_ERROR_FRESH_MS,
+        )) {
+          return false;
+        }
+        if (session.status === "error" && isErrorDismissed(session)) return false;
+        return true;
+      }
+
+      function summaryActiveLiveSessions() {
+        return state.liveSessions.filter((session) =>
+          isActiveLiveSession(session)
+          && (state.includeArchivedSessions || !isSessionArchived(session.sessionKey)),
+        );
+      }
+
+      function liveErrorSessions() {
+        return sortActiveSessionsForDisplay(
+          summaryActiveLiveSessions().filter((session) => session.status === "error"),
         );
       }
 
@@ -11752,6 +12014,11 @@
           }
           return;
         }
+        if (action === "dismiss-error") {
+          const sk = button.dataset.sessionKey || button.closest(".run-sessions-row")?.dataset.sessionKey || "";
+          if (sk) dismissSessionError(sk);
+          return;
+        }
         if (action === "open-chat") {
           void openTaskChat(button.dataset.room, Number(button.dataset.seq));
           return;
@@ -12133,9 +12400,10 @@
           }
           status.className = `run-status ${tone}`;
           status.textContent = statusLabel;
+          const failureReason = state.sessionMeta?.[session.sessionKey]?.failureText || "";
           status.title = tone === "waiting"
             ? "会话正在等待你确认或输入；点击打开会话"
-            : "会话报错或失败（Mira 未提供具体错误原因）；点击打开会话";
+            : `会话报错${failureReason ? `：${failureReason}` : "或中断"}；点击打开会话，点右侧「知道了」可清除提示`;
           status.setAttribute("aria-label", status.title);
           status.dataset.runAction = "open-session";
           status.dataset.sessionKey = session.sessionKey;
@@ -12158,7 +12426,7 @@
         } else if (tone === "waiting") {
           doingText = "等待你确认或输入，点「会话」处理";
         } else if (tone === "error") {
-          doingText = "会话报错或中断，点「会话」查看详情";
+          doingText = state.sessionMeta?.[session.sessionKey]?.failureText || "会话报错或中断，点「会话」查看详情";
         } else if (tone === "done") {
           const preview = state.sessionMeta?.[session.sessionKey]?.preview || "";
           doingText = preview ? `最近结果：${preview}` : "已完成，点右侧箭头看结果";
@@ -12342,6 +12610,21 @@
           }
           if (btn.parentNode !== extraActions) extraActions.append(btn);
         }
+        let errorAckBtn = extraActions.querySelector(".run-error-ack-btn");
+        if (tone === "error") {
+          if (!errorAckBtn) {
+            errorAckBtn = runRowButton("run-error-ack-btn", "知道了", "dismiss-error");
+          }
+          errorAckBtn.className = "run-error-ack-btn";
+          errorAckBtn.textContent = "知道了";
+          errorAckBtn.title = "清除这条报错提示（之后会话再次报错时会重新显示）";
+          errorAckBtn.setAttribute("aria-label", errorAckBtn.title);
+          errorAckBtn.dataset.runAction = "dismiss-error";
+          errorAckBtn.dataset.sessionKey = key;
+          if (errorAckBtn.parentNode !== extraActions) extraActions.prepend(errorAckBtn);
+        } else if (errorAckBtn) {
+          errorAckBtn.remove();
+        }
         meta.querySelector(".merged-quick-btns")?.remove();
         if (mergedAttention) syncMergedReplyHandle(row, mergedAttention);
         else row.querySelector(".merged-reply-handle")?.remove();
@@ -12376,6 +12659,7 @@
                   : null;
               })(),
               unread: isSessionUnread(session.sessionKey),
+              failureText: state.sessionMeta?.[session.sessionKey]?.failureText || "",
               archived: isSessionArchived(session.sessionKey),
               detailOpen: state.expandedDetailSessions.has(session.sessionKey),
               busyKind: state.sessionToolBusy?.[session.sessionKey] || "",
@@ -12485,7 +12769,7 @@
       }
 
       function updateLiveSummary() {
-        const activeLive = state.liveSessions.filter((session) => isActiveLiveSession(session));
+        const activeLive = summaryActiveLiveSessions();
         const counts = liveStatusCounts(activeLive);
         let text = "";
         if (state.liveEnabled) {
@@ -12513,7 +12797,205 @@
         if (state.refreshing) text += " · 更新中…";
         const summary = $("bot-summary");
         if (summary.textContent !== text) summary.textContent = text;
-        summary.title = `${text}（只汇总运行中会话、等待、报错与待办；已被接替的旧会话与超时旧报错不计入）`;
+        summary.classList.toggle("summary-has-error", counts.error > 0);
+        if (counts.error > 0) {
+          summary.setAttribute("role", "button");
+          summary.setAttribute("tabindex", "0");
+          summary.title = `${text}（点这里查看报错明细；在报错明细或卡片报错行点「知道了」即可清除报错提示，之后再次报错会重新显示）`;
+        } else {
+          summary.removeAttribute("role");
+          summary.removeAttribute("tabindex");
+          summary.title = `${text}（只汇总运行中会话、等待、报错与待办；已被接替的旧会话、已忽略与超时旧报错不计入）`;
+        }
+      }
+
+      function renderLiveErrorPanel() {
+        const panel = $("live-error-panel");
+        if (!panel) return;
+        const list = $("live-error-panel-list");
+        const title = $("live-error-panel-title");
+        const toggle = $("live-error-panel-toggle");
+        const caret = $("live-error-panel-caret");
+        const items = liveErrorSessions();
+        if (!panel.dataset.bound) {
+          panel.dataset.bound = "1";
+          toggle?.addEventListener("click", () => {
+            state.errorPanelOpen = !state.errorPanelOpen;
+            renderLiveErrorPanel();
+          });
+          $("live-error-ack-all")?.addEventListener("click", (event) => {
+            event.stopPropagation();
+            dismissAllLiveErrors();
+          });
+          list?.addEventListener("click", (event) => {
+            const btn = event.target.closest?.("[data-error-act]");
+            if (!btn) return;
+            event.stopPropagation();
+            const key = btn.dataset.sessionKey || btn.closest(".live-error-item")?.dataset.sessionKey || "";
+            if (!key) return;
+            if (btn.dataset.errorAct === "dismiss") dismissSessionError(key);
+            else if (btn.dataset.errorAct === "open") void openSessionByKey(key);
+          });
+          const summaryBtn = $("bot-summary");
+          summaryBtn?.addEventListener("click", () => focusLiveErrorPanel());
+          summaryBtn?.addEventListener("keydown", (event) => {
+            if ((event.key === "Enter" || event.key === " ") && summaryBtn.getAttribute("role") === "button") {
+              event.preventDefault();
+              focusLiveErrorPanel();
+            }
+          });
+        }
+        const show = state.liveEnabled && state.liveReady && items.length > 0;
+        panel.hidden = !show;
+        if (!show) {
+          panel.dataset.signature = "";
+          if (list) list.textContent = "";
+          return;
+        }
+        if (title) title.textContent = `报错明细 ${items.length}`;
+        if (toggle) toggle.setAttribute("aria-expanded", state.errorPanelOpen ? "true" : "false");
+        if (caret) caret.textContent = state.errorPanelOpen ? "▾" : "▸";
+        if (list) list.hidden = !state.errorPanelOpen;
+        const signature = JSON.stringify({
+          open: state.errorPanelOpen,
+          rows: items.map((session) => [
+            session.sessionKey,
+            session.title || "",
+            session.botId || "",
+            session.updatedAt || 0,
+            state.sessionMeta?.[session.sessionKey]?.failureText || "",
+            state.sessionMeta?.[session.sessionKey]?.workdirShort || "",
+            sessionErrorOccurredAt(session),
+          ]),
+        });
+        if (panel.dataset.signature === signature) return;
+        panel.dataset.signature = signature;
+        if (!list) return;
+        list.textContent = "";
+        for (const session of items) {
+          const key = session.sessionKey;
+          const meta = state.sessionMeta?.[key] || {};
+          const ownerBot = state.assistants.find(
+            (bot) => session.botId && botMatchKey(bot.id) === botMatchKey(session.botId),
+          );
+          const ownerText = ownerBot
+            ? `${ownerBot.name || ownerBot.id}`
+            : `独立会话（非 Bot 卡片）${meta.workdirShort ? ` · ${meta.workdirShort}` : session.agent ? ` · ${session.agent}` : ""}`;
+          const reason = meta.failureText || "会话报错或中断";
+
+          const rowEl = document.createElement("div");
+          rowEl.className = "live-error-item";
+          rowEl.dataset.sessionKey = key;
+
+          const topLine = document.createElement("div");
+          topLine.className = "live-error-item-top";
+          const badge = document.createElement("span");
+          badge.className = "live-error-badge";
+          badge.textContent = "报错";
+          const titleEl = document.createElement("span");
+          titleEl.className = "live-error-title";
+          titleEl.textContent = String(session.title || key).replace(/^↪\s*/, "");
+          titleEl.title = session.title || key;
+          const acts = document.createElement("div");
+          acts.className = "live-error-item-actions";
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.className = "live-error-btn open";
+          openBtn.dataset.errorAct = "open";
+          openBtn.dataset.sessionKey = key;
+          openBtn.textContent = "会话";
+          openBtn.title = "打开这条会话查看详情";
+          const ackBtn = document.createElement("button");
+          ackBtn.type = "button";
+          ackBtn.className = "live-error-btn ack";
+          ackBtn.dataset.errorAct = "dismiss";
+          ackBtn.dataset.sessionKey = key;
+          ackBtn.textContent = "知道了";
+          ackBtn.title = "清除这条报错提示（之后会话再次报错时会重新显示）";
+          acts.append(openBtn, ackBtn);
+          topLine.append(badge, titleEl, acts);
+
+          const metaLine = document.createElement("div");
+          metaLine.className = "live-error-item-meta";
+          const ownerEl = document.createElement("span");
+          ownerEl.className = "live-error-owner";
+          ownerEl.textContent = ownerText;
+          ownerEl.title = ownerText;
+          const reasonEl = document.createElement("span");
+          reasonEl.className = "live-error-reason";
+          reasonEl.textContent = reason;
+          reasonEl.title = reason;
+          const timeEl = document.createElement("span");
+          timeEl.className = "live-error-time";
+          timeEl.textContent = relativeTimeLabel(session.updatedAt);
+          metaLine.append(ownerEl, reasonEl, timeEl);
+
+          rowEl.append(topLine, metaLine);
+          list.append(rowEl);
+        }
+      }
+
+      function focusLiveErrorPanel() {
+        if (!liveErrorSessions().length) return;
+        state.errorPanelOpen = true;
+        renderLiveErrorPanel();
+        const panel = $("live-error-panel");
+        if (!panel || panel.hidden) return;
+        panel.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+        panel.classList.add("error-flash");
+        setTimeout(() => panel.classList.remove("error-flash"), 900);
+      }
+
+      function pruneDismissedErrors(map) {
+        const now = Date.now();
+        const out = {};
+        for (const [key, ts] of Object.entries(map || {})) {
+          const t = Number(ts) || 0;
+          if (key && t > 0 && now - t < 24 * 60 * 60 * 1000) out[key] = t;
+        }
+        return out;
+      }
+
+      async function loadDismissedErrors() {
+        try {
+          const raw = await space.storage?.get?.(DISMISSED_ERRORS_STORAGE_KEY);
+          const items = raw && typeof raw === "object" && raw.items && typeof raw.items === "object"
+            ? raw.items
+            : {};
+          state.dismissedErrors = pruneDismissedErrors(items);
+        } catch {
+          state.dismissedErrors = {};
+        }
+      }
+
+      async function persistDismissedErrors() {
+        try {
+          await space.storage?.set?.(DISMISSED_ERRORS_STORAGE_KEY, {
+            version: 1,
+            items: state.dismissedErrors,
+          });
+        } catch {}
+      }
+
+      function dismissSessionError(sessionKey) {
+        const key = String(sessionKey || "").trim();
+        if (!key) return;
+        state.dismissedErrors = pruneDismissedErrors(state.dismissedErrors);
+        state.dismissedErrors[key] = Date.now();
+        void persistDismissedErrors();
+        syncAutoExpandedRuns();
+        renderLiveState();
+      }
+
+      function dismissAllLiveErrors() {
+        const items = liveErrorSessions();
+        if (!items.length) return;
+        const now = Date.now();
+        state.dismissedErrors = pruneDismissedErrors(state.dismissedErrors);
+        for (const session of items) state.dismissedErrors[session.sessionKey] = now;
+        void persistDismissedErrors();
+        syncAutoExpandedRuns();
+        renderLiveState();
       }
 
       function pluginModeText() {
@@ -12843,6 +13325,7 @@
           if (!bot || !attentionFor(bot).length) state.expandedAttentionBotIds.delete(id);
         }
         updateLiveSummary();
+        renderLiveErrorPanel();
         const expectedVisible = visibleAssistants();
         const expectedOrder = [
           ...expectedVisible.filter((item) => !item.disabled),
@@ -12878,7 +13361,7 @@
           const content = card.querySelector(".bot-content");
           if (!right || !content) continue;
           const viewMode = state.inboxView || "all";
-          const fullRunning = runningSessionsFor(assistant);
+          const fullRunning = sessionRowsForBot(assistant);
           const running = viewMode === "all" || viewMode === "running" ? sessionRowsForBot(assistant) : [];
           const rawAttention = attentionForView(assistant);
           const pairing = viewMode === "all"
@@ -15050,6 +15533,7 @@
           flowAnimation: state.flowAnimation,
           multiColumn: state.multiColumn,
           includeArchivedSessions: state.includeArchivedSessions,
+          dismissedErrors: state.dismissedErrors,
           displayDensity: state.displayDensity,
         });
       }
@@ -15070,6 +15554,7 @@
         await loadRunAutoExpand();
         await loadAttentionAutoExpand();
         await loadIncludeArchived();
+        await loadDismissedErrors();
         await loadDisplayDensity();
         await loadFlowAnimation();
         await loadCardLayout();
@@ -15089,6 +15574,7 @@
             loadRunAutoExpand(),
             loadAttentionAutoExpand(),
             loadIncludeArchived(),
+            loadDismissedErrors(),
             loadDisplayDensity(),
             loadFlowAnimation(),
             loadCardLayout(),

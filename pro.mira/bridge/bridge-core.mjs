@@ -2094,6 +2094,7 @@ export function buildSessionOverviewData(sessionsList, { unreadKeys = [], costMa
         : null;
     if (cost) costsBySession[key] = cost;
     const failureRaw = typeof row.failed?.error === "string" ? row.failed.error : "";
+    const failedAt = positiveNumber(row.failed?.at);
     sessionMeta[key] = {
       kindLabel: sessionKindLabel(row),
       turns: Number.isFinite(row.numTurns) && row.numTurns >= 0 ? row.numTurns : null,
@@ -2115,6 +2116,7 @@ export function buildSessionOverviewData(sessionsList, { unreadKeys = [], costMa
       chatAssistant: typeof row.chat?.assistant === "string" ? row.chat.assistant.trim() : "",
       archived: row.archived === true,
       forked: Boolean(row.forkedFrom),
+      failedAt,
       failureText: cleanInlineText(failureRaw || (row.runState === "incomplete" ? "本轮未完成（已被新会话接替或中断）" : ""), 240),
       unread: unreadSet.has(key),
     };
