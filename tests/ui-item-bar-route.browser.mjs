@@ -169,6 +169,35 @@ export async function runItemBarRouteBrowserTest(page, { screenshotDir = "" } = 
   assert.equal(topicCall.room, "room-topic-a");
   assert.equal(topicCall.seq, 8001, "右侧话题按钮继续打开任务卡片话题，原功能不变");
 
+  // ── 1b. 竖线加宽到 6px，布局槽宽仍 8px 不动对齐；框外左侧 2.5px 伪元素热区可真实点击 ──
+  const hitGeom = await page.evaluate(() => {
+    const row = document.querySelector('.run-sessions-row[data-session-key="s-a"]');
+    const bar = row.querySelector(".run-id-slot");
+    const br = bar.getBoundingClientRect();
+    const lr = bar.querySelector(".tree-bar-line").getBoundingClientRect();
+    const tr = row.querySelector(".run-sessions-title-text").getBoundingClientRect();
+    const xOutside = br.left + 10;
+    const y = br.top + br.height / 2;
+    const hitEl = document.elementFromPoint(xOutside, y);
+    return {
+      boxW: br.width, lineW: lr.width, titleOffset: tr.left - row.getBoundingClientRect().left,
+      xOutside, y,
+      hitIsBar: hitEl === bar || bar.contains(hitEl),
+      titleLeftProtected: (() => { const el = document.elementFromPoint(tr.left + 1.5, y); return !(el === bar || bar.contains(el)); })(),
+    };
+  });
+  assert.ok(Math.abs(hitGeom.boxW - 12) <= 0.5, `按钮原生宽已加宽到 12px: ${hitGeom.boxW}`);
+  assert.ok(hitGeom.lineW >= 5.5, `可视竖线已加宽到约 6px: ${hitGeom.lineW}`);
+  assert.ok(Math.abs(hitGeom.titleOffset - 13) <= 2, `标题左沿仍约 13px: ${hitGeom.titleOffset}`);
+  assert.equal(hitGeom.hitIsBar, true, "原 8px 框外右侧（左沿+10px）命中热区为蓝条按钮本身");
+  assert.equal(hitGeom.titleLeftProtected, true, "扩热区不得遮挡标题文字点击");
+  await page.cdp("Input.dispatchMouseEvent", { type: "mousePressed", x: hitGeom.xOutside, y: hitGeom.y, button: "left", clickCount: 1 });
+  await page.cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x: hitGeom.xOutside, y: hitGeom.y, button: "left", clickCount: 1 });
+  await page.waitForFunction(() => window.testState.openChatCalls.length === 4, undefined, { timeout: 5000 });
+  const offBoxCall = await page.evaluate(() => window.testState.openChatCalls[3]);
+  assert.equal(offBoxCall.room, "room-item-a");
+  assert.equal(offBoxCall.seq, 9001, "点在原 8px 布局框之外的新扩展热区也应精确打开同一事项话题");
+
   // ── 2. 360px 触屏与细指针：蓝条在标题前、无右侧重复标签、无横向溢出、精简模式顺序恢复 ──
   for (const coarse of [true, false]) {
     await setViewport(360, coarse);

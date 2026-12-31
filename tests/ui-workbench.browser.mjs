@@ -461,8 +461,8 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
   assert.ok(idAlign.taskAria.includes("#1930") && idAlign.tAria.includes("T-57"), "numbers preserved in aria labels");
   assert.notEqual(idAlign.taskColor, idAlign.tColor, `session vs item bar colors differ: ${JSON.stringify(idAlign)}`);
   assert.ok(idAlign.taskRunAction && idAlign.tRunAction, "color bars stay clickable");
-  assert.equal(Math.round(idAlign.taskW), 8, JSON.stringify(idAlign));
-  assert.equal(Math.round(idAlign.tW), 8, JSON.stringify(idAlign));
+  assert.equal(Math.round(idAlign.taskW), 12, JSON.stringify(idAlign));
+  assert.equal(Math.round(idAlign.tW), 12, JSON.stringify(idAlign));
   assert.ok(Math.abs(idAlign.taskLeft - idAlign.tLeft) <= 1, JSON.stringify(idAlign));
 
   // 1) 就地回复：快捷短语 + 防重复点击 loading + 失败重试

@@ -6968,6 +6968,23 @@
       max-height: 160px;
       overflow-y: auto;
     }
+    .run-id-slot.tree-bar-chip,
+    .tree-bar-chip.id-chip-fixed {
+      width: 12px;
+      min-width: 12px;
+      max-width: 12px;
+      flex: 0 0 12px;
+      margin-left: 0;
+      margin-right: -4px;
+    }
+    .tree-bar-chip .tree-bar-line {
+      width: 6px;
+      height: 18px;
+      border-radius: 2px;
+    }
+    .tree-bar-chip .run-unread-dot {
+      right: 0;
+    }
 </style>
 </head>
 <body>
@@ -7762,6 +7779,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.76",
+          releasedAt: "2026-12-31 19:19",
+          summary: "加宽行首彩色竖线的粗细与点击热区，小竖条更好点",
+          items: [
+            "行首彩色竖线（事项蓝条 / 会话青绿条）可视线条宽度由 4px 加宽到 6px，更醒目；",
+            "不改竖条按钮 8px 布局宽度和标题 13px 左沿对齐的前提下，把竖条原生按钮宽度从 8px 加宽到 12px 并配 -4px 右边距补偿：净布局占位仍是 8px（标题 13px 左沿与左沿对头像完全不变），而原生可点击区域变成 12×20px（比原来宽一半），点竖线两侧空白也能点到，且不遮挡标题文字；",
+            "顺手说明运行完箭头变化的原因：运行中任务在运行列表（本就有下拉箭头），运行完转入「待你看」待办列表，0.9.68–0.9.74 的待办行恰好没有箭头，0.9.75 已给完成后的「待你看」行补齐同款下拉与概况判断卡，运行前后都能展开。"
+          ],
+        },
         {
           version: "0.9.75",
           releasedAt: "2026-12-31 19:10",
