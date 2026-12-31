@@ -25,7 +25,7 @@
         {
           "src": "pro.mira/assets/shot-cards.png",
           "caption": "Edit models and reasoning effort across a batch of bots, review changes first, and sync recently active sessions by executing bot.",
-          "captionZh": "一次改完一批 Bot 的模型与推理强度，先对照再提交；近期活跃会话可按执行 Bot 一并同步。"
+          "captionZh": "一次改完一批 Bot 的模型与推理强度，先对照再提交；近期活跃会话按 0.1–24 小时滑杆范围勾选，默认 0.5 小时。"
         },
         {
           "src": "pro.mira/assets/shot-running.png",
@@ -34,8 +34,8 @@
         },
         {
           "src": "pro.mira/assets/shot-compare.png",
-          "caption": "T-xx item chips reveal titles on hover and open the item on click. Paper planes show cross-bot handoffs and completed-task returns.",
-          "captionZh": "T-xx 事项编号悬停看标题、点击打开事项；跨 Bot 任务交接纸飞机飞向执行 Bot，完成反向飞回。"
+          "caption": "The coloured bar at each row start opens the formal item: hover for its title and open it inside. Paper planes take off from the matching task row and fly back with completed / failed / waiting feedback.",
+          "captionZh": "行首蓝色竖条代表正式事项，悬停看编号与标题、点击直达事项内部；跨 Bot 交接时纸飞机落到对应任务行，完成/失败/等待反向飞回。"
         },
         {
           "src": "pro.mira/assets/shot-sync.png",

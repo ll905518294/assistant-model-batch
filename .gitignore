@@ -1,2 +1,6 @@
 dist-plugin/
 node_modules/
+
+# 本机设计源与宿主助手数据转储：保留在本地，不随公开仓库/插件包发布
+设计/
+_assistants_dump.json
