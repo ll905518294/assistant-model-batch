@@ -189,9 +189,35 @@ export async function runBoostCardsBrowserTest(page, { screenshotDir = "" } = {}
   await mount("phone");
   assert.deepEqual(await order(), ["b3", "b1", "b2", "b4"]);
   assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 361);
+  // 设置面板压缩与冗余标题清理验证（在下方打开设置开关后测量）
+
   await page.click("#sync-settings-toggle");
   await page.click("#boost-active-cards-toggle");
   await page.waitForFunction(() => document.querySelector("#bot-list .bot-card")?.dataset.botId === "b1");
   assert.deepEqual(await order(), ["b1", "b2", "b3", "b4"]);
+  const compactSettings = await page.evaluate(() => {
+    const sec = document.querySelector('#sync-settings-overlay section[aria-label="显示"]');
+    const opts = [...sec.querySelectorAll(".run-animation-setting")];
+    const gaps = opts.slice(1).map((o, i) => +(o.getBoundingClientRect().top - opts[i].getBoundingClientRect().bottom).toFixed(2));
+    const sw = sec.querySelector(".bot-switch").getBoundingClientRect();
+    const strongSize = parseFloat(getComputedStyle(sec.querySelector(".run-animation-copy strong")).fontSize);
+    const spanSize = parseFloat(getComputedStyle(sec.querySelector(".run-animation-copy span")).fontSize);
+    return {
+      secH: sec.getBoundingClientRect().height,
+      gaps,
+      switchW: sw.width, switchH: sw.height,
+      strongSize, spanSize,
+      hasOldTitle: Boolean(document.querySelector("#settings-display-title")),
+      overflowY: getComputedStyle(document.querySelector(".sync-settings-body")).overflowY,
+      swPage: document.documentElement.scrollWidth, iw: window.innerWidth,
+    };
+  });
+  assert.equal(compactSettings.hasOldTitle, false, "冗余显示标题块已移除");
+  assert.ok(compactSettings.secH < 600, `360px 显示分组高度较旧版 835px 明显压缩: ${compactSettings.secH}`);
+  assert.ok(Math.max(...compactSettings.gaps) <= 6, `相邻选项 grid 间距均匀且 ≤6px: ${JSON.stringify(compactSettings.gaps)}`);
+  assert.ok(compactSettings.gaps.every((g) => Math.abs(g - compactSettings.gaps[0]) < 0.5), "各选项间距一致不被拉伸");
+  assert.ok(compactSettings.switchW >= 25 && compactSettings.switchH >= 14, `开关点击尺寸不缩小: ${compactSettings.switchW}×${compactSettings.switchH}`);
+  assert.ok(compactSettings.strongSize >= 12 && compactSettings.spanSize >= 10.5, "文字字号保持可读未机械缩小");
+  assert.ok(compactSettings.swPage <= compactSettings.iw + 1);
   if (screenshotDir) await page.screenshot({ path: path.join(screenshotDir, "boost-switch-mobile-360.png") });
 }

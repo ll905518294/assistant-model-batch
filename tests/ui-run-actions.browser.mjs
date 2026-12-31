@@ -136,10 +136,14 @@ export async function runActionsBrowserTest(page, { reproduce = false } = {}) {
     settingsGroups: [...document.querySelectorAll(
       "#sync-settings-overlay .settings-group-head h3",
     )].map((item) => item.textContent),
+    displayAria: document.querySelector('#sync-settings-overlay .settings-group[aria-label="显示"]')?.getAttribute("aria-label") || "",
+    displayHeadRemoved: !document.querySelector("#settings-display-title"),
   })), {
     syncInSettings: true, helperInSettings: true,
     syncOnMain: false, helperOnMain: false,
-    settingsGroups: ["同步", "显示"],
+    settingsGroups: ["同步"],
+    displayAria: "显示",
+    displayHeadRemoved: true,
   });
   const summaryText = await page.evaluate(
     () => document.querySelector("#bot-summary").textContent,

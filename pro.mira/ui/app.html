@@ -6805,6 +6805,54 @@
       height: 12px;
       display: block;
     }
+
+    /* 0.9.72 设置面板纵向紧凑（去 grid 拉伸摊空隙、缩段距与行间留白，不动字号与开关尺寸） */
+    #sync-settings-overlay .guide-head {
+      padding-bottom: 6px;
+    }
+    #sync-settings-overlay .sync-settings-body {
+      gap: 6px;
+      padding: 0 10px 10px;
+      align-content: start;
+      grid-auto-rows: max-content;
+    }
+    #sync-settings-overlay .settings-group {
+      gap: 3px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      align-content: start;
+      grid-auto-rows: max-content;
+    }
+    #sync-settings-overlay .settings-group-head {
+      gap: 1px;
+      margin-bottom: 2px;
+    }
+    #sync-settings-overlay .settings-group-head p {
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    #sync-settings-overlay .settings-group .run-animation-setting {
+      padding: 3px 0;
+      gap: 8px;
+    }
+    #sync-settings-overlay .settings-group .run-animation-setting + .run-animation-setting {
+      padding-top: 4px;
+      border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    }
+    #sync-settings-overlay .run-animation-copy {
+      gap: 1px;
+    }
+    #sync-settings-overlay .run-animation-copy strong {
+      font-size: 12.5px;
+      line-height: 1.3;
+    }
+    #sync-settings-overlay .run-animation-copy span {
+      font-size: 11px;
+      line-height: 1.32;
+    }
+    #sync-settings-overlay .settings-version {
+      padding: 0 2px;
+    }
 </style>
 </head>
 <body>
@@ -7083,15 +7131,11 @@
           <div id="session-sync-list" class="session-sync-list"></div>
         </section>
 
-        <section class="settings-group" aria-labelledby="settings-display-title">
-          <div class="settings-group-head">
-            <h3 id="settings-display-title">显示</h3>
-            <p>控制卡片上的自动上移、运行提示、自动展开与已归档会话显示。</p>
-          </div>
+        <section class="settings-group" aria-label="显示">
           <div class="run-animation-setting" id="display-density-setting">
             <div class="run-animation-copy">
               <strong>显示密度</strong>
-              <span>默认「详细模式」两行显示完整信息；切到「精简模式」后一个任务一行，只保留状态、任务名与进度，点任务名打开会话、箭头看详情。</span>
+              <span>详细模式两行显示完整信息；精简模式一行只留状态、任务名与进度，点任务名开会话。</span>
             </div>
             <div id="density-mode-group" class="segmented-group density-mode-group" role="group" aria-label="显示密度切换">
               <button id="density-detail-btn" type="button" class="active" data-density="detail" aria-pressed="true">详细模式</button>
@@ -7101,42 +7145,42 @@
           <div class="run-animation-setting">
             <div class="run-animation-copy">
               <strong>运行卡片动画</strong>
-              <span>Bot 有会话运行时，整张卡片底色轻微流动，不遮挡按钮。</span>
+              <span>有会话运行时卡片底色轻微流动，不遮挡按钮。</span>
             </div>
             <button id="run-animation-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭运行卡片动画" title="点击关闭运行卡片动画"></button>
           </div>
           <div class="run-animation-setting">
             <div class="run-animation-copy">
               <strong>待我处理会话自动展开</strong>
-              <span>默认开启：进入面板或待处理事项更新时自动展开有「等你处理 / 待你看」的卡片；关闭后尊重手动折叠。</span>
+              <span>默认开启：有「等你处理 / 待你看」时自动展开，关闭后尊重手动折叠。</span>
             </div>
             <button id="attention-auto-expand-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭待我处理会话自动展开" title="点击关闭待我处理会话自动展开"></button>
           </div>
           <div class="run-animation-setting">
             <div class="run-animation-copy">
               <strong>运行 / 需决策卡片自动上移</strong>
-              <span>默认开启：纯净模式下把「正在运行」和「需要你决策/回答」的卡片排到前面（需决策更靠前，同组内与原顺序一致），其余卡片保持稳定原序；关闭恢复原排序。</span>
+              <span>默认开启：纯净模式下「需决策」「运行中」卡片排前（组内顺序稳定），关闭恢复原序。</span>
             </div>
             <button id="boost-active-cards-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭运行或需决策卡片自动上移" title="点击关闭运行或需决策卡片自动上移"></button>
           </div>
           <div class="run-animation-setting">
             <div class="run-animation-copy">
               <strong>运行会话自动展开</strong>
-              <span>Bot 开始运行任务时自动展开会话列表，运行结束后自动收起；仍可点按“运行会话”手动切换。</span>
+              <span>开始运行时自动展开会话列表，结束后收起；仍可手动切换。</span>
             </div>
             <button id="run-auto-expand-toggle" class="bot-switch" type="button" role="switch" aria-checked="true" aria-label="关闭运行会话自动展开" title="点击关闭运行会话自动展开"></button>
           </div>
           <div class="run-animation-setting">
             <div class="run-animation-copy">
               <strong>显示已归档会话</strong>
-              <span>默认隐藏已归档的会话；开启后在工作台里找回并取消归档。归档只移出列表，不会停止或删除会话。</span>
+              <span>默认隐藏已归档会话；开启可找回/取消归档（不停止或删除会话）。</span>
             </div>
             <button id="include-archived-toggle" class="bot-switch" type="button" role="switch" aria-checked="false" aria-label="开启显示已归档会话" title="点击显示已归档会话"></button>
           </div>
           <div class="run-animation-setting">
             <div class="run-animation-copy">
               <strong>任务流转动画</strong>
-              <span>新观察到 Bot 交接或完成任务时播放纸飞机往返；关闭后不播动画，只显示短暂文字提示。</span>
+              <span>有交接或完成时播放纸飞机；关闭后只显示简短文字提示。</span>
             </div>
             <div class="run-animation-actions">
               <button id="flow-preview-btn" class="preview-flow-btn" type="button" title="播放一次纸飞机流转预览">预览流转动画</button>
@@ -7146,7 +7190,7 @@
           <div class="run-animation-setting">
             <div class="run-animation-copy">
               <strong>多列卡片布局</strong>
-              <span>默认单列；开启后，面板较宽时自动并排显示多张卡片，手机与窄侧边栏仍保持单列。</span>
+              <span>默认单列；面板较宽时并排多列，手机与窄侧栏仍单列。</span>
             </div>
             <button id="multi-column-toggle" class="bot-switch" type="button" role="switch" aria-checked="false" aria-label="开启多列卡片布局" title="点击开启多列卡片布局"></button>
           </div>
@@ -7602,6 +7646,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.72",
+          releasedAt: "2026-12-31 16:56",
+          summary: "去掉设置面板冗余「显示」标题说明块，整体压缩选项纵向间距与留白",
+          items: [
+            "删掉「显示」分组重复的标题与概括说明（下面每个选项本身已有清楚小标题，分组改用 aria-label 保留无障碍语义，功能开关一个不删）；",
+            "修正设置分组 grid 容器默认拉伸把多余空间摊进选项之间的问题，加 align-content: start；同时收紧分组内外边距、分隔线间距与正文行高（保留 12.5/11px 字号与开关本体尺寸不缩小，点击热区不变）；",
+            "适度精简设置选项的啰嗦说明文案，减少不必要折行，让窄面板和 360px 手机上一屏能看到更多选项、减少滚动。本版包含 0.9.71 对勾去框改灰等全部内容。",
+          ],
+        },
         {
           version: "0.9.71",
           releasedAt: "2026-12-31 16:49",
