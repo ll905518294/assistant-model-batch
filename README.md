@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.45</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.46</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「查看模式」只读工作台，显示「相关 BOT」（主 Bot 固定显示）与待办处理；在列表上方切到「编辑模式」可批量或单独改模型，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,11 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.46 更新
+
+- **轮询短暂故障容忍（用户 #2166）**：新增 `notePollFailure(kind, msg)` / `notePollSuccess(kind)` 与双阈值常量 `POLL_ERROR_GRACE_MS = 10000`、`POLL_ERROR_MIN_STREAK = 3`；内部仍记录 `liveError/attentionError`（诊断/悬停 title 可用），新增 `liveDisplayError/attentionDisplayError` 展示层字段，仅在连续失败时长 ≥10s 且连续失败次数 ≥3 时写入。
+- `updateWorkbenchStatusWidgets` 的 `#status-inline-alert` 与 `updateLiveSummary` 的「（重试中）」文案统一改读 `DisplayError` 展示字段；成功一轮立即清零计数与计时并自动清除横幅与重试文案，恢复后再抖失败重新计 10s 宽限，杜绝提示闪烁；原始故障信息在持续时仍真实展示（含「已保留上次数据，后台重试中」说明）和「重试」按钮。
 
 ## 0.9.45 更新
 

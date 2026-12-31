@@ -6895,6 +6895,9 @@
         attentionItems: [],
         attentionReady: false,
         attentionError: "",
+        attentionDisplayError: "",
+        attentionFailSince: 0,
+        attentionFailCount: 0,
         attentionLoading: false,
         attentionPollAt: 0,
         expandedAttentionBotIds: new Set(),
@@ -6913,6 +6916,9 @@
         sessionsError: "",
         sessionSelected: new Set(),
         liveError: "",
+        liveDisplayError: "",
+        liveFailSince: 0,
+        liveFailCount: 0,
         liveEnabled: true,
         liveReady: false,
         livePollInFlight: false,
@@ -6998,6 +7004,15 @@
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
         {
+          version: "0.9.46",
+          releasedAt: "2026-12-31 08:48",
+          summary: "轮询短暂故障静默重试宽限，持续失败才轻提示且恢复自动消失",
+          items: [
+            "新增轮询短暂故障容忍：运行会话或待办的偶发读取失败（比如抖几秒就恢复的）不再立刻弹出「运行状态读取失败」横幅，也不再改动顶部状态摘要文字——保留最后一次成功数据、在后台静默重试，界面保持稳定不闪；",
+            "双门槛防打扰：只有连续失败持续满 10 秒且连续失败满 3 次，才在列表上方显示轻量非打断提示（明确写明已保留上次数据、后台重试中），顶部摘要同时显示「（重试中）」方便知情，持续故障期间提示稳定不反复闪烁，真实持久问题仍可发现；",
+            "自动恢复与防反复闪：任何一轮读取成功后立即清零失败计数与计时、自动收起提示条并恢复摘要原样；恢复后再次短抖失败会重新计算 10 秒宽限，不会失败/恢复交替导致横幅来回跳。",
+          ],
+        },        {
           version: "0.9.45",
           releasedAt: "2026-12-31 08:43",
           summary: "版本号纯文字无边框无底，更新小红点提示并记录发布时间",
@@ -7717,11 +7732,39 @@
         return "";
       }
 
+      const POLL_ERROR_GRACE_MS = 10000;
+      const POLL_ERROR_MIN_STREAK = 3;
+
+      function notePollFailure(kind, message) {
+        const prefix = kind === "live" ? "live" : "attention";
+        const now = Date.now();
+        if (!state[`${prefix}FailSince`]) state[`${prefix}FailSince`] = now;
+        state[`${prefix}FailCount`] = (state[`${prefix}FailCount`] || 0) + 1;
+        const rawKey = `${prefix}Error`;
+        const dispKey = `${prefix}DisplayError`;
+        state[rawKey] = message;
+        if (
+          now - state[`${prefix}FailSince`] >= POLL_ERROR_GRACE_MS
+          && state[`${prefix}FailCount`] >= POLL_ERROR_MIN_STREAK
+        ) {
+          state[dispKey] = message;
+        }
+      }
+
+      function notePollSuccess(kind) {
+        const prefix = kind === "live" ? "live" : "attention";
+        state[`${prefix}Error`] = "";
+        state[`${prefix}DisplayError`] = "";
+        state[`${prefix}FailSince`] = 0;
+        state[`${prefix}FailCount`] = 0;
+      }
+
       async function pollLiveSessions() {
         if (!state.liveEnabled) return;
         if (!window.space?.sessions?.list) {
           state.liveReady = true;
           state.liveError = "当前 Mira 不支持读取运行状态";
+          state.liveDisplayError = state.liveError;
           state.liveSessions = [];
           renderLiveState();
           return;
@@ -7735,9 +7778,9 @@
           const got = await space.sessions.list({ limit: 100 });
           const data = got?.data && typeof got.data === "object" ? got.data : got;
           if (got?.ok === false) {
-            state.liveError = got?.error?.message || "无法读取运行状态";
+            notePollFailure("live", got?.error?.message || "无法读取运行状态");
           } else {
-            state.liveError = "";
+            notePollSuccess("live");
             const allLive = sanitizeLiveSessions(data?.sessions || []);
             const liveByKey = new Map(
               allLive.map((session) => [session.sessionKey, session]),
@@ -7789,7 +7832,7 @@
           state.liveReady = true;
           renderLiveState();
         } catch (error) {
-          state.liveError = serviceErrorText(error);
+          notePollFailure("live", serviceErrorText(error));
           state.liveReady = true;
           renderLiveState();
         } finally {
@@ -8466,9 +8509,9 @@
             data = unwrapServiceResult(got);
           }
           if (got?.isError || data?.ok === false) {
-            state.attentionError = data?.message || "无法读取待处理事项";
+            notePollFailure("attention", data?.message || "无法读取待处理事项");
           } else {
-            state.attentionError = "";
+            notePollSuccess("attention");
             state.sessionQueues = data.sessionQueues && typeof data.sessionQueues === "object"
               ? data.sessionQueues
               : state.sessionQueues;
@@ -8490,7 +8533,7 @@
             applyAttentionAutoExpand(false);
           }
         } catch (error) {
-          state.attentionError = serviceErrorText(error);
+          notePollFailure("attention", serviceErrorText(error));
         } finally {
           state.attentionLoading = false;
           state.attentionReady = true;
@@ -12437,7 +12480,7 @@
         if (state.liveEnabled) {
           if (!state.liveReady) {
             text = "正在读取运行状态";
-          } else if (state.liveError) {
+          } else if (state.liveDisplayError) {
             text = state.liveSessions.length
               ? `运行中会话 ${counts.running}（重试中）`
               : "运行状态未知";
@@ -12774,8 +12817,8 @@
         const alertBox = $("status-inline-alert");
         if (alertBox) {
           const messages = [];
-          if (state.attentionError) messages.push(`待办读取失败：${state.attentionError}`);
-          if (state.liveError) messages.push(`运行状态读取失败：${state.liveError}`);
+          if (state.attentionDisplayError) messages.push(`待办持续读取失败：${state.attentionDisplayError}（已保留上次数据，后台重试中）`);
+          if (state.liveDisplayError) messages.push(`运行状态持续读取失败：${state.liveDisplayError}（已保留上次数据，后台重试中）`);
           alertBox.hidden = messages.length === 0;
           $("status-inline-alert-text").textContent = messages.join("；");
         }
@@ -14367,7 +14410,7 @@
           state.liveSessions = (Array.isArray(data.liveSessions) ? data.liveSessions : [])
             .filter((session) => isActiveLiveSession(session));
           state.liveReady = Array.isArray(data.liveSessions);
-          state.liveError = "";
+          notePollSuccess("live");
           state.sessionItems = data.sessionItems && typeof data.sessionItems === "object"
             ? data.sessionItems
             : {};

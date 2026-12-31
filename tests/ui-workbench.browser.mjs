@@ -691,12 +691,12 @@ export async function runWorkbenchBrowserTest(page, { screenshotPath = "" } = {}
     assert.ok(row.inputW >= 50 && row.btnW >= 32 && row.btnW <= 50, JSON.stringify(row));
   }
 
-  // 7) 待办读取失败：顶部轻量提示条出现、已有待办保留、点「重试」恢复后提示消失
+  // 7) 待办持续读取失败（越过宽限期与次数门槛）：顶部轻量提示条出现、已有待办保留、点「重试」恢复后提示消失
   await page.cdp("Emulation.setDeviceMetricsOverride", {
     width: 1100, height: 900, deviceScaleFactor: 1, mobile: false,
   });
   await page.evaluate(() => { window.testState.attentionFail = true; });
-  await page.waitForSelector("#status-inline-alert:not([hidden])", { timeout: 12000 });
+  await page.waitForSelector("#status-inline-alert:not([hidden])", { timeout: 24000 });
   const duringFail = await page.evaluate(() => ({
     text: document.querySelector("#status-inline-alert-text").textContent,
     unknownPills: [...document.querySelectorAll(".run-pill")].filter((p) => p.textContent.includes("状态未知")).length,

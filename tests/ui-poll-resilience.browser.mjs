@@ -5,7 +5,7 @@ export async function runPollResilienceBrowserTest(page) {
   const html = await readFile(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
   const now = Date.now();
   const snapshot = {
-    ok: true, canEdit: true, snapshotId: "poll-res", pluginVersion: "0.9.34", pluginMode: "local", supersededSessionKeys: [],
+    ok: true, canEdit: true, snapshotId: "poll-res", pluginVersion: "0.9.46", pluginMode: "local", supersededSessionKeys: [],
     assistants: [
       { id: "matrix", name: "Mira Bot", agent: "codex", model: "m1", effort: "high", runnable: true, credit: "account", uid: "ai-matrix", face: "mira" },
       { id: "dev", name: "产品研发与维护团队", agent: "codex", model: "m1", effort: "high", runnable: true, credit: "account", uid: "ai-dev", face: "star" },
@@ -46,6 +46,7 @@ export async function runPollResilienceBrowserTest(page) {
       sessions: {
         watch: (cb) => { window.testState.watchCb = cb; }, avatar: async () => null,
         list: async () => {
+          window.testState.livePolls = (window.testState.livePolls || 0) + 1;
           if (window.testState.liveFail) return { ok: false, error: { message: "模拟运行超时" } };
           return { ok: true, data: { sessions: structuredClone(window.testState.live) } };
         },
@@ -202,22 +203,73 @@ export async function runPollResilienceBrowserTest(page) {
   });
   assert.ok(offsets.num >= 8 && offsets.num <= 20 && Math.abs(offsets.num - offsets.noNum) <= 3, `uniform color-bar title alignment: ${JSON.stringify(offsets)}`);
 
-  // 3) 会话列表偶发失败保留运行现场 + 顶部提示可重试恢复
-  await page.evaluate(() => { window.testState.liveFail = true; window.testState.watchCb?.(); });
-  await page.waitForSelector("#status-inline-alert:not([hidden])", { timeout: 6000 });
-  const duringLiveFail = await page.evaluate(() => ({
+  // 3) 短暂故障容忍：A 短暂失败恢复不提示；B 持续失败满 10s 且 >=3 次才提示且稳定；C 恢复自动清除并重置宽限
+  await page.evaluate(() => {
+    const realNow = Date.now.bind(Date);
+    let offset = 0;
+    Date.now = () => realNow() + offset;
+    window.__clock = { advance: (ms) => { offset += ms; } };
+  });
+  const liveAttempt = async (advanceMs) => {
+    const before = await page.evaluate(() => window.testState.livePolls || 0);
+    if (advanceMs) await page.evaluate((ms) => window.__clock.advance(ms), advanceMs);
+    await page.evaluate(() => window.testState.watchCb?.());
+    await page.waitForFunction((n) => (window.testState.livePolls || 0) > n, before, { timeout: 5000 });
+    await new Promise((r2) => setTimeout(r2, 120));
+  };
+
+  // A. 短暂失败（约 4.5 秒）后恢复：横幅始终不出现、摘要不变、上次数据保留
+  await page.evaluate(() => { window.testState.liveFail = true; });
+  await liveAttempt(0);
+  await liveAttempt(3000);
+  const briefState = await page.evaluate(() => ({
+    alertHidden: document.querySelector("#status-inline-alert").hidden,
     sRunVisible: Boolean(document.querySelector('.run-sessions-row[data-session-key="s-run"]')),
     sNonumVisible: Boolean(document.querySelector('.run-sessions-row[data-session-key="s-nonum"]')),
     summary: document.querySelector("#bot-summary").textContent,
-    alertText: document.querySelector("#status-inline-alert-text").textContent,
   }));
-  assert.ok(duringLiveFail.sRunVisible && duringLiveFail.sNonumVisible, `live rows retained on transient failure: ${JSON.stringify(duringLiveFail)}`);
-  assert.ok(duringLiveFail.summary.includes("运行中会话 2"), `summary keeps last known run count: ${duringLiveFail.summary}`);
-  assert.ok(duringLiveFail.alertText.includes("模拟运行超时"), duringLiveFail.alertText);
+  assert.equal(briefState.alertHidden, true, "transient failures do NOT show banner within grace");
+  assert.ok(briefState.sRunVisible && briefState.sNonumVisible, "transient failure keeps last good session rows");
+  assert.ok(!briefState.summary.includes("重试中") && !briefState.summary.includes("运行状态未知"), `summary stays calm in grace: ${briefState.summary}`);
   await page.evaluate(() => { window.testState.liveFail = false; });
-  await page.evaluate(() => document.querySelector("#status-inline-retry").click());
+  await liveAttempt(1500);
+  assert.equal(await page.evaluate(() => document.querySelector("#status-inline-alert").hidden), true, "still no banner after brief recovery");
+
+  // 防交替闪：恢复后再抖 1 次短失败也不弹
+  await page.evaluate(() => { window.testState.liveFail = true; });
+  await liveAttempt(800);
+  assert.equal(await page.evaluate(() => document.querySelector("#status-inline-alert").hidden), true, "post-recovery short blip does not re-show banner");
+  await page.evaluate(() => { window.testState.liveFail = false; });
+  await liveAttempt(500);
+
+  // B. 持续失败：5s/2 次仍不弹，满 10s 且第 3 次连续失败才出现轻量提示且保留数据；持续期不闪
+  await page.evaluate(() => { window.testState.liveFail = true; });
+  await liveAttempt(0);
+  await liveAttempt(5000);
+  assert.equal(await page.evaluate(() => document.querySelector("#status-inline-alert").hidden), true, "2 failures over 5s still inside grace");
+  await liveAttempt(5500);
+  await page.waitForSelector("#status-inline-alert:not([hidden])", { timeout: 5000 });
+  const persistentInfo = await page.evaluate(() => ({
+    text: document.querySelector("#status-inline-alert-text").textContent,
+    rowsKept: document.querySelectorAll('.run-sessions-row[data-session-key="s-run"], .run-sessions-row[data-session-key="s-nonum"]').length,
+    summary: document.querySelector("#bot-summary").textContent,
+  }));
+  assert.ok(persistentInfo.text.includes("模拟运行超时") && persistentInfo.text.includes("运行状态"), `persistent banner real reason: ${persistentInfo.text}`);
+  assert.equal(persistentInfo.rowsKept, 2, "persistent failure still keeps last good data rows");
+  assert.ok(persistentInfo.summary.includes("重试中"), `summary shows persistent retry hint: ${persistentInfo.summary}`);
+  await liveAttempt(3000);
+  assert.equal(await page.evaluate(() => document.querySelector("#status-inline-alert").hidden), false, "banner stays steady during ongoing outage");
+
+  // C. 恢复成功一轮后自动清除提示与摘要重试字样（保持时钟单调不跳回）
+  await page.evaluate(() => { window.testState.liveFail = false; });
+  await liveAttempt(2500);
   await page.waitForFunction(() => document.querySelector("#status-inline-alert").hidden, undefined, { timeout: 5000 });
-  assert.equal(await page.evaluate(() => document.querySelectorAll(".run-sessions-row").length >= 2), true);
+  const recoveredInfo = await page.evaluate(() => ({
+    summary: document.querySelector("#bot-summary").textContent,
+    rows: document.querySelectorAll(".run-sessions-row").length,
+  }));
+  assert.ok(!recoveredInfo.summary.includes("重试中") && recoveredInfo.summary.includes("运行中会话 2"), `summary restored after recovery: ${recoveredInfo.summary}`);
+  assert.ok(recoveredInfo.rows >= 2);
 
   // 4) 看板接口瞬时失败：短暂退避不连打坏接口、保留旧进度，恢复后自动更新
   await page.waitForFunction(() => document.querySelector('.run-sessions-row[data-session-key="s-run"] .run-doing-text')?.textContent === "第一版进展", undefined, { timeout: 6000 });
