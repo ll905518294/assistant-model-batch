@@ -41,6 +41,7 @@ import {
   sessionStatusOf,
   sessionFlowsForSessionKeys,
   sessionRangeMs,
+  sessionRangeHoursMs,
   setAssistantEnabled,
   syncSessionModel,
   toolConcurrencyLane,
@@ -2133,6 +2134,108 @@ async function testSessionRangeIsRequired() {
   assert.equal(writes.length, 0);
 }
 
+async function testSessionRangeHoursSlider() {
+  assert.equal(sessionRangeHoursMs(0.1), 6 * 60 * 1000);
+  assert.equal(sessionRangeHoursMs(0.3), 18 * 60 * 1000);
+  assert.equal(sessionRangeHoursMs(0.5), 30 * 60 * 1000);
+  assert.equal(sessionRangeHoursMs(1), 60 * 60 * 1000);
+  assert.equal(sessionRangeHoursMs(24), 24 * 60 * 60 * 1000);
+  for (const bad of [0, -1, 0.09, 24.01, 25, NaN, Infinity, "abc", "", null, undefined, false]) {
+    assert.equal(sessionRangeHoursMs(bad), 0, `invalid hours ${String(bad)} must be rejected`);
+  }
+  assert.equal(sessionRangeMs(0.5), 30 * 60 * 1000);
+  assert.equal(sessionRangeMs("30m"), 30 * 60 * 1000);
+  assert.equal(sessionRangeMs("10m"), 10 * 60 * 1000);
+
+  const now = Date.now();
+  const edgeCli = makeFakeCli(
+    [makeAssistant()],
+    [
+      makeSession({ sessionKey: "s-min-exact", model: "old/model", updatedAt: now - 6 * 60 * 1000 }),
+      makeSession({ sessionKey: "s-min-out", model: "old/model", updatedAt: now - 6 * 60 * 1000 - 10000 }),
+      makeSession({ sessionKey: "s-max-exact", model: "old/model", updatedAt: now - 24 * 60 * 60 * 1000 }),
+      makeSession({ sessionKey: "s-max-out", model: "old/model", updatedAt: now - 24 * 60 * 60 * 1000 - 10000 }),
+    ],
+  );
+  const edgeSnapshot = await snapshotFrom(edgeCli);
+  const edgeCurrent = await edgeCli.runJson(["--port", "4970", "call", "chatAssistants", "--args", "{}"]);
+  const edgeAssistants = edgeCurrent.frames[0].assistants;
+  const exact = preflightSessionUpdates(
+    edgeSnapshot,
+    edgeAssistants,
+    [{ id: "matrix", model: "gpt-6.2-sol" }],
+    [
+      { sessionKey: "s-min-exact" },
+      { sessionKey: "s-min-out" },
+      { sessionKey: "s-max-exact" },
+      { sessionKey: "s-max-out" },
+    ],
+    { rangeMs: sessionRangeHoursMs(0.1), now },
+  );
+  assert.deepEqual(exact.plans.map((p) => p.sessionKey), ["s-min-exact"]);
+  assert.deepEqual(
+    exact.skipped.filter((s) => s.code === "session-out-of-range").map((s) => s.sessionKey),
+    ["s-min-out", "s-max-exact", "s-max-out"],
+  );
+  const exact24 = preflightSessionUpdates(
+    edgeSnapshot,
+    edgeAssistants,
+    [{ id: "matrix", model: "gpt-6.2-sol" }],
+    [{ sessionKey: "s-max-exact" }, { sessionKey: "s-max-out" }],
+    { rangeMs: sessionRangeHoursMs(24), now },
+  );
+  assert.deepEqual(exact24.plans.map((p) => p.sessionKey), ["s-max-exact"]);
+  assert.deepEqual(exact24.skipped.map((s) => s.sessionKey), ["s-max-out"]);
+
+  for (const [hours, withinMin, outsideMin] of [
+    [0.1, 5, 8],
+    [0.5, 25, 35],
+    [2, 110, 130],
+    [24, 23.5 * 60, 24.5 * 60],
+  ]) {
+    const cli = makeFakeCli(
+      [makeAssistant()],
+      [
+        makeSession({ sessionKey: `codex:in-${hours}`, model: "old/model", updatedAt: Date.now() - withinMin * 60 * 1000 }),
+        makeSession({ sessionKey: `codex:out-${hours}`, model: "old/model", updatedAt: Date.now() - outsideMin * 60 * 1000 }),
+      ],
+    );
+    const snapshot = await snapshotFrom(cli);
+    const result = await applyUpdates(cli, {
+      port: 4970,
+      snapshot,
+      updates: [],
+      sessionUpdates: [{ sessionKey: `codex:in-${hours}` }, { sessionKey: `codex:out-${hours}` }],
+      sessionRangeHours: hours,
+    });
+    assert.equal(result.ok, true, `apply with hours=${hours} ok`);
+    assert.equal(result.sessionApplied, 1, `hours=${hours} applies within-window session`);
+    assert.equal(result.sessionSkipped, 1, `hours=${hours} skips outside-window session`);
+    assert.equal(cli.sessions.find((s) => s.sessionKey === `codex:in-${hours}`).model, "group/mg-dgz");
+    assert.equal(cli.sessions.find((s) => s.sessionKey === `codex:out-${hours}`).model, "old/model");
+  }
+
+  for (const badHours of [0, -0.5, 0.05, 24.5, 30, NaN, Infinity]) {
+    const cli = makeFakeCli(
+      [makeAssistant()],
+      [makeSession({ sessionKey: "codex:guard", model: "old/model" })],
+    );
+    const snapshot = await snapshotFrom(cli);
+    const result = await applyUpdates(cli, {
+      port: 4970,
+      snapshot,
+      updates: [],
+      sessionUpdates: [{ sessionKey: "codex:guard" }],
+      sessionRangeHours: badHours,
+      sessionRange: "1h",
+    });
+    assert.equal(result.ok, false, `out-of-range hours ${String(badHours)} must fail`);
+    assert.equal(result.problems[0].code, "session-range-required");
+    assert.equal(cli.sessions[0].model, "old/model");
+    assert.equal(cli.calls.some((args) => args.includes("setSessionModel")), false);
+  }
+}
+
 async function testSetAssistantEnabled() {
   const cli = makeFakeCli([
     makeAssistant(),
@@ -2501,6 +2604,7 @@ await testChangedSessionIsSkippedNotOverwritten();
 await testSessionRangeBoundariesAndUnknownTime();
 await testApplyRechecksSessionRange();
 await testSessionRangeIsRequired();
+await testSessionRangeHoursSlider();
 await testSetAssistantEnabled();
 
 function makeTriageCli({ pending = [], onAct } = {}) {

@@ -13,7 +13,7 @@
 - 用简体中文写提交信息、说明和用户可见文案；代码标识符保留英文。页面文案沿用现有中文风格，`plugin.json` 保留中英文元数据。
 - 修改后运行与改动最相关的验证：
   - `node tests/bridge-core.test.mjs` 和 `node tests/bridge-inbox.test.mjs`
-  - UI 改动运行对应隔离浏览器回归：`tests/ui-run-actions.browser.mjs`、`tests/ui-flow-view.browser.mjs`、`tests/ui-refresh-cache.browser.mjs`、`tests/ui-run-status-sync.browser.mjs`、`tests/ui-version-info.browser.mjs`、`tests/ui-flow-motion.browser.mjs`、`tests/ui-layout-look.browser.mjs`、`tests/ui-workbench.browser.mjs`、`tests/ui-inbox-workbench.browser.mjs`、`tests/ui-session-tools.browser.mjs`、`tests/ui-merge-status.browser.mjs`、`tests/ui-poll-resilience.browser.mjs`、`tests/ui-density-modes.browser.mjs`、`tests/ui-topic-nav.browser.mjs`、`tests/ui-error-summary.browser.mjs`、`tests/ui-ack-pinned.browser.mjs`、`tests/ui-card-zones.browser.mjs`、`tests/ui-pure-mode.browser.mjs`、`tests/ui-quality-races.browser.mjs`、`tests/ui-tag-placement.browser.mjs`、`tests/ui-width-stability.browser.mjs`、`tests/ui-bottom-toast.browser.mjs`、`tests/ui-pending-filter.browser.mjs`、`tests/ui-item-bar-route.browser.mjs`、`tests/ui-reply-and-expand.browser.mjs`、`tests/ui-unbound-sessions.browser.mjs`、`tests/ui-boost-cards.browser.mjs`、`tests/ui-attention-brief.browser.mjs`、`tests/ui-defect-regressions.browser.mjs`（官方入口 `tests/run-ui-browser-tests.mjs` 已含全部 29 套；在 ego-browser nodejs 中运行时用动态 `await import("file:///…/tests/run-ui-browser-tests.mjs")` 加载，不要直接用 stdin 管道跑该文件，否则相对模块路径解析失败）
+  - UI 改动运行对应隔离浏览器回归：`tests/ui-run-actions.browser.mjs` 至 `tests/ui-defect-regressions.browser.mjs` 及 `tests/ui-session-sync-slider.browser.mjs`（官方入口 `tests/run-ui-browser-tests.mjs` 的 `CASES` 清单为唯一全集；在 ego-browser nodejs 中运行时用动态 `await import("file:///…/tests/run-ui-browser-tests.mjs")` 加载，不要直接用 stdin 管道跑该文件，否则相对模块路径解析失败）
   - `mirasim-publish plugin check .`
 - 需要更新可安装包时运行 `mirasim-publish plugin pack . dist-plugin`；不要手改 `dist-plugin`。
 - 新增或修改桥接逻辑必须补 `tests/bridge-core.test.mjs` 的隔离测试，使用假 CLI/假会话；不要对真实用户会话调用 `setSessionModel`、`apply_batch` 或 `sync_session_model`。
@@ -50,6 +50,7 @@
 
 - **显示密度约定（0.9.43）**：`state.displayDensity` 默认 `"detail"`，存 `assistant-model-batch.display-density.v1`；切换靠 `body.density-compact` CSS 类（`updateDisplayDensityUi` 挂在 `updateWorkbenchStatusWidgets` 内），不要为切密度重建行或改动 `inboxView`/`expanded*Sets`/轮询计时器。精简模式用 `display: contents` 拍平标题/状态容器并指定 `order`，`titleText` 点击监听器只在 `body.density-compact` 时打开会话，详情卡用 `flex: 0 0 100%` 换行展开；编辑模式下行按钮组保持可见换行。
 
+- **会话模型同步滑杆约定（0.9.79 起、0.9.80 放开纯净模式）**：`#settings-sync-section` 在纯净与编辑模式均显示（禁止恢复 `body:not(.edit-mode) #settings-sync-section { display:none }`）；纯净模式隐藏 `.session-sync-list-head` / `#session-sync-list` / `#session-sync-count` 并显示「在编辑模式应用模型时…」说明，`toggle.disabled` 在纯净模式不因 `all.length===0` 禁用。总开关 `state.sessionSync` 持久化于 `assistant-model-batch.session-sync-enabled.v1`（默认 true，`load` 不得重置）。滑杆部分约定：设置「同步」组开关文案固定为「同步更新近期活跃会话模型」（`#session-sync-label`），时间范围用 `<input type="range" id="session-range" min="0.1" max="24" step="0.1">` 替代旧 10m/30m/1h `<select>`；`state.sessionRangeHours` 存数值小时（默认 0.5，用 `normalizeSessionRangeHours` 钳制 0.1–24 并四舍五入到 0.1 步进），持久化于 `space.storage` 键 `assistant-model-batch.session-range-hours.v1`（`{version:1, hours}`，`loadSessionRangeHours` 在 boot 与 `runStorageWatchSync` 调用、纳入 `preferenceSignature`），未保存（null）时才回默认 0.5，旧字符串档 `"10m"/"30m"/"1h"` 分别映射为 0.2/0.5/1；`load({preserveSelection:false})` 禁止重置 `sessionRangeHours`。`apply_batch` 传数值 `sessionRangeHours`（桥接 `sessionRangeHoursMs` 校验 0.1–24 并算 `Math.round(h*3600000)` 毫秒，越界返回 0 触发 `session-range-required`），旧 `sessionRange` 字符串仅作兼容；前端 `sessionInRange` 用同一小时数计算窗口。
 - **向下展开按钮最右约定（0.9.77）**：所有行级向下展开箭头都放在该行操作组的最右侧——`.attention-brief-toggle` 在 `.attention-doing` 内 DOM 位于 `.attention-doing-actions`（对勾 `ackWrap`）之后，与「话题/会话」右边缘对齐；精简模式用 `order:7; margin:0 0 0 auto` 贴行最右。运行行 `.detail-toggle` 在 `.run-extra-actions` 内固定排在 `.run-error-ack-btn` 与 `.merged-ack-btn` 之后（`updateRunRow` 用 `tailOrder` 光标原位校正顺序，仅在顺序错位时 `insertBefore`，避免轮询搬动正确节点吞点击）。
 
 ## 项目结构
@@ -137,7 +138,7 @@
 
 ## 会话同步的约定
 
-- 默认勾选“同步更新近期活跃会话”，并预选最近 30 分钟内模型不同的候选会话；用户可取消总开关或逐个取消。默认范围“最近 30 分钟”，可改“最近 10 分钟”或“最近 1 小时”，不提供不限时间的全历史范围。
+- 默认勾选“同步更新近期活跃会话模型”，并预选时间范围内模型不同的候选会话；用户可取消总开关或逐个取消。时间范围为滑杆（`#session-range` `type=range`）0.1–24 小时、步进 0.1 小时、默认 0.5 小时（30 分钟），不提供不限时间的全历史范围。
 - 同步开关、当前配置提示、时间范围与候选会话列表只放在右上角设置面板；主界面底部不显示同步勾选和配置提示。
 - 只预选时间范围内、所选执行 Bot 名下且目标模型真实不同的任务；时间不可确认的会话不纳入。切换范围、增减勾选、改 Bot/模型时实时显示“预计更新 N 条”，只计实际会变化且已勾选的会话。
 - 每个会话写它**执行 Bot** 的目标模型；不同 Bot 写不同模型。未勾选的会话保留原模型；模型已经一致的会话跳过。
@@ -168,7 +169,7 @@
 
 - 小圆角、轻边框：控件约 4px、卡片/浮层约 6px；禁止 999px 胶囊大圆角、厚重大边框和大面积白底圆角按钮框；头像和状态小圆点保持圆形。
 - 运行会话行的跳转按钮统一使用「话题」「会话」文案：有任务卡片位置时显示「话题」，点击仍打开任务话题卡片，`title` 可保留“打开任务话题”的完整说明；普通会话只显示「会话」。两者统一浅色中性样式与点击热区，彼此不再一蓝一白；保留键盘 `focus-visible`，不残留鼠标点击焦点蓝框。只有强调动作（如“同步此模型”）和状态语义（等待橙/报错红）使用强调色。
-- 标题栏左侧用插件自身品牌 SVG（`#brand-mark`），右侧顺序为搜索、指南、`#refresh` 刷新图标按钮、设置齿轮（设置使用传统齿轮 SVG）。设置面板集中放同步设置（仅编辑模式显示）与显示开关，底部显示当前版本与运行方式。
+- 标题栏左侧用插件自身品牌 SVG（`#brand-mark`），右侧顺序为搜索、指南、`#refresh` 刷新图标按钮、设置齿轮（设置使用传统齿轮 SVG）。设置面板集中放同步设置（纯净与编辑模式均显示，纯净模式只显示开关、滑杆与说明）与显示开关，底部显示当前版本与运行方式。
 - 行首前缀（0.9.39 起替代 48px 编号块）：统一 `.tree-bar-chip`（槽宽 8px、高 20px、`flex: 0 0 8px`，内部 `.tree-bar-line` 4×18px 圆角 2px）。`kind-item`（事项，蓝 `#5b8def`）保留兼容类 `.run-item-chip`，`kind-session`（会话/任务记录，青绿 `#3fb39a`）保留 `.run-task-chip`；所有会话行与待办行都渲染竖线不空占位，标题统一左对齐；不显示数字文本，`dataset.ref` / `title` / `aria-label` 存完整编号，详情卡 `.detail-tags` 加 `refTagLabel()` 编号标签，竖线可点击打开对应话题/会话。
 - `#guide-overlay` 用 `setGuideTab("concepts" | "model")` 双标签：默认打开 `#guide-pane-concepts`（Bot/任务/事项/会话/Triage 与 T 号、# 任务记录号关系图解），模型教程在 `#guide-pane-model`（隐藏时不可参与主界面选择器断言）。
 - 工具栏 `.list-toolbar` 左组 `#mode-switch` 为「纯净模式 / 编辑模式」双标签（`#view-mode-toggle` 文案恒为「纯净模式」、`#edit-mode-toggle` 经 `setEditMode` 互斥切换，`state.editMode` 每次打开默认 false 不持久化）；0.9.41 起已移除 `#bot-scope-row`（全部 BOT / 相关 BOT）与 `bot-scope.v1`，0.9.61 起卡片范围完全由 `#inbox-view-bar`（全部/待处理/进行中/已延后/已处理）决定，不要再加回 `bot-scope-*` 控件或主 Bot 强制固定显示旧规则。非编辑隐藏模型配置行、`.action-row`（除纯净模式仍显示的操作入口外按 `body:not(.edit-mode) .action-row { display:none }` 规则）、卡片启停开关与拖动把手。读取失败用 `#status-inline-alert` 单条提示 + 重试，不给每卡挂「状态未知」pill。
