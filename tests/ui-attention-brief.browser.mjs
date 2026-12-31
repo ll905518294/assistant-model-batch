@@ -14,7 +14,7 @@ function makeFixture() {
     ok: true,
     canEdit: true,
     snapshotId: "attention-brief-snap",
-    pluginVersion: "0.9.75",
+    pluginVersion: "0.9.77",
     pluginMode: "local",
     supersededSessionKeys: [],
     assistants: [
@@ -34,7 +34,7 @@ function makeFixture() {
   const items = [
     {
       id: "fyi-a",
-      title: "补齐事项标签跳转",
+      title: "补齐事项标签跳转并验证超长高亮卡片标题在窄屏与手机端下展开按钮仍固定在最右侧不挤压标签",
       summary: LONG_SUMMARY,
       oneLineSummary: "已改完并本机安装验证",
       whoUid: "ai-dev",
@@ -196,6 +196,13 @@ export async function runAttentionBriefBrowserTest(page, { screenshotDir = "" } 
       toggleVisible: r.width >= 18 && r.height >= 18,
       expanded: btn.getAttribute("aria-expanded"),
       inlineAck: Boolean(row.querySelector(".attention-inline-ack")),
+      briefLeft: r.left,
+      briefRight: r.right,
+      briefWidth: r.width,
+      briefHeight: r.height,
+      ackRight: row.querySelector(".attention-inline-ack").getBoundingClientRect().right,
+      rowRight: row.getBoundingClientRect().right,
+      sessionBtnRight: row.querySelector(".run-actions .run-open-btn:last-child").getBoundingClientRect().right,
       handle: Boolean(row.querySelector(".attention-handle")),
       input: Boolean(row.querySelector(".attention-reply-input")),
       askHasDefaultInput: Boolean(document.querySelector(sel("ask-1") + " .attention-handle .attention-reply-input")),
@@ -210,6 +217,22 @@ export async function runAttentionBriefBrowserTest(page, { screenshotDir = "" } 
   assert.equal(initial.input, false);
   assert.equal(initial.askHasDefaultInput, true);
   assert.equal(initial.askHasBriefToggle, false);
+  assert.ok(initial.briefLeft > initial.ackRight + 2, `展开箭头应在对勾右侧而非左侧: ${JSON.stringify(initial)}`);
+  assert.ok(Math.abs(initial.briefRight - initial.rowRight) <= 1, `展开箭头应贴行右边缘: ${JSON.stringify(initial)}`);
+  assert.ok(Math.abs(initial.briefRight - initial.sessionBtnRight) <= 1, `展开箭头右边缘应与「会话」按钮对齐: ${JSON.stringify(initial)}`);
+  assert.ok(initial.briefWidth >= 20 && initial.briefHeight >= 20, "点击热区尺寸保持 20×20");
+
+  // 1b) 键盘可达性：焦点可达 + Enter 展开/收起 + 焦点保持
+  await page.evaluate(() => document.querySelector('.attention-row[data-attention-id="fyi-b"] .attention-brief-toggle').focus());
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(`${rowSel("fyi-b")} .attention-brief-card`);
+  const kbOpen = await page.evaluate(() => {
+    const btn = document.querySelector('.attention-row[data-attention-id="fyi-b"] .attention-brief-toggle');
+    return { expanded: btn.getAttribute("aria-expanded"), focused: document.activeElement === btn };
+  });
+  assert.deepEqual(kbOpen, { expanded: "true", focused: true });
+  await page.keyboard.press("Enter");
+  await page.waitForFunction((s) => !document.querySelector(s + " .attention-brief-card"), rowSel("fyi-b"));
 
   // 2) 展开后向下显示完整概况、身份提示与判断操作
   await page.click(`${rowSel("fyi-a")} .attention-brief-toggle`);
@@ -308,9 +331,14 @@ export async function runAttentionBriefBrowserTest(page, { screenshotDir = "" } 
       btnVisible: getComputedStyle(btn).display !== "none" && br.width >= 18,
       cardWidth: cr.width,
       cardBelow: cr.top >= row.querySelector(".attention-title").getBoundingClientRect().bottom - 1,
+      briefRight: br.right,
+      rowRight: row.getBoundingClientRect().right,
+      actionsRight: row.querySelector(".run-actions").getBoundingClientRect().right,
     };
   });
   assert.equal(compactState.btnVisible, true, "精简模式下展开箭头必须可见");
+  assert.ok(Math.abs(compactState.briefRight - compactState.rowRight) <= 1.5, `精简模式箭头也应贴行最右: ${JSON.stringify(compactState)}`);
+  assert.ok(compactState.briefRight >= compactState.actionsRight - 0.5, `精简模式箭头不早于话题/会话: ${JSON.stringify(compactState)}`);
   assert.ok(compactState.cardWidth > 180, `精简模式展开卡应有足够宽度，实际 ${compactState.cardWidth}`);
   assert.equal(compactState.cardBelow, true);
 
@@ -320,7 +348,8 @@ export async function runAttentionBriefBrowserTest(page, { screenshotDir = "" } 
   await page.waitForSelector(`${rowSel("fyi-a")} .attention-brief-card`);
   const mobileLayout = await page.evaluate(() => {
     const sel = (id) => '.attention-row[data-attention-id="' + id + '"]';
-    const card = document.querySelector(sel("fyi-a") + " .attention-brief-card");
+    const row = document.querySelector(sel("fyi-a"));
+    const card = row.querySelector(".attention-brief-card");
     const cr = card.getBoundingClientRect();
     const input = card.querySelector(".attention-reply-input").getBoundingClientRect();
     return {
@@ -329,11 +358,18 @@ export async function runAttentionBriefBrowserTest(page, { screenshotDir = "" } 
       cardLeft: cr.left,
       cardRight: cr.right,
       inputRight: input.right,
+      briefRight: document.querySelector(sel("fyi-a") + " .attention-brief-toggle").getBoundingClientRect().right,
+      briefLeft: document.querySelector(sel("fyi-a") + " .attention-brief-toggle").getBoundingClientRect().left,
+      ackRight: document.querySelector(sel("fyi-a") + " .attention-inline-ack").getBoundingClientRect().right,
+      rowRight: row.getBoundingClientRect().right,
     };
   });
   assert.ok(mobileLayout.cardLeft >= 0 && mobileLayout.cardRight <= 360.5, `360px 卡片越界: ${JSON.stringify(mobileLayout)}`);
   assert.ok(mobileLayout.inputRight <= mobileLayout.cardRight + 0.5, `360px 输入框超出卡片: ${JSON.stringify(mobileLayout)}`);
   assert.ok(mobileLayout.docScrollWidth <= 361, `360px 页面横向溢出: ${mobileLayout.docScrollWidth}`);
+  assert.ok(mobileLayout.briefLeft > mobileLayout.ackRight + 2, `360px 箭头仍应在对勾右侧: ${JSON.stringify(mobileLayout)}`);
+  assert.ok(Math.abs(mobileLayout.briefRight - mobileLayout.rowRight) <= 1, `360px 箭头仍应贴行最右: ${JSON.stringify(mobileLayout)}`);
+  assert.ok(mobileLayout.briefRight <= 360.5, "360px 箭头不越出视口");
 
   if (screenshotDir) {
     await mkdir(screenshotDir, { recursive: true });

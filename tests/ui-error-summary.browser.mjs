@@ -114,6 +114,13 @@ export async function runErrorSummaryBrowserTest(page, { screenshotDir = "" } = 
       devCardHasErrPill: !!document.querySelector('.bot-card[data-bot-id="dev"] .run-pill.error'),
       devCardPillText: document.querySelector('.bot-card[data-bot-id="dev"] .run-pill .run-label')?.textContent || '',
       devRowAckText: document.querySelector('.run-sessions-row[data-session-key="s-err-dev"] .run-error-ack-btn')?.textContent || "",
+      errTailOk: (() => {
+        const row = document.querySelector('.run-sessions-row[data-session-key="s-err-dev"]');
+        const det = row.querySelector(".detail-toggle");
+        const detR = det.getBoundingClientRect();
+        const ackR = row.querySelector(".run-error-ack-btn").getBoundingClientRect();
+        return det.previousElementSibling?.classList.contains("run-error-ack-btn") && detR.left > ackR.right && Math.abs(detR.right - row.getBoundingClientRect().right) <= 2;
+      })(),
     };
   });
   assert.ok(init.summary.includes("报错 2"), `summary should show 报错 2 (excluding archived): ${init.summary}`);
@@ -132,6 +139,7 @@ export async function runErrorSummaryBrowserTest(page, { screenshotDir = "" } = 
   assert.equal(init.devCardHasErrPill, true, "bot card with error shows error pill");
   assert.equal(init.devCardPillText, "报错 1", "卡片 pill 报错数与卡片报错行数一致（不计已归档）: " + init.devCardPillText);
   assert.equal(init.devRowAckText, "知道了");
+  assert.equal(init.errTailOk, true, "报错行详情箭头应排在「知道了」文字按钮之后并贴行最右");
 
   if (screenshotDir) {
     await mkdir(screenshotDir, { recursive: true });

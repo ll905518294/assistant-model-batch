@@ -6865,11 +6865,11 @@
     }
     body.density-compact .attention-row .attention-icon-btn.attention-brief-toggle {
       display: inline-flex !important;
-      order: 6;
+      order: 7;
       width: 20px;
       height: 20px;
       min-height: 20px;
-      margin: 0;
+      margin: 0 0 0 auto;
       padding: 2px;
     }
     .attention-row > .attention-brief-card {
@@ -7779,6 +7779,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.77",
+          releasedAt: "2026-12-31 20:30",
+          summary: "向下展开小箭头统一移到行尾最右侧，不再挤在对勾和状态标签左边",
+          items: [
+            "普通「待你看」行的「展开概况」小箭头从「知道了」对勾左侧移到最右侧（对勾右边），与「话题 / 会话」右边缘对齐；",
+            "会话与合并事项行的「展开详情」小箭头统一放在行尾图标组最后（排在「知道了」文字按钮与对勾之后），无论有没有报错清除或合并对勾都固定在最右；",
+            "详细模式、精简模式、窄屏与 360px 手机端均保持最右对齐、不遮挡状态标签，保留 20×20 点击热区、键盘 Tab/Enter 操作与 aria-expanded 状态。"
+          ],
+        },
         {
           version: "0.9.76",
           releasedAt: "2026-12-31 19:19",
@@ -13161,12 +13171,15 @@
             briefBtn.setAttribute("aria-expanded", briefOpen ? "true" : "false");
             briefBtn.addEventListener("click", (event) => {
               event.stopPropagation();
+              const hadFocus = document.activeElement === briefBtn;
               if (state.expandedAttentionIds.has(item.id)) state.expandedAttentionIds.delete(item.id);
               else state.expandedAttentionIds.add(item.id);
               renderLiveState();
+              if (hadFocus) {
+                const freshRow = document.querySelector(`.attention-row[data-attention-id="${CSS.escape(String(item.id))}"]`);
+                freshRow?.querySelector(".attention-brief-toggle")?.focus();
+              }
             });
-            doing.append(briefBtn);
-
             const ackWrap = document.createElement("span");
             ackWrap.className = "attention-doing-actions";
             ackWrap.append(makeInlineAckIconButton(
@@ -13174,7 +13187,7 @@
               busy && st?.mode === "dismiss",
               () => { void submitAttentionAction(item, "dismiss"); },
             ));
-            doing.append(ackWrap);
+            doing.append(ackWrap, briefBtn);
             row.append(doing);
             row.classList.toggle("brief-open", briefOpen);
 
@@ -14116,6 +14129,19 @@
           if (errorAckBtn.parentNode !== extraActions) extraActions.prepend(errorAckBtn);
         } else if (errorAckBtn) {
           errorAckBtn.remove();
+        }
+        const tailOrder = [
+          extraActions.querySelector(".run-error-ack-btn"),
+          extraActions.querySelector(".merged-ack-btn"),
+          extraActions.querySelector(".detail-toggle"),
+        ].filter(Boolean);
+        let tailCursor = extraActions.firstChild;
+        for (const node of tailOrder) {
+          if (node === tailCursor) {
+            tailCursor = tailCursor.nextSibling;
+          } else {
+            extraActions.insertBefore(node, tailCursor);
+          }
         }
         meta.querySelector(".merged-quick-btns")?.remove();
         syncRunDetailCard(row, session);

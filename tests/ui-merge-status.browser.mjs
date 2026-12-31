@@ -184,6 +184,16 @@ export async function runMergeStatusBrowserTest(page, { screenshotDir = "" } = {
     const replyCalls = await page.evaluate(() => window.testCalls.filter((c) => c.tool === "reply_attention").map((c) => c.args));
     assert.deepEqual(replyCalls, [{ id: "tr_ask58", text: "请按方案 B 继续" }]);
 
+    // fyi 合并行：向下展开箭头在对勾右侧且位于行尾最右
+    const mergedTailPos = await page.evaluate(() => {
+      const row = document.querySelector('.run-sessions-row[data-session-key="s-new"]');
+      const det = row.querySelector(".detail-toggle").getBoundingClientRect();
+      const ack = row.querySelector(".merged-ack-btn").getBoundingClientRect();
+      return { detLeft: det.left, detRight: det.right, ackRight: ack.right, rowRight: row.getBoundingClientRect().right };
+    });
+    assert.ok(mergedTailPos.detLeft > mergedTailPos.ackRight, `合并行详情箭头应排在对勾右侧: ${JSON.stringify(mergedTailPos)}`);
+    assert.ok(Math.abs(mergedTailPos.detRight - mergedTailPos.rowRight) <= 2, `合并行详情箭头右边缘贴行最右: ${JSON.stringify(mergedTailPos)}`);
+
     // fyi 合并行默认纯两行无回复框，打开详情卡可点「就地回复这条事项」展开/收起
     assert.equal(await page.evaluate(() => Boolean(document.querySelector('.run-sessions-row[data-session-key="s-new"] .merged-reply-handle'))), false);
     await page.click('.run-sessions-row[data-session-key="s-new"] .detail-toggle');
