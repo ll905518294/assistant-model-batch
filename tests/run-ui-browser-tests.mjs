@@ -8,6 +8,7 @@ const CASES = [
   ["ui-run-status-sync.browser.mjs", "runRunStatusSyncBrowserTest"],
   ["ui-version-info.browser.mjs", "runVersionInfoBrowserTest"],
   ["ui-flow-motion.browser.mjs", "runFlowMotionBrowserTest"],
+  ["ui-plane-linkage.browser.mjs", "runPlaneLinkageBrowserTest"],
   ["ui-layout-look.browser.mjs", "runLayoutLookBrowserTest"],
   ["ui-workbench.browser.mjs", "runWorkbenchBrowserTest"],
   ["ui-inbox-workbench.browser.mjs", "runInboxWorkbenchBrowserTest"],
