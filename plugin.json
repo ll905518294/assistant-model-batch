@@ -1,6 +1,6 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.50",
+  "version": "0.9.51",
   "description": "Read-only-first multi-bot workbench for live session status and inline triage replies/actions, with optional edit mode for batch or per-bot model changes, recent session model sync, and reusable per-Agent presets.",
   "author": {
     "name": "ll905518294",
@@ -13,7 +13,7 @@
       "apiVersion": 1,
       "displayName": "Bot Workbench",
       "displayNameZh": "Bot工作台",
-      "descriptionZh": "默认只读的 Bot 工作台：查看运行状态、在卡片内直接回复与处理待办事项，跟随主程序 Bot 图标；切到「编辑」模式可批量或单独改模型、同步近期会话、快速启停与使用规则预设。",
+      "descriptionZh": "默认「纯净模式」的 Bot 工作台（隐藏已停用 Bot）：查看运行状态、在卡片内直接回复与处理待办事项，跟随主程序 Bot 图标；切到「编辑模式」可批量或单独改模型、同步近期会话、启停与管理停用 Bot 及使用规则预设。",
       "icon": "pro.mira/icon.png",
       "cover": "pro.mira/assets/cover.png",
       "screenshots": [

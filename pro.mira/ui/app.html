@@ -6554,7 +6554,7 @@
 
       <div class="list-toolbar">
         <div id="mode-switch" class="segmented-group mode-switch" role="group" aria-label="工作台模式">
-          <button id="view-mode-toggle" type="button" class="active" aria-pressed="true" title="查看模式（默认）：只看运行状态并直接处理待办">查看模式</button>
+          <button id="view-mode-toggle" type="button" class="active" aria-pressed="true" title="纯净模式（默认）：隐藏已停用 Bot，只看运行状态并直接处理待办">纯净模式</button>
           <button id="edit-mode-toggle" type="button" aria-pressed="false" title="编辑模式：修改模型、同步会话与启停 Bot">编辑模式</button>
         </div>
         <div id="inbox-view-bar" class="segmented-group inbox-view-bar" role="group" aria-label="状态筛选">
@@ -6959,8 +6959,8 @@
         <div class="guide-steps">
           <article class="guide-step">
             <span class="guide-step-num">01</span>
-            <h3>看状态与处理待办</h3>
-            <p>默认只读「相关 BOT」工作台：卡片内可直接回复或点「知道了」处理待办，也可点「全部 BOT」查看全部 Bot。</p>
+            <h3>纯净模式看状态</h3>
+            <p>默认「纯净模式」隐藏已停用 Bot，只看运行状态与待办；左点标题开聊天、右点空白展开。切「编辑模式」可改模型和管理启停。</p>
           </article>
           <article class="guide-step">
             <span class="guide-step-num">02</span>
@@ -7259,6 +7259,17 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.51",
+          releasedAt: "2026-12-31 11:37",
+          summary: "查看模式更名「纯净模式」，纯净模式彻底隐藏已停用 Bot",
+          items: [
+            "「查看模式」正式改名为「纯净模式」：工具栏左侧按钮直接显示「纯净模式」（默认每次打开仍是该模式），按钮悬停提示、切回提示和内置图文使用指南同步更新；",
+            "纯净模式下彻底不显示已停用 Bot：原来列表底部那条「已停用 N 个 Bot」折叠区域（含折叠按钮、数量和停用卡片）整块隐藏，卡片列表里也不出现停用 Bot，搜索 Bot 名称同样搜不出已停用 Bot，筛选计数只统计当前显示的启用 Bot；",
+            "切到「编辑模式」后恢复显示「已停用 N 个 Bot」区域与启停开关，随时重新启用或管理停用 Bot；再切回纯净模式立即全部收起隐藏，界面更干净；",
+            "本版同时包含已装本机的 0.9.50 卡片点击优化：查看（纯净）模式左点标题/头像直接打开该 Bot 聊天窗口，右点空白单击展开/收起、双击只开聊天不误切面板。",
+          ],
+        },
         {
           version: "0.9.50",
           releasedAt: "2026-12-31 11:28",
@@ -9691,6 +9702,8 @@
         const query = state.search.trim().toLowerCase();
         const view = state.inboxView || "all";
         return orderedAssistants().filter((assistant) => {
+          // 纯净模式（非编辑模式）不显示已停用 Bot（连搜索也搜不出来，保证彻底干净）
+          if (!state.editMode && assistant.disabled) return false;
           if (view === "snoozed" || view === "recent") return false;
           const displayRuns = sessionRowsForBot(assistant);
           if (view === "action" && !attentionForView(assistant).length) return false;
@@ -13649,12 +13662,12 @@
         $("loading").hidden = !state.loading || hasData;
         $("empty").hidden = !showEmpty || subPanelView;
         $("bot-list").hidden = !hasData || activeVisible.length === 0;
-        $("disabled-bots").hidden = !hasData || disabledVisible.length === 0;
-        $("disabled-bot-list").hidden = !state.disabledGroupOpen;
+        $("disabled-bots").hidden = !state.editMode || !hasData || disabledVisible.length === 0;
+        $("disabled-bot-list").hidden = !state.editMode || !state.disabledGroupOpen;
         $("disabled-toggle-label").textContent = `已停用 ${disabledVisible.length} 个 Bot`;
         $("disabled-toggle").setAttribute(
           "aria-expanded",
-          state.disabledGroupOpen ? "true" : "false",
+          state.editMode && state.disabledGroupOpen ? "true" : "false",
         );
         if (showEmpty) {
           $("empty").textContent = listView === "action"
@@ -14139,12 +14152,12 @@
         $("loading").hidden = true;
         $("empty").hidden = !showEmpty || subPanelView;
         $("bot-list").hidden = !hasData || activeVisible.length === 0;
-        $("disabled-bots").hidden = !hasData || disabledVisible.length === 0;
-        $("disabled-bot-list").hidden = !state.disabledGroupOpen;
+        $("disabled-bots").hidden = !state.editMode || !hasData || disabledVisible.length === 0;
+        $("disabled-bot-list").hidden = !state.editMode || !state.disabledGroupOpen;
         $("disabled-toggle-label").textContent = `已停用 ${disabledVisible.length} 个 Bot`;
         $("disabled-toggle").setAttribute(
           "aria-expanded",
-          state.disabledGroupOpen ? "true" : "false",
+          state.editMode && state.disabledGroupOpen ? "true" : "false",
         );
         if (showEmpty) {
           $("empty").textContent = listView === "action"
@@ -14859,9 +14872,10 @@
         if (viewButton) {
           viewButton.classList.toggle("active", state.editMode !== true);
           viewButton.setAttribute("aria-pressed", state.editMode !== true ? "true" : "false");
+          if (viewButton.textContent !== "纯净模式") viewButton.textContent = "纯净模式";
           viewButton.title = state.editMode
-            ? "点击切回查看模式（只读工作台）"
-            : "当前为查看模式：只看运行状态并处理待办";
+            ? "点击切回纯净模式（只读工作台，隐藏已停用 Bot）"
+            : "当前为纯净模式：隐藏已停用 Bot，只看运行状态并处理待办";
         }
         if (editButton) {
           editButton.classList.toggle("active", state.editMode === true);
@@ -14884,6 +14898,10 @@
         state.presetManagerOpen = false;
         state.showCheckboxes = false;
         if (!state.editMode) {
+          state.disabledGroupOpen = false;
+          $("disabled-bots").hidden = true;
+          $("disabled-bot-list").hidden = true;
+          $("disabled-toggle").setAttribute("aria-expanded", "false");
           state.selected = new Set();
           state.agentTarget = "";
           state.model = "";
