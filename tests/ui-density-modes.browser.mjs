@@ -5,7 +5,7 @@ export async function runDensityModesBrowserTest(page) {
   const html = await readFile(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
   const now = Date.now();
   const snapshot = {
-    ok: true, canEdit: true, snapshotId: "density-snap", pluginVersion: "0.9.43", pluginMode: "local", supersededSessionKeys: [],
+    ok: true, canEdit: true, snapshotId: "density-snap", pluginVersion: "0.9.44", pluginMode: "local", supersededSessionKeys: [],
     assistants: [
       { id: "matrix", name: "Mira Bot", agent: "codex", model: "m1", effort: "high", runnable: true, credit: "account", uid: "ai-matrix", face: "mira" },
       { id: "dev", name: "产品研发", agent: "codex", model: "m1", effort: "high", runnable: true, credit: "account", uid: "ai-dev", face: "star" },
@@ -26,6 +26,7 @@ export async function runDensityModesBrowserTest(page) {
     ok: true, items: baseItems, kept: [], recent: [], p0: null, counts: { action: 1, fyi: 1 },
     sessionMeta: { s1: { room: "r1", model: "kimi/k3", turns: 12, taskRecord: 57 }, s2: { room: "r2", model: "kimi/k3", turns: 4, taskRecord: 58 } },
     progressBySession: { s1: { doing: "正在写密度切换实现与测试", state: "running", planShort: "3/5 步" }, s2: { doing: "正在执行常规命令任务", state: "running" } },
+    sessionQueues: { s1: { count: 2, previews: ["排队消息甲", "排队消息乙"] } },
     badgesBySession: { s1: { kind: "item", no: 57, text: "T-57" } }, tasksBySession: {}, costsBySession: {}, unreadKeys: [], todaySessions: [],
   };
 
@@ -143,6 +144,22 @@ export async function runDensityModesBrowserTest(page) {
     assert.ok(layout.docSW <= 360, `compact 360 no horizontal overflow coarse=${coarse}: ${layout.docSW}`);
   }
 
+  // 3b) 精简模式下右侧统计分组（进度/排队/轮次）靠右挨在一起
+  await setViewport(false);
+  const compactRightGroup = await page.evaluate(() => {
+    const r = document.querySelector('.run-sessions-row[data-session-key="s1"]');
+    const meta = r.querySelector(".run-sessions-meta");
+    void meta;
+    const q = r.querySelector(".run-queue-chip")?.getBoundingClientRect();
+    const tn = r.querySelector(".row-turns-chip")?.getBoundingClientRect();
+    const title = r.querySelector(".run-sessions-title-text").getBoundingClientRect();
+    return q && tn ? { queueVisible: true, turnsVisible: tn.width > 0, orderOK: title.right <= q.left + 1 && q.right <= tn.left + 6, centerAligned: Math.abs((q.top + q.height / 2) - (tn.top + tn.height / 2)) <= 1.5 } : { queueVisible: Boolean(q), turnsVisible: Boolean(tn && tn.width > 0) };
+  });
+  assert.equal(compactRightGroup.queueVisible, true, "queue chip present in compact");
+  assert.equal(compactRightGroup.turnsVisible, true, "turns chip also grouped on right in compact");
+  assert.equal(compactRightGroup.orderOK, true, `right stats grouped after title: ${JSON.stringify(compactRightGroup)}`);
+  assert.equal(compactRightGroup.centerAligned, true, "queue & turns on same line in compact");
+
   // 4) 点任务名打开会话、点详情箭头就地展开详情卡（下方展开不影响第一行位置）
   await setViewport(false);
   await page.click('.run-sessions-row[data-session-key="s1"] .run-sessions-title-text');
@@ -198,5 +215,20 @@ export async function runDensityModesBrowserTest(page) {
 
   await page.cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
   await page.cdp("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: "fine" }] });
+  // 7) 详细模式第二行左右分区：状态+进展在左，「排队」和「轮次」成组靠右
+  await setViewport(false);
+  const detailGroup = await page.evaluate(() => {
+    const r = document.querySelector('.run-sessions-row[data-session-key="s2"]');
+    void r;
+    const row1 = document.querySelector('.run-sessions-row[data-session-key="s1"]');
+    const st = row1.querySelector(".run-status").getBoundingClientRect();
+    const q = row1.querySelector(".run-queue-chip")?.getBoundingClientRect();
+    const tn = row1.querySelector(".row-turns-chip")?.getBoundingClientRect();
+    return { statusRight: st.right, queueLeft: q?.left || 0, queueRight: q?.right || 0, turnsLeft: tn?.left || 0, hasQ: Boolean(q) };
+  });
+  assert.equal(detailGroup.hasQ, true, "s1 queue chip present in detail (board sessionQueues propagated)");
+  assert.ok(detailGroup.queueLeft > detailGroup.statusRight, "queue chip sits on right side away from left status");
+  assert.ok(detailGroup.queueRight <= detailGroup.turnsLeft + 6, `queue and turns adjacent in right group: ${JSON.stringify(detailGroup)}`);
+  void compactRightGroup;
   console.log("density modes browser test passed");
 }

@@ -6020,15 +6020,16 @@
     body.density-compact .run-sessions-row .run-plan-chip {
       order: 5;
       flex: none;
+      margin-left: auto;
     }
 
     body.density-compact .run-sessions-row .run-queue-chip {
       order: 6;
       flex: none;
+      margin-left: 0;
     }
 
     body.density-compact .run-sessions-row .run-doing-text,
-    body.density-compact .run-sessions-row .row-turns-chip,
     body.density-compact .run-sessions-row .merged-reply-handle,
     body.density-compact:not(.edit-mode) .run-sessions-row > .run-actions {
       display: none !important;
@@ -6101,6 +6102,76 @@
       order: 4;
       flex: none;
       display: inline-flex;
+    }
+
+    /* 0.9.44：第二行左右分区——左侧状态与进展，右侧「排队 + 轮次」统计组靠右 */
+    .run-sessions-row .run-sessions-meta > .run-status {
+      order: 1;
+    }
+
+    .run-sessions-row .run-sessions-meta > .merged-att-state {
+      order: 2;
+    }
+
+    .run-sessions-row .run-sessions-meta > .run-doing-text {
+      order: 3;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .run-sessions-row .run-sessions-meta > .run-queue-chip {
+      order: 4;
+      flex: none;
+      margin-left: 0;
+    }
+
+    .run-sessions-row .run-sessions-meta > .row-turns-chip {
+      order: 5;
+      flex: none;
+      margin-left: 0;
+    }
+
+    .run-sessions-row .run-sessions-meta > .run-extra-actions {
+      order: 6;
+      flex: none;
+      margin-left: 2px;
+    }
+
+    body.density-compact .run-sessions-row .run-sessions-title-text {
+      flex: 1 1 50px;
+      min-width: 36px;
+    }
+
+    body.density-compact .run-sessions-row .row-turns-chip {
+      display: inline-flex !important;
+      order: 7;
+      flex: none;
+      margin-left: 0;
+    }
+
+    body.density-compact .run-sessions-row .run-sessions-meta > .run-extra-actions {
+      order: 8;
+    }
+
+    body.density-compact .run-sessions-row .run-sessions-meta > .run-status {
+      order: 2;
+    }
+
+    body.density-compact .run-sessions-row .run-sessions-meta > .merged-att-state {
+      order: 3;
+    }
+
+    body.density-compact .run-sessions-row {
+      column-gap: 4px;
+    }
+
+    body.density-compact .run-sessions-row .run-sessions-title-text {
+      flex: 1 1 24px;
+      min-width: 24px;
+    }
+
+    body.density-compact .run-sessions-row .merged-ack-btn {
+      display: none !important;
     }
   </style>
 </head>
@@ -6869,6 +6940,15 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.44",
+          summary: "排队与轮次合并靠右成组，左侧状态与进展左右分区",
+          items: [
+            "第二行改为清晰的左右分区：左侧只放运行状态标签（合并行附事项状态标签）和正在运行的具体内容，中间弹性文字把剩余宽度全部吃满、不够再省略，不再夹在「排队」标签和右侧之间半截截断；",
+            "「排队 N」与「N 轮」两个统计小标签放到一起统一靠右显示（挨着排在右侧详情小箭头左边），形成左边「在干什么」、右边「排多少/跑几轮」的一眼分区；",
+            "精简模式也按同一套信息分组：左侧竖线、状态与任务名，右侧依次靠右摆进度步数、「排队 N」、「N 轮」与详情箭头（精简模式的轮次小标签也归入右侧统计组一起显示）；排队数和轮次仍随轮询实时更新，360px 手机下保持单行整齐不溢出。",
+          ],
+        },
         {
           version: "0.9.43",
           summary: "设置新增详细/精简显示密度切换，精简模式一行一个任务",
