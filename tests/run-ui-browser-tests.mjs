@@ -22,6 +22,7 @@ const CASES = [
   ["ui-pure-mode.browser.mjs", "runPureModeBrowserTest"],
   ["ui-quality-races.browser.mjs", "runQualityRacesBrowserTest"],
   ["ui-tag-placement.browser.mjs", "runTagPlacementBrowserTest"],
+  ["ui-width-stability.browser.mjs", "runWidthStabilityBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.57</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.58</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「纯净模式」只读工作台（隐藏已停用 Bot 及其底部折叠区），显示启用 Bot 的运行状态与待办处理；在列表上方切到「编辑模式」可批量或单独改模型、管理已停用 Bot，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,12 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.58 更新
+
+- **拖动侧边栏宽度高度稳定性修复（用户 #2270）**：隔离窗口 1px 扫宽复现：跨过 `@media (max-width: 520px)` 时 `main.shell` 纵向 padding 差异让 `.bot-pane` 外框高跳 4–6px，`.bot-card` / `.run-sessions-row` / `.attention-row` 纵向 padding 与 `row-gap` 差异让列表总高在变宽时反跳 +12~18px，且非编辑 `.bot-head` `flex-wrap: wrap` 会在拖窄时把 pill 折到第二行撑高卡头。
+- **修复方式（纯 CSS，不改 JS 状态/重排逻辑）**：在 `</head>` 前最后 `<style>` 块统一纵向尺寸基准为桌面值（`main.shell` 上下 padding 10px / gap 9px、`.bot-pane` 上下 10px / gap 8px、`.bot-card` 上下 8px、`.run-sessions-row` 上下 5/6px 且 `row-gap: 6px`、`.attention-row` 上下 4/6px），横向 padding 仍可随断点微调；`.bot-pane .scroll-area` 加 `scrollbar-gutter: stable` 锁定滚动条槽宽；`body:not(.edit-mode) .bot-head { flex-wrap: nowrap }` 保持查看（纯净）模式卡头单行、标题省略。编辑模式卡头仍保留换行规则。
+- 实测 1px 步进扫宽下外层面板高度、滚动区高度、滚动条槽宽、工具行高、卡头高及单列列表总高步进变化均为 0，正反向扫宽滞回为 0。
 
 ## 0.9.57 更新
 

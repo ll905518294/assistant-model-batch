@@ -6480,6 +6480,40 @@
     body.density-compact .run-sessions-row .run-sessions-title-text {
       flex: 0 1 auto;
     }
+
+    /* 0.9.58 拖动侧边栏宽度高度稳定性：纵向尺寸与宽度断点解耦、滚动条槽位恒定、纯净模式卡头不折行 */
+    .bot-pane .scroll-area {
+      scrollbar-gutter: stable;
+    }
+    main.shell {
+      padding-top: 10px;
+      padding-bottom: 10px;
+      gap: 9px;
+    }
+    .bot-pane {
+      padding-top: 10px;
+      padding-bottom: 10px;
+      gap: 8px;
+    }
+    .bot-card {
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+    .run-sessions-row {
+      padding-top: 5px;
+      padding-bottom: 6px;
+      row-gap: 6px;
+    }
+    .attention-row {
+      padding-top: 4px;
+      padding-bottom: 6px;
+    }
+    body:not(.edit-mode) .bot-head {
+      flex-wrap: nowrap;
+    }
+    body:not(.edit-mode) .bot-head .bot-title {
+      min-width: 0;
+    }
 </style>
 </head>
 <body>
@@ -7265,6 +7299,17 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.58",
+          releasedAt: "2026-12-31 12:47",
+          summary: "修复拖动侧边栏宽度时面板高度晃动跳变，拖动过程高度恒定",
+          items: [
+            "复现并修复拖动宽度时面板高度晃动跳变：旧样式在宽度跨过 520px 窄屏断点时同时改变了外层容器上下内边距（使外层面板边框高度跳 4–6px）和卡片/行上下内边距与行间距（使列表总高在面板变宽时反而突然跳高 12–18px），纯净模式卡片头在窄宽时还会折成两行造成卡片高度跳变；",
+            "现在所有宽度断点只调整横向留白与文字省略，不再改动纵向内边距与行间距——实测 300–1100px 连续 1px 扫宽（含正扫反扫）外层 .bot-pane 高度、滚动区高度、工具行高度、卡头高度变化量全部为 0；",
+            "给滚动区加固定滚动条槽位（scrollbar-gutter: stable）：列表变高出现滚动条或变矮收起滚动条时，内容可用宽度不再突然增减 10px，切断「宽度变→滚动条变→再挤换行」的反馈抖动，也消除卡片左右横向跳动；纯净模式卡片头固定单行（标题自动省略），不再拖窄时突然折成两行撑高卡片；",
+            "保留你原有的展开/收起状态与多列设置：单列详细模式下列表总高在宽度变化时保持平稳，开启多列时只有跨越你自己开启的多列分栏点才会切换列数，外层面板高度与滚动槽始终稳定。",
+          ],
+        },
         {
           version: "0.9.57",
           releasedAt: "2026-12-31 12:31",
