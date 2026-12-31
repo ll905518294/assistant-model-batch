@@ -16,6 +16,7 @@ import {
   formatToolDoing,
   markSessionUnread,
   readInboxBoard,
+  resetSessionCostCacheForTests,
   sessionKindLabel,
   summarizeSessionCost,
   summarizeTurnFacts,
@@ -598,5 +599,104 @@ async function testWriteSessionActionsOverSocket() {
 await testCostAndOverviewHelpers();
 await testWriteSessionActionsOverSocket();
 await testLiveProgressSync();
+
+async function testReopenRestorePinnedIds() {
+  const acts = [];
+  let failPinId = "";
+  const { cli } = makeFakeCli({
+    triageView: () => ({ type: "triageView", view: { pending: [] } }),
+    triageAct: (body) => {
+      acts.push(body.act);
+      if (body.act.kind === "reopenMany") {
+        return { type: "triageActed", ok: true, summary: "已恢复待处理", ids: ["tr_a", "tr_b"] };
+      }
+      if (body.act.kind === "pin" && body.act.id === failPinId) {
+        return { type: "triageActed", ok: false, error: "io" };
+      }
+      return { type: "triageActed", ok: true, summary: "ok" };
+    },
+  });
+  const reopened = await actInboxItem(cli, 4970, {
+    action: "reopen_many",
+    ids: ["tr_a", "tr_b", "tr_c"],
+    restorePinnedIds: ["tr_b", "tr_c", "tr_other"],
+  });
+  assert.equal(reopened.ok, true);
+  assert.equal(reopened.pinsRestored, 1);
+  assert.equal(reopened.pinRestoreFailed, 0);
+  const pinActs = acts.filter((a) => a.kind === "pin");
+  assert.deepEqual(pinActs, [{ kind: "pin", id: "tr_b", pinned: true }], "只恢复重新打开成功 id 与 restorePinnedIds 的交集");
+
+  failPinId = "tr_b";
+  const partial = await actInboxItem(cli, 4970, {
+    action: "reopen_many",
+    ids: ["tr_a", "tr_b"],
+    restorePinnedIds: ["tr_a", "tr_b"],
+  });
+  assert.equal(partial.ok, true);
+  assert.equal(partial.pinsRestored, 1);
+  assert.equal(partial.pinRestoreFailed, 1);
+  assert.match(partial.message, /其中 1 条置顶未能恢复/);
+
+  failPinId = "";
+  const single = await actInboxItem(cli, 4970, {
+    action: "reopen",
+    id: "tr_a",
+    restorePinnedIds: ["tr_a", "tr_zzz"],
+  });
+  assert.equal(single.ok, true);
+  assert.equal(single.pinsRestored, 1);
+  assert.equal(single.pinRestoreFailed, 0);
+}
+
+async function testSessionCostFailureBackoff() {
+  resetSessionCostCacheForTests();
+  const now = 1_800_000_000_000;
+  let trafficCalls = 0;
+  const routes = {
+    sessions: [],
+    triageView: () => ({ type: "triageView", view: { pending: [], counts: {} } }),
+    chatDelegations: () => ({ type: "chatDelegationList", items: [] }),
+    getTurnFacts: () => null,
+    getTrafficStats: () => {
+      trafficCalls += 1;
+      throw new Error("traffic unavailable");
+    },
+  };
+  try {
+    const { cli } = makeFakeCli(routes);
+    const first = await readInboxBoard(cli, 4970, { now });
+    assert.equal(first.ok, true);
+    assert.equal(trafficCalls, 1);
+    await readInboxBoard(cli, 4970, { now: now + 10_000 });
+    assert.equal(trafficCalls, 1, "失败后 30 秒退避期内不再调用 getTrafficStats");
+    await readInboxBoard(cli, 4970, { now: now + 31_000 });
+    assert.equal(trafficCalls, 2, "超过 30 秒退避后才重试");
+
+    resetSessionCostCacheForTests();
+    let successCalls = 0;
+    const successCli = makeFakeCli({
+      ...routes,
+      getTrafficStats: () => {
+        successCalls += 1;
+        return {
+          type: "trafficStats",
+          stats: { breakdowns: { sessions: [{ key: "s-run", calls: 1, meteredCalls: 1, costUsd: 1, input: 10, output: 5 }] } },
+        };
+      },
+    }).cli;
+    await readInboxBoard(successCli, 4970, { now });
+    assert.equal(successCalls, 1);
+    await readInboxBoard(successCli, 4970, { now: now + 60_000 });
+    assert.equal(successCalls, 1, "成功缓存 120 秒");
+    await readInboxBoard(successCli, 4970, { now: now + 121_000 });
+    assert.equal(successCalls, 2);
+  } finally {
+    resetSessionCostCacheForTests();
+  }
+}
+
+await testReopenRestorePinnedIds();
+await testSessionCostFailureBackoff();
 
 console.log("bridge-inbox tests passed");

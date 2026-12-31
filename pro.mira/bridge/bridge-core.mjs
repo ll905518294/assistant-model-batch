@@ -98,12 +98,16 @@ export function createCli({ env = process.env, exec = execFileAsync } = {}) {
         } catch {
           return;
         }
-        if (
-          message?.type === "error"
-          && !message.clientRef
-          && !message.reqId
-        ) {
-          finish(new Error(message.message || "Mira 拒绝了请求"));
+        if (message?.type === "error") {
+          const reqMismatch = Boolean(
+            message.reqId && frame?.reqId && message.reqId !== frame.reqId,
+          );
+          const refMismatch = Boolean(
+            message.clientRef && frame?.clientRef && message.clientRef !== frame.clientRef,
+          );
+          if (!reqMismatch && !refMismatch) {
+            finish(new Error(message.message || "Mira 拒绝了请求"));
+          }
           return;
         }
         if (match(message)) finish(null, message);
@@ -182,9 +186,24 @@ export function createCli({ env = process.env, exec = execFileAsync } = {}) {
     return null;
   }
 
-  async function runJson(args, timeoutMs = 30000, { preferCli = false } = {}) {
-    const direct = preferCli ? null : await trySocket(args, timeoutMs);
-    if (direct) return direct;
+  const WRITE_ATOMS = new Set([
+    "chatAssistantsSave",
+    "setSessionModel",
+    "triageAct",
+    "setSessionMark",
+    "setSessionArchived",
+    "shellOp",
+  ]);
+
+  function isWriteInvocation(args) {
+    if (!Array.isArray(args)) return false;
+    if (args[2] === "call") return WRITE_ATOMS.has(String(args[3] || ""));
+    if (args[2] === "chat" && args[3] === "assistants" && args[4] === "save") return true;
+    if (args[2] === "chat" && args[3] === "window" && args[4] === "open") return true;
+    return false;
+  }
+
+  async function runCli(args, timeoutMs) {
     try {
       const { stdout } = await exec(command, ["ui-cli", ...args], {
         encoding: "utf8",
@@ -206,6 +225,49 @@ export function createCli({ env = process.env, exec = execFileAsync } = {}) {
     }
   }
 
+  let rediscoveringPort = false;
+  let resolvingPort = false;
+
+  async function runJson(args, timeoutMs = 30000, { preferCli = false } = {}) {
+    let socketError = null;
+    if (!preferCli) {
+      try {
+        const direct = await trySocket(args, timeoutMs);
+        if (direct) return direct;
+      } catch (error) {
+        socketError = error;
+        cachedPort = null;
+      }
+    }
+    if (socketError) {
+      const detail = socketError instanceof Error ? socketError.message : String(socketError);
+      if (isWriteInvocation(args)) {
+        throw new Error(`连接中断，未自动重试写操作以防重复提交，请刷新确认后重试（${detail}）`);
+      }
+      let nextPort = null;
+      if (!rediscoveringPort && !resolvingPort) {
+        rediscoveringPort = true;
+        try {
+          nextPort = await resolvePort(true);
+        } catch {} finally {
+          rediscoveringPort = false;
+        }
+      }
+      const cliArgs = nextPort
+        && args[0] === "--port"
+        && String(args[1]) !== String(nextPort)
+        ? ["--port", String(nextPort), ...args.slice(2)]
+        : [...args];
+      try {
+        return await runCli(cliArgs, timeoutMs);
+      } catch (cliError) {
+        const cliDetail = cliError instanceof Error ? cliError.message : String(cliError);
+        throw new Error(`连接 Mira 本机宿主失败：${detail}；CLI 回退也失败：${cliDetail}`);
+      }
+    }
+    return await runCli([...args], timeoutMs);
+  }
+
   async function resolvePort(force = false) {
     if (!force && cachedPort) return cachedPort;
 
@@ -215,6 +277,15 @@ export function createCli({ env = process.env, exec = execFileAsync } = {}) {
       return explicit;
     }
 
+    resolvingPort = true;
+    try {
+      return await probePorts();
+    } finally {
+      resolvingPort = false;
+    }
+  }
+
+  async function probePorts() {
     const runDir = path.join(mirasimHome(env), "run");
     let names = [];
     try {
@@ -373,19 +444,23 @@ export function sessionStatusOf(item) {
 }
 
 export function normalizeModelId(value) {
-  let text = String(value ?? "").trim()
+  return String(value ?? "").trim()
     .replace(/[\u200b-\u200d\ufeff]/g, "")
     .replace(/\s+/g, "")
     .toLowerCase();
-  const unwrapped = /^account:[^~]+~(.+)$/.exec(text);
-  if (unwrapped) text = unwrapped[1];
-  return text;
 }
 
 export function modelsSame(left, right) {
   const a = normalizeModelId(left);
   const b = normalizeModelId(right);
   return Boolean(a) && a === b;
+}
+
+function sameSessionModel(left, right) {
+  const a = String(left ?? "").trim();
+  const b = String(right ?? "").trim();
+  if (a === b) return true;
+  return modelsSame(a, b);
 }
 
 function assistantByBotRef(assistants, ref) {
@@ -770,6 +845,8 @@ async function shellOpOverWebSocket(port, frame, { env, wsImpl = globalThis.WebS
   });
 }
 
+const SHELL_TRANSPORT_FAILED_RE = /no '[^']*' shell attached|no shell attached|shell unreachable|无法连接 Mira 本机宿主|无法读取 Mira 本机访问令牌|访问令牌为空|通信通道不可用|transportFailed/i;
+
 async function requestShellChatOpen(
   cli,
   port,
@@ -788,7 +865,24 @@ async function requestShellChatOpen(
     },
     { env, wsImpl, timeoutMs },
   );
+  if (direct?.ok) return direct;
+  if (direct?.transportFailed === true || SHELL_TRANSPORT_FAILED_RE.test(String(direct?.error || ""))) {
+    // 只有桌面原生主窗口（shell 为空）且连接未建立/没有壳时才允许 CLI 回退；
+    // 超时类错误不重放，避免宿主已执行而重复打开。
+    if (!shell) {
+      return await requestShellChatOpenViaCli(cli, port, args, { shell, target, timeoutMs })
+        ?? direct;
+    }
+    return direct;
+  }
   if (direct) return direct;
+  if (!shell) {
+    return await requestShellChatOpenViaCli(cli, port, args, { shell, target, timeoutMs });
+  }
+  return { ok: false, error: "打开话题通道不可用" };
+}
+
+async function requestShellChatOpenViaCli(cli, port, args, { shell, target, timeoutMs }) {
   try {
     const atomArgs = {
       op: "interact",
@@ -831,7 +925,10 @@ async function requestShellChatOpen(
   }
 }
 
-function friendlyChatOpenError(lastError, fallbackMessage, isPhone) {
+function friendlyChatOpenError(lastError, fallbackMessage, isPhone, { allDetachedForDesktopClient = false } = {}) {
+  if (!isPhone && allDetachedForDesktopClient) {
+    return "当前网页客户端未注册可跳转的桌面壳，已避免在电脑桌面弹窗。请点「会话」在当前页打开会话，或到桌面端查看话题。";
+  }
   const text = String(lastError || "").trim();
   if (isPhone) {
     if (!text || SHELL_NOT_ATTACHED_RE.test(text)) {
@@ -902,13 +999,38 @@ export async function openMobileNativeViaInteract(
   await sleepImpl(220);
 
   const findFilterTab = async (labelPrefix) => {
-    const listed = await doList("section:nth-of-type(1)");
-    const re = labelPrefix === "话题"
-      ? /^话题(?:\s|\d|$)/
-      : /^全部(?:\s|\d|$)/;
-    const el = listed.elements.find((item) => item && item.role === "tab" && re.test(String(item.text || "").trim()));
-    return el?.selector || "";
+    const re = labelPrefix === "话题" ? /^话题/ : /^全部/;
+    const pick = (listed) => (Array.isArray(listed?.elements) ? listed.elements : [])
+      .find((item) => item && item.role === "tab" && re.test(String(item.text || "").trim()));
+    const kinds = await doList("[data-mx-kinds]");
+    const fromKinds = pick(kinds);
+    if (fromKinds?.selector) return fromKinds.selector;
+    const section = await doList("section:nth-of-type(1)");
+    const fromSection = pick(section);
+    return fromSection?.selector || "";
   };
+
+  const clickFilterTab = async (labelPrefix) => {
+    const selector = await findFilterTab(labelPrefix);
+    if (selector) return await doClick(selector);
+    const kindSelector = labelPrefix === "话题"
+      ? '[data-mx-kind="thread"]'
+      : '[data-mx-kind="all"]';
+    const clicked = await doClick(kindSelector);
+    if (!clicked.noShell && clicked.ok && clicked.matched < 1) {
+      return { ...clicked, ok: false };
+    }
+    return clicked;
+  };
+
+  const unverifiedResult = () => ({
+    ok: false,
+    noShell: false,
+    shellAttached: true,
+    code: "mobile_thread_unverified",
+    error: "已在手机端执行跳转，但未能确认已进入目标话题视图。请在手机「消息」页确认，或直接点「会话」打开任务会话。",
+  });
+  let clickedUnverified = false;
 
   const threadViewPresent = async () => {
     const v = await doRead("[data-chat-thread-view], [data-chat-thread-panel]");
@@ -926,12 +1048,9 @@ export async function openMobileNativeViaInteract(
   };
 
   if (openThread && seq > 0) {
-    const topicTabSel = await findFilterTab("话题");
-    if (topicTabSel) {
-      const tabClick = await doClick(topicTabSel);
-      if (tabClick.noShell) return fail("手机端连接已断开，请保持手机 Mira 在前台后重试", true);
-      await sleepImpl(220);
-    }
+    const topicTabClick = await clickFilterTab("话题");
+    if (topicTabClick.noShell) return fail("手机端连接已断开，请保持手机 Mira 在前台后重试", true);
+    if (topicTabClick.ok) await sleepImpl(220);
 
     const threadItemSel = `[data-chat-thread-item="${cssAttrValue(`${room}#${seq}`)}"]`;
     let found = await waitForSelectorMatch(threadItemSel, 4, 160);
@@ -960,21 +1079,21 @@ export async function openMobileNativeViaInteract(
       if (itemClick.ok && itemClick.matched >= 1) {
         await sleepImpl(280);
         const verified = await threadViewPresent();
-        return { ok: true, route: "mobile-thread-item", verified };
+        if (verified) return { ok: true, route: "mobile-thread-item", verified: true };
+        clickedUnverified = true;
       }
     }
   }
 
-  // Fallback: open target room in 消息 list, then click thread summary bar or locate message
-  const allTabSel = await findFilterTab("全部");
-  if (allTabSel) {
-    await doClick(allTabSel);
-    await sleepImpl(180);
-  }
+  // Fallback: open target room in 消息 list, then click thread summary bar
+  const allTabClick = await clickFilterTab("全部");
+  if (allTabClick.noShell) return fail("手机端连接已断开，请保持手机 Mira 在前台后重试", true);
+  if (allTabClick.ok) await sleepImpl(180);
   const roomRowSel = `[data-chat-room-row="${cssAttrValue(room)}"]`;
   const roomFound = await waitForSelectorMatch(roomRowSel, 4, 180);
   if (roomFound.noShell) return fail("手机端连接已断开，请保持手机 Mira 在前台后重试", true);
   if (!roomFound.ok) {
+    if (clickedUnverified) return unverifiedResult();
     return fail("手机端消息列表中未找到对应房间，可在手机「消息」页搜索进入，或点「会话」直接打开任务会话");
   }
   const roomClick = await doClick(roomRowSel);
@@ -987,19 +1106,17 @@ export async function openMobileNativeViaInteract(
   if (openThread && seq > 0) {
     const summarySel = `[data-chat-thread-summary="${seq}"]`;
     const summaryFound = await waitForSelectorMatch(summarySel, 4, 180);
+    if (summaryFound.noShell) return fail("手机端连接已断开，请保持手机 Mira 在前台后重试", true);
     if (summaryFound.ok) {
       const sumClick = await doClick(summarySel);
+      if (sumClick.noShell) return fail("手机端连接已断开，请保持手机 Mira 在前台后重试", true);
       if (sumClick.ok && sumClick.matched >= 1) {
         await sleepImpl(220);
         const verified = await threadViewPresent();
-        return { ok: true, route: "mobile-room-thread-summary", verified };
+        if (verified) return { ok: true, route: "mobile-room-thread-summary", verified: true };
       }
     }
-    const msgFound = await doRead(`[data-chat-msg="${seq}"]`);
-    if (msgFound.ok && msgFound.matched >= 1) {
-      return { ok: true, route: "mobile-room-message-located", verified: false };
-    }
-    return fail("已打开手机对应会话，但未加载出该话题位置；可点「会话」直接打开任务会话查看");
+    return unverifiedResult();
   }
 
   return { ok: true, route: "mobile-room", verified: true };
@@ -1069,10 +1186,14 @@ async function openChatPlace(
       if (SHELL_NOT_ATTACHED_RE.test(lastError)) break;
     }
   }
+  const desktopClientDetached = cleanShell === "desktop-client"
+    && SHELL_NOT_ATTACHED_RE.test(lastError);
   return {
     ok: false,
     code: "open_chat_failed",
-    message: friendlyChatOpenError(lastError, fallbackMessage, isPhone),
+    message: friendlyChatOpenError(lastError, fallbackMessage, isPhone, {
+      allDetachedForDesktopClient: desktopClientDetached,
+    }),
   };
 }
 
@@ -2006,6 +2127,43 @@ export async function actAttentionItem(cli, port, { id, action = "dismiss", acti
   if (actKind !== "dismiss" && actKind !== "choose") {
     return { ok: false, code: "action-not-allowed", message: "不支持的处理动作。" };
   }
+  let unpinned = false;
+  let pinCompensated = false;
+  const compensatePin = async () => {
+    if (!unpinned || pinCompensated) return null;
+    pinCompensated = true;
+    try {
+      const out = await callAtom(cli, port, "triageAct", {
+        reqId: `triage-act-${crypto.randomUUID()}`,
+        act: { kind: "pin", id: itemId, pinned: true },
+      }, 30000);
+      const frame = frameOf(out, "triageActed");
+      return frame?.ok === true;
+    } catch {
+      return false;
+    }
+  };
+  const failWithPinCompensation = async (code, baseMessage) => {
+    const restored = await compensatePin();
+    if (restored === true) {
+      return {
+        ok: false,
+        code,
+        message: `${baseMessage}（已恢复原来的置顶状态）`,
+        pinRestored: true,
+      };
+    }
+    if (restored === false) {
+      return {
+        ok: false,
+        code,
+        message: `${baseMessage}（原置顶已取消且未能自动恢复，请需要时重新置顶）`,
+        unpinned: true,
+        pinRestored: false,
+      };
+    }
+    return { ok: false, code, message: baseMessage };
+  };
   try {
     const out = await callAtom(cli, port, "triageView", {
       reqId: `triage-check-${crypto.randomUUID()}`,
@@ -2080,7 +2238,6 @@ export async function actAttentionItem(cli, port, { id, action = "dismiss", acti
       };
     };
 
-    let unpinned = false;
     const targetPinned = target.pinned === true || Number(target.pinnedAt) > 0;
     if (actKind === "dismiss" && targetPinned) {
       const unpinError = await unpinOnce();
@@ -2094,6 +2251,7 @@ export async function actAttentionItem(cli, port, { id, action = "dismiss", acti
       unpinned = true;
       frame = await runTriageAct(act);
     }
+    const wasPinned = targetPinned || unpinned;
     if (frame?.ok !== true) {
       const code = frame?.error || "act-failed";
       if (actKind === "dismiss" && unpinned && code === "not-found") {
@@ -2102,28 +2260,26 @@ export async function actAttentionItem(cli, port, { id, action = "dismiss", acti
           id: itemId,
           action: actKind,
           unpinned: true,
+          ...(wasPinned ? { wasPinned: true } : {}),
           message: "已知道了",
         };
       }
-      return {
-        ok: false,
+      return await failWithPinCompensation(
         code,
-        message: triageErrorMessage(code, "待办处理失败，请点「重试」再试一次", frame?.summary),
-      };
+        triageErrorMessage(code, "待办处理失败，请点「重试」再试一次", frame?.summary),
+      );
     }
     return {
       ok: true,
       id: itemId,
       action: actKind,
       ...(unpinned ? { unpinned: true } : {}),
+      ...(actKind === "dismiss" && wasPinned ? { wasPinned: true } : {}),
       message: frame.summary || (actKind === "dismiss" ? "已知道了" : "已处理"),
     };
   } catch (error) {
-    return {
-      ok: false,
-      code: "act-failed",
-      message: `待办处理失败：${error instanceof Error ? error.message : String(error)}`,
-    };
+    const detail = error instanceof Error ? error.message : String(error);
+    return await failWithPinCompensation("act-failed", `待办处理失败：${detail}`);
   }
 }
 
@@ -2874,14 +3030,26 @@ export async function readUnreadSessionKeys(env = process.env, uid = "") {
   }
 }
 
-let sessionCostCache = { at: 0, map: null, pending: null };
+const SESSION_COST_TTL_MS = 120000;
+const SESSION_COST_RETRY_BACKOFF_MS = 30000;
+let sessionCostCache = { at: 0, map: null, pending: null, failedAt: 0 };
 
 export function resetSessionCostCacheForTests() {
-  sessionCostCache = { at: 0, map: null, pending: null };
+  sessionCostCache = { at: 0, map: null, pending: null, failedAt: 0 };
 }
 
 async function readSessionCostMapCached(cli, port, now = Date.now()) {
-  if (sessionCostCache.map && now - sessionCostCache.at < 120000) return sessionCostCache.map;
+  if (
+    sessionCostCache.at > 0
+    && sessionCostCache.map
+    && now - sessionCostCache.at < SESSION_COST_TTL_MS
+  ) return sessionCostCache.map;
+  if (
+    sessionCostCache.failedAt
+    && now - sessionCostCache.failedAt < SESSION_COST_RETRY_BACKOFF_MS
+  ) {
+    return sessionCostCache.map || {};
+  }
   if (sessionCostCache.pending) return sessionCostCache.pending;
   sessionCostCache.pending = (async () => {
     const fromMs = Math.floor((now - 90 * 86400000) / 3600000) * 3600000;
@@ -2902,10 +3070,15 @@ async function readSessionCostMapCached(cli, port, now = Date.now()) {
         const summary = summarizeSessionCost(row);
         if (summary) map[row.key] = summary;
       }
-      sessionCostCache = { at: Date.now(), map, pending: null };
+      sessionCostCache = { at: now, map, pending: null, failedAt: 0 };
       return map;
     } catch {
-      sessionCostCache = { at: sessionCostCache.map ? sessionCostCache.at : 0, map: sessionCostCache.map || {}, pending: null };
+      sessionCostCache = {
+        at: sessionCostCache.map ? sessionCostCache.at : 0,
+        map: sessionCostCache.map || {},
+        pending: null,
+        failedAt: now || Date.now(),
+      };
       return sessionCostCache.map || {};
     }
   })();
@@ -3422,11 +3595,58 @@ export async function actInboxItem(cli, port, options = {}) {
       reopen: "已恢复待处理",
       reopen_many: "已恢复待处理",
     }[action] || "已处理";
+    let pinsRestored = null;
+    let pinRestoreFailed = null;
+    if (
+      (action === "reopen" || action === "reopen_many")
+      && Array.isArray(options.restorePinnedIds)
+    ) {
+      const reopenedSet = new Set(
+        (Array.isArray(frame?.ids)
+          ? frame.ids
+          : Array.isArray(frame?.reopened)
+            ? frame.reopened
+            : Array.isArray(frame?.reopenedIds)
+              ? frame.reopenedIds
+              : action === "reopen" ? [id] : act.ids)
+          .map((value) => String(value || "").trim())
+          .filter(Boolean),
+      );
+      const restoreIds = [
+        ...new Set(
+          options.restorePinnedIds
+            .map((value) => String(value || "").trim())
+            .filter(Boolean),
+        ),
+      ].filter((value) => reopenedSet.has(value)).slice(0, 50);
+      let restored = 0;
+      let failed = 0;
+      for (const restoreId of restoreIds) {
+        try {
+          const pinOut = await callAtom(cli, port, "triageAct", {
+            reqId: `inbox-pin-restore-${crypto.randomUUID()}`,
+            act: { kind: "pin", id: restoreId, pinned: true },
+          }, 30000);
+          const pinFrame = frameOf(pinOut, "triageActed");
+          if (pinFrame?.ok === true) restored += 1;
+          else failed += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      pinsRestored = restored;
+      pinRestoreFailed = failed;
+    }
+    const baseMessage = frame.summary || fallbackText;
+    const message = pinRestoreFailed > 0
+      ? `${baseMessage}，其中 ${pinRestoreFailed} 条置顶未能恢复`
+      : baseMessage;
     return {
       ok: true,
       action,
       ...(id ? { id } : {}),
-      message: frame.summary || fallbackText,
+      ...(pinsRestored !== null ? { pinsRestored, pinRestoreFailed } : {}),
+      message,
     };
   } catch (error) {
     return {
@@ -3705,7 +3925,7 @@ export function visibleAssistant(assistant) {
   const out = {};
   for (const [key, value] of Object.entries(assistant ?? {})) {
     if (key === "uid" || key === "runnable" || key === "agentLabel"
-      || key === "unsupported" || key === "health") {
+      || key === "unsupported" || key === "health" || key === "avatarUrl") {
       continue;
     }
     out[key] = value;
@@ -4254,7 +4474,7 @@ async function saveOne(cli, port, plan) {
 function assistantMatchesPlan(assistant, plan) {
   if (!assistant || String(assistant.id ?? "") !== plan.id) return false;
   if (String(assistant.agent ?? "") !== plan.agent) return false;
-  if (String(assistant.model ?? "") !== plan.model) return false;
+  if (!sameSessionModel(assistant.model, plan.model)) return false;
   return plan.effort === undefined || String(assistant.effort ?? "") === plan.effort;
 }
 
@@ -4321,51 +4541,54 @@ export async function syncSessionModel(
     return { ok: false, code: "invalid", message: "缺少会话标识或目标模型。" };
   }
   let snap = snapshot;
-  if (
-    !snap
-    || !Array.isArray(snap.sessions)
-    || !snap.sessions.some((session) => session?.sessionKey === key)
-  ) {
+  if (!snap || !Array.isArray(snap.sessions)) {
     snap = await readSnapshot(cli, port);
   }
   const current = await readAssistants(cli, port);
-  let session = (snap.sessions || []).find((item) => item?.sessionKey === key) || null;
-  let workingSnap = snap;
-  if (!session) {
-    const raw = await readRawSession(cli, port, key);
-    if (raw) {
-      const bot = sessionOwnerBot(current.assistants, raw);
-      if (!bot) {
-        return {
-          ok: false,
-          code: "session-bot-missing",
-          message: sessionSyncErrorMessage("session-bot-missing"),
-        };
-      }
-      session = {
-        sessionKey: key,
-        title: typeof raw.title === "string" ? raw.title : "",
-        model: typeof raw.model === "string" ? raw.model : "",
-        effort: typeof raw.effort === "string" ? raw.effort : "",
-        status: sessionStatusOf(raw),
-        updatedAt: positiveNumber(raw.updatedAt),
-        lastActivityAt: positiveNumber(raw.updatedAt),
-        botId: String(bot.id ?? ""),
-        botName: String(bot.name ?? bot.id ?? ""),
-      };
-      workingSnap = {
-        ...snap,
-        sessions: [...(snap.sessions || []), session],
-      };
-    }
+  const snapshotSession = (snap.sessions || []).find((item) => item?.sessionKey === key) || null;
+  let rawSessions;
+  try {
+    rawSessions = await readRawSessions(cli, port);
+  } catch {
+    return {
+      ok: false,
+      code: "session-list-unavailable",
+      message: "暂时无法读取最新会话状态，请稍后重试",
+    };
   }
-  if (!session) {
+  const raw = rawSessions.find((item) =>
+    typeof item?.sessionKey === "string" && item.sessionKey.trim() === key
+  ) || null;
+  if (!raw) {
     return {
       ok: false,
       code: "session-not-found",
       message: sessionSyncErrorMessage("session-not-found"),
     };
   }
+  const bot = sessionOwnerBot(current.assistants, raw);
+  const freshBotId = bot ? String(bot.id ?? "") : (typeof snapshotSession?.botId === "string" ? snapshotSession.botId : "");
+  const freshBotName = bot
+    ? String(bot.name ?? bot.id ?? "")
+    : (typeof snapshotSession?.botName === "string" ? snapshotSession.botName : "");
+  const session = {
+    ...(snapshotSession || {}),
+    sessionKey: key,
+    title: typeof raw.title === "string" ? raw.title : (snapshotSession?.title || ""),
+    agent: typeof raw.agent === "string" ? raw.agent : (snapshotSession?.agent || ""),
+    model: typeof raw.model === "string" ? raw.model : "",
+    effort: typeof raw.effort === "string" ? raw.effort : "",
+    status: sessionStatusOf(raw),
+    updatedAt: positiveNumber(raw.updatedAt),
+    lastActivityAt: positiveNumber(raw.updatedAt),
+    botId: freshBotId,
+    botName: freshBotName,
+  };
+  const otherSessions = (snap.sessions || []).filter((item) => item?.sessionKey !== key);
+  const workingSnap = {
+    ...snap,
+    sessions: [...otherSessions, session],
+  };
   const botId = typeof session.botId === "string" ? session.botId : "";
   if (!botId) {
     return {
@@ -4410,6 +4633,7 @@ export async function syncSessionModel(
       sessionKey: key,
       model: targetModel,
       effortCleared: false,
+      message: "会话当前已是目标模型，未做修改（会话强度覆盖保持不变）",
     };
   }
   const plan = preflight.plans[0];
@@ -4443,7 +4667,15 @@ export async function syncSessionModel(
 
 export async function applyUpdates(
   cli,
-  { port, snapshot, updates, sessionUpdates = [], sessionRange = "" },
+  {
+    port,
+    snapshot,
+    updates,
+    sessionUpdates = [],
+    sessionRange = "",
+    maxDurationMs = 240000,
+    nowFn = () => Date.now(),
+  },
 ) {
   const hasBotUpdates = Array.isArray(updates) && updates.length > 0;
   const hasSessionUpdates =
@@ -4492,10 +4724,51 @@ export async function applyUpdates(
   const botNotes = preflight.plans.some((plan) => plan.clearFallback)
     ? [FALLBACK_MODEL_CLEARED_NOTE]
     : [];
+  const startedAt = nowFn();
+  const budgetMs = Number.isFinite(Number(maxDurationMs)) && Number(maxDurationMs) > 0
+    ? Number(maxDurationMs)
+    : 240000;
+  const budgetReason = "批量保存已达到时间预算上限，已停止剩余写入，请刷新后重试剩余项";
+  const overBudget = () => nowFn() - startedAt > budgetMs;
+  let stoppedEarly = false;
+  let timeBudgetExceeded = false;
+  const botFailures = [];
 
   const results = [];
   for (const plan of preflight.plans) {
-    const frame = await saveOne(cli, port, plan);
+    if (overBudget()) {
+      stoppedEarly = true;
+      timeBudgetExceeded = true;
+      results.push({
+        id: plan.id,
+        ok: false,
+        model: plan.model,
+        effort: plan.effort ?? null,
+        code: "batch-time-budget",
+        reason: budgetReason,
+      });
+      continue;
+    }
+    let frame;
+    try {
+      frame = await saveOne(cli, port, plan);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      results.push({
+        id: plan.id,
+        ok: false,
+        model: plan.model,
+        effort: plan.effort ?? null,
+        code: "save-failed",
+        reason,
+      });
+      botFailures.push({
+        id: plan.id,
+        reason: "save-failed",
+        problems: [{ field: "save", code: "cli", value: reason }],
+      });
+      continue;
+    }
     if (frame.ok !== true) {
       let finalAssistants;
       try {
@@ -4507,7 +4780,8 @@ export async function applyUpdates(
         ok: false,
         code: "apply_failed",
         message: "保存被 Mira 拒绝，已保存的 Bot 不会回滚。",
-        partial: results.length > 0,
+        partial: results.some((item) => item.ok === true),
+        applied: results.filter((item) => item.ok === true).length,
         results,
         sessionsSkipped:
           sessionPreflight.plans.length
@@ -4528,6 +4802,32 @@ export async function applyUpdates(
       effort: plan.effort ?? null,
     });
   }
+  const botSavedCount = results.filter((item) => item.ok === true).length;
+
+  if (botFailures.length) {
+    let finalAssistants;
+    try {
+      finalAssistants = (await readAssistants(cli, port)).assistants.map(sanitizeAssistant);
+    } catch {
+      finalAssistants = [];
+    }
+    return {
+      ok: false,
+      code: "apply_failed",
+      message: "部分 Bot 保存中途异常中断，已保存的 Bot 不会回滚。",
+      partial: botSavedCount > 0 || timeBudgetExceeded,
+      applied: botSavedCount,
+      unchanged: preflight.unchanged.length,
+      results,
+      sessionsSkipped:
+        sessionPreflight.plans.length
+        + sessionPreflight.unchanged.length
+        + sessionPreflight.skipped.length,
+      failure: botFailures[0],
+      ...(stoppedEarly ? { stoppedEarly: true, timeBudgetExceeded: true } : {}),
+      assistants: finalAssistants,
+    };
+  }
 
   let final;
   try {
@@ -4537,7 +4837,8 @@ export async function applyUpdates(
       ok: false,
       code: "apply_failed",
       message: "保存后无法回读 Bot 配置，请刷新后确认实际结果。",
-      partial: results.length > 0,
+      partial: botSavedCount > 0,
+      applied: botSavedCount,
       results,
       failure: {
         reason: "verify-read-failed",
@@ -4553,14 +4854,19 @@ export async function applyUpdates(
   const verifiedById = new Map(
     final.assistants.map((assistant) => [assistant.id, assistant]),
   );
+  const succeededIds = new Set(
+    results.filter((item) => item.ok === true).map((item) => item.id),
+  );
   for (const plan of preflight.plans) {
+    if (!succeededIds.has(plan.id)) continue;
     const actual = verifiedById.get(plan.id);
     if (!assistantMatchesPlan(actual, plan)) {
       return {
         ok: false,
         code: "apply_failed",
         message: "保存后的实际配置与目标不一致，未同步任务会话。",
-        partial: results.length > 0,
+        partial: botSavedCount > 0,
+        applied: botSavedCount,
         results,
         sessionsSkipped:
           sessionPreflight.plans.length
@@ -4595,7 +4901,16 @@ export async function applyUpdates(
   const sessionResults = [];
   const sessionFailures = [];
   const sessionSkips = [...sessionPreflight.skipped];
-  if (sessionPreflight.plans.length) {
+  if (sessionPreflight.plans.length && timeBudgetExceeded) {
+    for (const plan of sessionPreflight.plans) {
+      sessionSkips.push({
+        sessionKey: plan.sessionKey,
+        title: plan.title,
+        code: "batch-time-budget",
+        reason: budgetReason,
+      });
+    }
+  } else if (sessionPreflight.plans.length) {
     let currentSessions;
     try {
       currentSessions = (await readSessions(cli, port, current.assistants)).sessions;
@@ -4654,7 +4969,7 @@ export async function applyUpdates(
           });
           continue;
         }
-        if (fresh.model !== plan.expectedModel) {
+        if (!sameSessionModel(fresh.model, plan.expectedModel)) {
           sessionFailures.push({
             sessionKey: plan.sessionKey,
             botId: plan.botId,
@@ -4663,7 +4978,18 @@ export async function applyUpdates(
           });
           continue;
         }
-        if (fresh.model === plan.model) {
+        if (sameSessionModel(fresh.model, plan.model)) {
+          continue;
+        }
+        if (overBudget()) {
+          stoppedEarly = true;
+          timeBudgetExceeded = true;
+          sessionSkips.push({
+            sessionKey: plan.sessionKey,
+            title: plan.title,
+            code: "batch-time-budget",
+            reason: budgetReason,
+          });
           continue;
         }
         const written = await writeSessionModel(cli, port, plan);
@@ -4694,13 +5020,37 @@ export async function applyUpdates(
     ...botNotes,
     ...(sessionResults.length ? [SESSION_EFFORT_NOTE] : []),
   ];
+  const budgetFields = timeBudgetExceeded
+    ? { partial: true, stoppedEarly: true, timeBudgetExceeded: true }
+    : {};
+  if (timeBudgetExceeded) {
+    return {
+      ok: false,
+      code: "apply_failed",
+      message: budgetReason,
+      ...budgetFields,
+      applied: botSavedCount,
+      savedCount: botSavedCount,
+      unchanged: preflight.unchanged.length,
+      results,
+      sessionApplied: sessionResults.length,
+      sessionSkipped,
+      sessionResults,
+      sessionSkips,
+      sessionFailures,
+      notes,
+      assistants: final.assistants.map(sanitizeAssistant),
+      canEdit: final.canEdit,
+    };
+  }
   if (sessionFailures.length) {
     return {
       ok: false,
       code: "session_apply_failed",
       message: "Bot 已保存，但部分任务会话同步失败；已成功的不回滚。",
-      partial: results.length > 0 || sessionResults.length > 0,
-      applied: results.length,
+      partial: botSavedCount > 0 || sessionResults.length > 0,
+      applied: botSavedCount,
+      savedCount: botSavedCount,
       unchanged: preflight.unchanged.length,
       results,
       sessionApplied: sessionResults.length,
@@ -4716,7 +5066,8 @@ export async function applyUpdates(
 
   return {
     ok: true,
-    applied: results.length,
+    applied: botSavedCount,
+    savedCount: botSavedCount,
     unchanged: preflight.unchanged.length,
     results,
     sessionApplied: sessionResults.length,

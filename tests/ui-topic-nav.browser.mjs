@@ -203,7 +203,7 @@ export async function runTopicNavBrowserTest(page, { screenshotDir = "" } = {}) 
   await page.click(rowSelector("s2", ".chat-action"));
   await page.waitForFunction(() => window.testState.route?.kind === "topic", undefined, { timeout: 5000 });
   const deskChat = await page.evaluate(() => window.testState.openChatCalls[0]);
-  assert.deepEqual(deskChat, { room: "room-task-b", seq: 202, display: "panel" });
+  assert.deepEqual(deskChat, { room: "room-task-b", seq: 202, display: "panel", shell: "desktop-client" });
 
   await page.click(rowSelector("s2", ".run-open-btn:not(.chat-action)"));
   await page.waitForFunction(() => window.testState.openedSessions.includes("s2"), undefined, { timeout: 5000 });

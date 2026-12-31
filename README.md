@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.77</strong>
+  <strong>Mira 插件 · 本地运行 · 桌面 / 网页 / 手机 · v0.9.78</strong>
 </p>
 
 > 这是 Mira 插件，不是独立应用。默认进入「纯净模式」只读工作台（隐藏已停用 Bot 及其底部折叠区），显示启用 Bot 的运行状态与待办处理；在列表上方切到「编辑模式」可批量或单独改模型、管理已停用 Bot，模型改动默认同步最近 30 分钟内的活跃任务会话（可在设置中取消）。
@@ -33,6 +33,10 @@
 ![规则预设](docs/images/presets.webp)
 
 按 Agent 保存默认模型与强度，再为特殊 Bot 加覆盖；单击载入、双击直接应用。以后新增同 Agent 的 Bot 也会自动命中默认规则。
+
+## 0.9.78 更新
+
+- **稳定性与误操作集中修复（2027-01-01）**：修复自定义图片头像导致批量改模型预检误报 `changed` 整批失败；置顶/延后失败后的「重试」改为重放原动作（不再误执行「知道了」收掉事项），置顶事项解顶后 dismiss 失败会自动尝试恢复置顶、撤销收掉也会恢复原 pin；「全部知道」只收当前可见 Bot 的知会；编辑模式底部提示栈自动抬升避开「应用」按钮；非 Electron 浏览器网页打开话题/Bot 对话指定 `desktop-client` 壳、未注册壳时干净报错不再弹电脑主窗口；手机话题选择器兼容真实 `data-mx-kinds` 容器与未读角标文本，未确认进入话题视图时如实报错不假报成功；批量保存逐项捕获异常、带 240 秒时间预算并在结束后清理快照；WS 异常失效端口缓存（读回退 CLI、写不重放）、单会话同步写前重读真实会话、模型比较不跨账号混淆；补齐中文输入法 Enter/Escape 守卫、会话 watch 节流与悬停列表时的自动上移延迟。
 
 ## 0.9.77 更新
 
@@ -590,7 +594,7 @@ Mira 详情页在存在 `screenshots` 时不会单独展示 `cover`，所以把�
 - **模型 API Key 与登录凭据**：插件不读取、不保存、不上传任何模型 API Key 或第三方登录凭据。但如下面专门说明，为直连本机宿主 WebSocket，桥接会读取 Mira 本机运行目录下的本地连接访问令牌（仅限本机 127.0.0.1 宿主认证使用）。
 - **本机访问令牌与直连 WebSocket（明确披露）**：官方 `space.*` 插件页面 SDK 未开放模型配置读写、宿主原子批量调用、实时 `typing` 进展推送与跨壳 UI 跳转等接口，因此这些链路会通过桥接直连 `ws://127.0.0.1:<端口>/ws` 本机宿主，并读取 `~/.mirasim/run/local-<端口>.token`（即 `run/local-*.token`）本机访问令牌做握手认证。令牌只在内存和本机 WS 地址参数中使用，不写入插件 `space.storage`、不写入日志或提示、不上传外网。订阅 `chatOpen`/`chatTyping` 与队列 `subscribe` 均为本机只读状态同步（不移动聊天已读位置）。
 - **只读的 Mira 数据目录文件**：为核对会话接替、事项归属、未读状态与头像图标，桥接只读访问 Mira 数据目录（`~/.mirasim`）下的这些本地文件：会话接替记录（`session-succession.json` 等接替关系记录）、助手会话索引与元数据（宿主会话列表索引及会话记录中的 `task`/`origin`/`model`/`failed` 摘要字段）、未读标记文件（`session-marks.json`）以及头像缓存文件（`chat/blobs/sha256/<前2位>/<后62位>` 图片，转 data URL 显示）。以上文件只读不改写、不删除。
-- **`mirasim ui-cli` 子进程与宿主原子**：模型目录、Bot 配置原子（`chatAssistants` / `chatAssistantsSave`）、会话查询、单次会话模型覆盖（`setSessionModel`）及 `chatItems` 查询等通过 `mirasim ui-cli` 子进程（如 `mirasim ui-cli call <atom> --args …`）调用宿主执行；部分高频轮询/批量原子（`triageView`/`triageAct`/`chatHistory`/`chatItems`/`getTurnFacts` 等）优先经本机 WS 直连以减少子进程开销。所有写操作仍由宿主接口校验角色权限、模型菜单、推理强度和幂等参数，插件不绕过宿主权限层。
+- **`mirasim ui-cli` 子进程与宿主原子**：模型目录、Bot 配置原子（`chatAssistants` / `chatAssistantsSave`）、会话查询、单次会话模型覆盖（`setSessionModel`）及 `chatItems` 查询等通过 `mirasim ui-cli` 子进程（如 `mirasim ui-cli call <atom> --args …`）调用宿主执行；部分高频轮询/批量原子（`triageView`/`triageAct`/`chatHistory`/`chatItems`/`getTurnFacts` 等）优先经本机 WS 直连以减少子进程开销；WS 连接异常时桥接会失效端口缓存并重新解析端口，只读请求再回退 `ui-cli` 子进程，写请求不自动重放以防重复提交。所有写操作仍由宿主接口校验角色权限、模型菜单、推理强度和幂等参数，插件不绕过宿主权限层。
 - **页面权限与服务工具声明**：页面在 `plugin.json` 中申请 `session:read`、`session:activity` 等权限与 `host:run`/`host:service` 桥接调用权限；`open_chat`、`open_item` 等界面跳转工具声明 `writes:false`，模型修改、`triageAct` 回复/收起与启停写工具均明确声明 `writes:true` 并走宿主授权。
 - **以本人身份发送/处理与发送前可见的目标（明确披露）**：所有「回复 / 发送」（普通待办内嵌回复框与合并行详情卡「就地回复这条事项」）及 `triageAct` 回复/收起/知会确认，都会以**你本人的身份**（而不是以 Bot 身份）发送到对应原话题或事项，由宿主 `triageAct` 以本人权限执行。为让你在按下按钮前看清后果：
   - 每个回复输入框与「发送」按钮上方固定显示「以你的身份回复到：目标房间名称 #目标序号」，悬停提示显示完整房间 ID 与目标序号，输入框内容就在按钮旁实时可见；点击「发送」或在输入框按 Enter 后才会发出（中文输入法组字中按 Enter 不发送）。

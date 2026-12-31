@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Bot工作台</title>
   <style>
     :where(:root) {
@@ -1835,6 +1835,7 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     .action-row .spacer {
@@ -3423,6 +3424,7 @@
 
       .guide-sheet {
         max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
         border-radius: 18px 18px 12px 12px;
       }
 
@@ -6519,7 +6521,7 @@
     .bottom-toast-stack {
       position: fixed;
       left: 50%;
-      bottom: max(10px, env(safe-area-inset-bottom, 0px));
+      bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + var(--bottom-toast-lift, 0px));
       z-index: 80;
       display: flex;
       flex-direction: column;
@@ -6639,11 +6641,11 @@
       color: var(--foreground);
     }
     .flow-toast {
-      bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + var(--bottom-toast-offset, 0px));
+      bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + var(--bottom-toast-lift, 0px) + var(--bottom-toast-offset, 0px));
     }
     @media (max-width: 420px) {
       .bottom-toast-stack {
-        bottom: max(8px, env(safe-area-inset-bottom, 0px));
+        bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + var(--bottom-toast-lift, 0px));
         width: calc(100vw - 16px);
         max-width: calc(100vw - 16px);
       }
@@ -7779,6 +7781,20 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.78",
+          releasedAt: "2027-01-01 04:18",
+          summary: "集中修复头像 Bot 批量保存被拒、失败重试误收事项与按钮遮挡等稳定性问题",
+          items: [
+            "批量改模型修复：自定义图片头像不再混入保存预检与提交载荷，带头像的 Bot 不再误报「配置已变化」导致整批失败；批量中途单个保存异常记为该项失败并继续后续项，接近时间上限时停止剩余写入并如实报告部分结果，异常后也清理旧快照；",
+            "待办重试与置顶保护：置顶或延后失败后点「重试」会重放原动作，不再误执行「知道了」收掉事项，重试成功后错误提示正常消失；置顶事项「知道了」在解顶后失败会自动尝试恢复置顶，撤销收掉置顶事项时也会恢复原置顶；",
+            "「全部知道」范围对齐：按钮计数与实际提交统一只取当前可见 Bot 的「待你看 / 知会」，不再夹带纯净模式下隐藏的停用 Bot 或其他不可见事项；",
+            "底部提示不再挡「应用」：编辑模式下底部撤销与操作提示栈自动抬升到「应用」按钮栏上方，不遮挡也不拦截点击；纯净模式恢复原底部位置；",
+            "网页与手机跳转更稳：非 Electron 浏览器网页打开话题 / Bot 对话显式指定当前网页客户端壳（desktop-client），壳不在线时给出中文提示而不再乱弹电脑桌面窗口；手机 UA 兜底按 phone 路由；手机话题定位支持真实 mx-kinds 标签容器与未读角标文本，未确认进入话题视图时如实提示而不再假报成功；",
+            "桥接连接与同步更可靠：WS 连接异常后清理端口缓存，只读请求重解析端口后回退 CLI，写请求不盲目重放以防重复提交；保存与同步使用最新解析端口；单会话「同步此模型」写入前重读真实会话，不同账号前缀不再误判为同一模型；流量统计失败加入 30 秒退避避免每轮空等；",
+            "中文输入与列表体验细节：输入法组词期间的 Enter / Escape 不误发回复、不保存预设、不关闭弹层；会话 watch 推送不再绕过 2.5 秒限频；鼠标悬停卡片列表期间暂缓自动上移重排，移出后再应用，减少点错卡片。"
+          ],
+        },
         {
           version: "0.9.77",
           releasedAt: "2026-12-31 20:30",
@@ -8928,6 +8944,18 @@
         state[`${prefix}FailCount`] = 0;
       }
 
+      function scheduleWatchLivePoll() {
+        if (state.liveWatchTimer) return;
+        const elapsed = Date.now() - (state.lastLivePoll || 0);
+        const delay = Math.max(80, 2500 - elapsed);
+        state.liveWatchTimer = setTimeout(() => {
+          state.liveWatchTimer = null;
+          if (document.visibilityState !== "visible" || state.applying) return;
+          state.lastLivePoll = 0;
+          void pollLiveSessions();
+        }, delay);
+      }
+
       async function pollLiveSessions() {
         if (!state.liveEnabled) return;
         if (!window.space?.sessions?.list) {
@@ -9024,6 +9052,10 @@
         return [...byId.values()];
       }
 
+      function visibleFyiItems() {
+        return visibleBotAttentionItems().filter((item) => item?.bucket === "fyi");
+      }
+
       function actionItemCount() {
         return visibleBotAttentionItems().filter(attentionItemIsAction).length;
       }
@@ -9104,10 +9136,25 @@
       function syncBottomToastOffset() {
         const stack = $("bottom-toast-stack");
         const height = stack ? stack.getBoundingClientRect().height : 0;
-        document.documentElement.style.setProperty(
+        const root = document.documentElement;
+        root.style.setProperty(
           "--bottom-toast-offset",
           height > 1 ? `${Math.ceil(height) + 6}px` : "0px",
         );
+        const actionRow = document.querySelector(".action-row");
+        const rowVisible = Boolean(
+          actionRow
+          && actionRow.getClientRects().length
+          && getComputedStyle(actionRow).display !== "none",
+        );
+        const lift = rowVisible
+          ? Math.max(0, Math.ceil(window.innerHeight - actionRow.getBoundingClientRect().top) + 6)
+          : 0;
+        root.style.setProperty("--bottom-toast-lift", lift > 0 ? `${lift}px` : "0px");
+      }
+
+      function isImeKeyEvent(event) {
+        return Boolean(event?.isComposing || event?.keyCode === 229);
       }
 
       function buildBottomToastNode(item) {
@@ -9263,11 +9310,12 @@
         syncBottomToastOffset();
       }
 
-      function showInboxUndo({ ids, label }) {
+      function showInboxUndo({ ids, label, pinIds = [] }) {
         if (!Array.isArray(ids) || !ids.length) return;
         const entry = {
           key: `u${++bottomToastSeq}`,
           ids: [...ids],
+          pinIds: Array.isArray(pinIds) ? pinIds.filter((id) => ids.includes(id)) : [],
           label: label || "已处理",
           timer: null,
           remainingMs: INBOX_UNDO_AUTO_DISMISS_MS,
@@ -9303,7 +9351,12 @@
         renderInboxUndoStack();
         const ids = entry.ids;
         void submitInboxExtraAction(
-          { action: ids.length === 1 ? "reopen" : "reopen_many", id: ids[0], ids },
+          {
+            action: ids.length === 1 ? "reopen" : "reopen_many",
+            id: ids[0],
+            ids,
+            ...(entry.pinIds?.length ? { restorePinnedIds: entry.pinIds } : {}),
+          },
           { reopenIds: ids, silentUndo: true, fromUndo: true },
         );
       }
@@ -9370,11 +9423,18 @@
               state.attentionActionStates[payload.id] = {
                 busy: false,
                 mode: "inbox-extra",
+                inboxRetry: {
+                  payload: JSON.parse(JSON.stringify(payload)),
+                  meta: JSON.parse(JSON.stringify(meta || {})),
+                },
                 error: failText,
               };
             }
             showBottomToast(failText, "error");
             return;
+          }
+          if (payload.id && state.attentionActionStates[payload.id]?.mode === "inbox-extra") {
+            delete state.attentionActionStates[payload.id];
           }
           if (payload.action === "pin") {
             const target = state.attentionItems.find((entry) => entry.id === payload.id);
@@ -9415,7 +9475,19 @@
           state.attentionPollAt = 0;
           void pollAttention(true);
         } catch (error) {
-          showBottomToast(`操作失败：${serviceErrorText(error)}`, "error");
+          const failText = `操作失败：${serviceErrorText(error)}`;
+          if (payload.id) {
+            state.attentionActionStates[payload.id] = {
+              busy: false,
+              mode: "inbox-extra",
+              inboxRetry: {
+                payload: JSON.parse(JSON.stringify(payload)),
+                meta: JSON.parse(JSON.stringify(meta || {})),
+              },
+              error: failText,
+            };
+          }
+          showBottomToast(failText, "error");
         } finally {
           delete state.inboxActionBusy[busyKey];
           renderLiveState();
@@ -9799,7 +9871,7 @@
         setCount("inbox-count-running", runningCount);
         setCount("inbox-count-snoozed", snoozedCount);
 
-        const fyiCount = state.attentionItems.filter((item) => item.bucket === "fyi").length;
+        const fyiCount = visibleFyiItems().length;
         const ackAll = $("inbox-ack-all-btn");
         if (ackAll) {
           ackAll.hidden = !(fyiCount > 0 && (view === "all" || view === "action"));
@@ -9807,7 +9879,7 @@
           ackAll.setAttribute("aria-label", state.inboxActionBusy["batch:ack_many"] ? "正在以你的身份收起知会" : `以你的身份全部知道（${fyiCount} 条待你看）`);
           ackAll.title = state.inboxActionBusy["batch:ack_many"]
             ? "正在以你的身份收起…"
-            : `以你的身份批量标为「知道了」：目标为当前列表中的 ${fyiCount} 条「知会 / 待你看」消息（不含等你回复事项；操作后 8 秒内可逐条撤销）`;
+            : `以你的身份批量标为「知道了」：目标为当前可见 Bot 的 ${fyiCount} 条「知会 / 待你看」消息（不含等你回复事项和当前隐藏 Bot；操作后 8 秒内可逐条撤销）`;
         }
 
         const p0 = state.inboxBoard?.p0;
@@ -12461,13 +12533,10 @@
       }
 
       function normalizeModelId(value) {
-        let text = String(value ?? "").trim()
+        return String(value ?? "").trim()
           .replace(/[\u200b-\u200d\ufeff]/g, "")
           .replace(/\s+/g, "")
           .toLowerCase();
-        const unwrapped = /^account:[^~]+~(.+)$/.exec(text);
-        if (unwrapped) text = unwrapped[1];
-        return text;
       }
 
       function modelFamilyId(value) {
@@ -12531,7 +12600,11 @@
       }
 
       async function openSessionByKey(sessionKey) {
-        if (!sessionKey || typeof space.ui?.openSession !== "function") return;
+        if (!sessionKey) return;
+        if (typeof space.ui?.openSession !== "function") {
+          showBottomToast("当前客户端版本不支持直接打开会话页，请升级 Mira 客户端", "error");
+          return;
+        }
         try {
           await space.ui.openSession(sessionKey);
         } catch (error) {
@@ -12614,7 +12687,7 @@
             state.runSyncStates[key] = {
               status: "ok",
               text: data?.unchanged
-                ? "已是此模型"
+                ? "已是此模型（强度覆盖未变）"
                 : data?.effortCleared === false
                   ? "已同步"
                   : "已同步（强度覆盖已清除）",
@@ -12829,6 +12902,13 @@
             event.stopPropagation();
             const cur = state.attentionActionStates[item.id];
             if (cur?.busy) return;
+            if (cur?.inboxRetry?.payload) {
+              void submitInboxExtraAction(
+                JSON.parse(JSON.stringify(cur.inboxRetry.payload)),
+                JSON.parse(JSON.stringify(cur.inboxRetry.meta || {})),
+              );
+              return;
+            }
             const mode = cur?.mode === "reply" ? "reply" : cur?.mode === "choose" ? "choose" : "dismiss";
             void submitAttentionAction(item, mode, { actionId: cur?.actionId || "" });
           });
@@ -12892,14 +12972,12 @@
               error: friendlyAttentionActionError(data),
             };
             renderLiveState();
-            if (code === "not-found") {
+            if (code === "not-found" || data?.unpinned || data?.pinRestored) {
               state.attentionPollAt = 0;
               void pollAttention(true);
             }
             return;
           }
-          const okMessage = data?.message
-            || (effectiveMode === "reply" ? "已回复" : "已处理");
           delete state.attentionDrafts[itemId];
           delete state.attentionActionStates[itemId];
           state.handledAttentionAt[itemId] = Date.now();
@@ -12907,9 +12985,11 @@
           if (effectiveMode === "dismiss" && item.sessionKey) {
             markSessionErrorDismissed(item.sessionKey);
           }
+          const pinnedBefore = data?.wasPinned === true || (data?.unpinned === true && item.pinned === true);
           showInboxUndo({
             ids: [itemId],
             label: `${effectiveMode === "reply" ? "已回复" : "已处理"}「${(item.title || "事项").slice(0, 24)}」`,
+            ...(pinnedBefore ? { pinIds: [itemId] } : {}),
           });
           renderLiveState();
           state.attentionPollAt = 0;
@@ -13241,7 +13321,7 @@
               });
               input.addEventListener("click", (event) => event.stopPropagation());
               input.addEventListener("keydown", (event) => {
-                if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+                if (event.key === "Enter" && !event.shiftKey && !isImeKeyEvent(event)) {
                   event.preventDefault();
                   void submitAttentionAction(item, "reply");
                 }
@@ -13293,7 +13373,7 @@
               });
               replyInput.addEventListener("click", (event) => event.stopPropagation());
               replyInput.addEventListener("keydown", (event) => {
-                if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+                if (event.key === "Enter" && !event.shiftKey && !isImeKeyEvent(event)) {
                   event.preventDefault();
                   void submitAttentionAction(item, "reply");
                 }
@@ -13524,13 +13604,8 @@
 
       function sessionThreadNumberFor(session) {
         const key = session?.sessionKey || "";
-        const t = Number(state.sessionTasks?.[key]?.thread || 0);
-        if (t > 0) return t;
-        const m = Number(state.sessionMeta?.[key]?.taskRecord || 0);
-        if (m > 0) return m;
-        const own = Number(session?.taskRecord || 0);
-        if (own > 0) return own;
-        return Number(taskRecordForSession(session)) || 0;
+        const t = Number(state.sessionTasks?.[key]?.thread || session?.thread || 0);
+        return t > 0 ? t : 0;
       }
 
       function attentionItemNumber(item) {
@@ -13559,13 +13634,16 @@
         for (const item of todo) {
           if (usedItems.has(item.id)) continue;
           const tNo = Number(item?.thread || 0);
-          if (!(tNo > 0)) continue;
+          const iRec = Number(item?.taskRecord || 0);
+          if (!(tNo > 0) && !(iRec > 0)) continue;
           const match = list.find((s) => {
             if (usedSessions.has(s.sessionKey)) return false;
-            if (sessionThreadNumberFor(s) !== tNo) return false;
             const itemRoom = item.room || "";
-            const sessRoom = state.sessionMeta?.[s.sessionKey]?.room || "";
-            return !itemRoom || !sessRoom || itemRoom === sessRoom;
+            const sessRoom = state.sessionMeta?.[s.sessionKey]?.room || state.sessionTasks?.[s.sessionKey]?.room || "";
+            if (!itemRoom || !sessRoom || itemRoom !== sessRoom) return false;
+            if (tNo > 0 && sessionThreadNumberFor(s) === tNo) return true;
+            const sRec = Number(state.sessionMeta?.[s.sessionKey]?.taskRecord || 0);
+            return iRec > 0 && sRec > 0 && iRec === sRec;
           });
           if (match) {
             usedSessions.add(match.sessionKey);
@@ -13669,7 +13747,7 @@
           input.addEventListener("input", () => { state.attentionDrafts[item.id] = input.value; });
           input.addEventListener("click", (event) => event.stopPropagation());
           input.addEventListener("keydown", (event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+            if (event.key === "Enter" && !event.shiftKey && !isImeKeyEvent(event)) {
               event.preventDefault();
               void submitAttentionAction(item, "reply");
             }
@@ -14980,11 +15058,12 @@
             "#bot-list .bot-card[data-bot-id], #disabled-bot-list .bot-card[data-bot-id]",
           ),
         ];
-        if (
-          state.renderedEditMode !== state.editMode
-          || cards.length !== expectedOrder.length
-          || cards.some((card, index) => card.dataset.botId !== expectedOrder[index])
-        ) {
+        const modeMismatch = state.renderedEditMode !== state.editMode;
+        const orderMismatch = cards.length !== expectedOrder.length
+          || cards.some((card, index) => card.dataset.botId !== expectedOrder[index]);
+        const listHovered = !modeMismatch && orderMismatch
+          && Boolean($("bot-list")?.matches?.(":hover"));
+        if (modeMismatch || (orderMismatch && !listHovered)) {
           renderRows();
           syncUnboundSessionsCard();
           cards = [
@@ -15078,6 +15157,7 @@
         syncUnboundSessionsCard();
         updateWorkbenchStatusWidgets();
         renderInboxBoardWidgets();
+        syncBottomToastOffset();
       }
 
       function makeCardInfoNodes(assistant, target, hasTarget, changed) {
@@ -15699,7 +15779,7 @@
           const detail = problem?.code === "not-offered"
             && problem?.field === "fallbackModel"
             ? "备用模型不在所选 Agent 的菜单中"
-            : codes[problem?.code] || problem?.code || "保存条件不满足";
+            : codes[problem?.code] || problem?.reason || problem?.message || problem?.code || "保存条件不满足";
         return `${id}${detail}${problem?.value ? `（${problem.value}）` : ""}`;
       }
 
@@ -15920,13 +16000,29 @@
       }
 
       function currentSpaceDisplay() {
+        let value = "";
         try {
-          const value = space.ui?.display?.();
-          if (typeof value === "string" && value) return value;
+          const raw = space.ui?.display?.();
+          if (typeof raw === "string" && raw) value = raw;
         } catch {
         }
-        const attr = document.documentElement?.dataset?.display;
-        return typeof attr === "string" ? attr : "";
+        if (!value) {
+          const attr = document.documentElement?.dataset?.display;
+          if (typeof attr === "string" && attr) value = attr;
+        }
+        if (value !== "phone" && /Android|iPhone|iPod/i.test(String(navigator.userAgent || ""))) {
+          return "phone";
+        }
+        return value;
+      }
+
+      function openChatShellHint(display) {
+        if (display === "phone" || !display) return "";
+        try {
+          if (!/Electron\//i.test(String(navigator.userAgent || ""))) return "desktop-client";
+        } catch {
+        }
+        return "";
       }
 
       async function openTaskChat(room, seq) {
@@ -15937,10 +16033,12 @@
         }
         try {
           const display = currentSpaceDisplay();
+          const shell = openChatShellHint(display);
           const got = await space.service.call("mirasim", "open_chat", {
             room: target.room,
             seq: target.seq,
             ...(display ? { display } : {}),
+            ...(shell ? { shell } : {}),
           });
           const data = unwrapServiceResult(got);
           if (got?.isError || data?.ok === false) {
@@ -15961,11 +16059,13 @@
         state.openingBotChatId = assistant.id;
         try {
           const display = currentSpaceDisplay();
+          const shell = openChatShellHint(display);
           const got = await space.service.call("mirasim", "open_bot_chat", {
             id: assistant.id,
             uid: assistant.uid || "",
             userId: state.userId || "",
             ...(display ? { display } : {}),
+            ...(shell ? { shell } : {}),
           });
           const data = unwrapServiceResult(got);
           if (got?.isError || data?.ok === false) {
@@ -16089,7 +16189,7 @@
           const doRename = () => renamePreset(preset.id, input.value.trim());
           rename.addEventListener("click", doRename);
           input.addEventListener("keydown", (event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" && !isImeKeyEvent(event)) {
               event.preventDefault();
               doRename();
             }
@@ -16157,14 +16257,32 @@
         box.className = "notice";
         list.replaceChildren();
         list.hidden = true;
+        const failedBotRows = Array.isArray(result.results)
+          ? result.results
+            .filter((row) => row && row.ok === false)
+            .map((row) => ({
+              id: row.id,
+              field: "model",
+              code: row.code || "save-failed",
+              value: row.model || "",
+              reason: row.reason || "",
+            }))
+          : [];
+        const seenProblem = new Set();
         const problems = [
           ...(Array.isArray(result.problems) ? result.problems : []),
-          ...(result.failure?.problems ? result.failure.problems.map((problem) => ({
+          ...failedBotRows,
+          ...(failedBotRows.length || !result.failure?.problems ? [] : result.failure.problems.map((problem) => ({
             ...problem,
             id: result.failure.id,
-          })) : []),
+          }))),
           ...(Array.isArray(result.sessionFailures) ? result.sessionFailures : []),
-        ];
+        ].filter((problem) => {
+          const key = `${problem?.id || problem?.sessionKey || ""}|${problem?.field || ""}|${problem?.code || ""}`;
+          if (seenProblem.has(key)) return false;
+          seenProblem.add(key);
+          return true;
+        });
 
         if (result.ok) {
           box.classList.add("ok");
@@ -16215,18 +16333,38 @@
           const text = parts.length ? parts.join("；") + "。" : "";
           body.textContent = `${text}${result.notes?.length ? result.notes.join("") : ""}`;
         } else if (result.code === "apply_failed") {
-          title.textContent = result.partial ? "部分保存后失败" : "保存失败";
-          const before = result.results?.length
-            ? `已保存 ${result.results.length} 个 Bot，之后保存失败；已保存的不会回滚。`
-            : "没有 Bot 被保存。";
-          const failureId = result.failure?.id ? namedId(result.failure.id) : "";
-          const skipped = result.sessionsSkipped
-            ? ` ${result.sessionsSkipped} 个会话未同步。`
+          title.textContent = result.partial ? "部分保存后未全部完成" : "保存未完成";
+          const savedBots = Number.isFinite(result.applied)
+            ? result.applied
+            : (result.results?.filter((r) => r?.ok !== false).length || 0);
+          const before = savedBots > 0
+            ? `已成功保存 ${savedBots} 个 Bot（已保存的不会回滚）。`
+            : "没有 Bot 保存成功。";
+          const failureList = Array.isArray(result.botFailures) && result.botFailures.length
+            ? result.botFailures
+            : (result.failure?.id ? [result.failure] : []);
+          const failureText = failureList.length
+            ? (failureList.length === 1
+              ? `失败项：${namedId(failureList[0].id)}。`
+              : `失败 ${failureList.length} 个 Bot（详见下方列表）。`)
             : "";
+          const budgetSkippedBots = Array.isArray(result.results)
+            ? result.results.filter((row) => row && row.code === "batch-time-budget").length
+            : 0;
+          const skippedBots = budgetSkippedBots ? `${budgetSkippedBots} 个 Bot 因时间预算未写入。` : "";
+          const skippedCount = Number(result.sessionsSkipped || result.sessionSkipped || 0);
+          const skipped = skippedCount > 0 ? `${skippedCount} 个会话未同步。` : "";
+          const budgetNote = result.stoppedEarly ? String(result.message || "批量保存已提前停止。") : "";
           const reasonText = problems.length
             ? ""
             : failureReasonText(result.failure?.reason);
-          body.textContent = `${before}${failureId ? `失败项：${failureId}。` : ""}${reasonText ? `原因：${reasonText}。` : ""}${skipped}`;
+          body.textContent = [
+            before,
+            failureText,
+            skippedBots,
+            skipped,
+            budgetNote || (reasonText ? `原因：${reasonText}。` : ""),
+          ].filter(Boolean).join(" ");
         } else if (result.code === "invalid") {
           title.textContent = "未做修改";
           body.textContent = result.message || "有 Bot 或任务会话不满足保存条件，请检查下面的项目。";
@@ -16877,7 +17015,7 @@
         render();
       });
       $("bot-search").addEventListener("keydown", (event) => {
-        if (event.key !== "Escape") return;
+        if (event.key !== "Escape" || isImeKeyEvent(event)) return;
         state.search = "";
         event.target.value = "";
         state.searchOpen = false;
@@ -17002,7 +17140,7 @@
         savePreset();
       });
       $("preset-name").addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
+        if (event.key === "Enter" && !isImeKeyEvent(event)) {
           event.preventDefault();
           savePreset();
         }
@@ -17044,7 +17182,7 @@
         setInboxView(chip.dataset.inboxView || "all");
       });
       $("inbox-ack-all-btn")?.addEventListener("click", () => {
-        const ids = state.attentionItems.filter((item) => item.bucket === "fyi").map((item) => item.id);
+        const ids = visibleFyiItems().map((item) => item.id);
         if (!ids.length) return;
         void submitInboxExtraAction({ action: "ack_many", ids }, { undoLabel: `已收起 ${ids.length} 条知会` });
       });
@@ -17092,7 +17230,7 @@
         }
       });
       document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && state.snoozeMenuFor) {
+        if (event.key === "Escape" && state.snoozeMenuFor && !isImeKeyEvent(event)) {
           closeSnoozeMenu();
           event.stopPropagation();
         }
@@ -17213,6 +17351,7 @@
         if (changed) render();
       });
       document.addEventListener("keydown", (event) => {
+        if (isImeKeyEvent(event)) return;
         if (event.key === "Escape" && !$("sync-settings-overlay").hidden) {
           setSyncSettingsOpen(false);
           return;
@@ -17361,11 +17500,18 @@
           if (document.visibilityState === "visible") refreshOnReturn();
         });
         window.addEventListener("focus", refreshOnReturn);
+        window.addEventListener("resize", syncBottomToastOffset, { passive: true });
+        $("bot-list")?.addEventListener("pointerleave", () => {
+          renderLiveState();
+        });
         if (typeof space.sessions?.watch === "function") {
           space.sessions.watch(() => {
             if (document.visibilityState !== "visible" || state.applying) return;
-            state.lastLivePoll = 0;
-            pollLiveSessions();
+            if (state.livePollInFlight || Date.now() - (state.lastLivePoll || 0) < 2500) {
+              scheduleWatchLivePoll();
+            } else {
+              void pollLiveSessions();
+            }
           });
         }
         if (document.visibilityState === "visible") pollLiveSessions();
