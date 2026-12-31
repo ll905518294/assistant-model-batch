@@ -23,6 +23,7 @@ const CASES = [
   ["ui-pure-mode.browser.mjs", "runPureModeBrowserTest"],
   ["ui-quality-races.browser.mjs", "runQualityRacesBrowserTest"],
   ["ui-tag-placement.browser.mjs", "runTagPlacementBrowserTest"],
+  ["ui-status-label-right.browser.mjs", "runStatusLabelRightBrowserTest"],
   ["ui-width-stability.browser.mjs", "runWidthStabilityBrowserTest"],
   ["ui-bottom-toast.browser.mjs", "runBottomToastBrowserTest"],
   ["ui-pending-filter.browser.mjs", "runPendingFilterBrowserTest"],
