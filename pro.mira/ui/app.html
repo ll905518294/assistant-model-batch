@@ -7216,6 +7216,63 @@
       flex: 1 1 auto;
     }
 </style>
+  <style>
+    #v2-promo-banner { flex-shrink: 0; }
+    #v2-promo-banner[hidden] { display: none !important; }
+    .v2-promo-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      padding: 7px 9px;
+      border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+      border-radius: 6px;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 9%, var(--card)), color-mix(in srgb, var(--primary) 4%, var(--card)));
+    }
+    .v2-promo-banner .v2-promo-copy {
+      flex: 1 1 200px;
+      min-width: 0;
+      display: grid;
+      gap: 2px;
+    }
+    .v2-promo-banner .v2-promo-copy strong { font-size: 12px; font-weight: 600; line-height: 1.35; }
+    .v2-promo-banner .v2-promo-copy span { font-size: 11px; line-height: 1.4; color: var(--muted-foreground); }
+    .v2-promo-banner .v2-promo-actions { display: flex; align-items: center; flex: none; gap: 4px; }
+    .v2-promo-banner button { box-sizing: border-box; font: inherit; cursor: pointer; }
+    .v2-promo-banner .v2-promo-open-btn {
+      height: 24px;
+      min-height: 24px;
+      padding: 0 8px;
+      border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent);
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--primary) 12%, var(--card));
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .v2-promo-banner .v2-promo-open-btn:hover { background: color-mix(in srgb, var(--primary) 20%, var(--card)); }
+    .v2-promo-banner .v2-promo-close-btn {
+      width: 22px;
+      height: 24px;
+      min-height: 24px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 14px;
+      line-height: 1;
+    }
+    .v2-promo-banner .v2-promo-close-btn:hover { background: color-mix(in srgb, var(--foreground) 7%, transparent); color: var(--foreground); }
+    .v2-promo-banner button:focus-visible { outline: 1px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 1px; }
+    @media (max-width: 420px) {
+      .v2-promo-banner { padding: 6px 8px; gap: 6px; }
+      .v2-promo-banner .v2-promo-copy { flex-basis: 100%; }
+      .v2-promo-banner .v2-promo-actions { margin-left: auto; }
+    }
+  </style>
 </head>
 <body>
   <main class="shell">
@@ -7312,6 +7369,16 @@
       </div>
 
       <div class="scroll-area">
+        <section id="v2-promo-banner" class="v2-promo-banner" aria-label="Bot工作台 V2 新版推荐" hidden>
+          <div class="v2-promo-copy">
+            <strong>新版「Bot工作台 V2」已上架</strong>
+            <span>新增小队模型策略、异常分诊；可一键导入这里的预设与排序，与旧版并存。</span>
+          </div>
+          <div class="v2-promo-actions">
+            <button id="v2-promo-open-btn" class="v2-promo-open-btn" type="button" title="打开 Bot工作台 V2 市场页">查看并安装 V2</button>
+            <button id="v2-promo-close-btn" class="v2-promo-close-btn" type="button" aria-label="关闭 V2 推荐" title="关闭推荐，不再提示">×</button>
+          </div>
+        </section>
         <div id="inbox-p0-banner" class="inbox-banner" role="alert" hidden>
           <span class="p0-tag">紧急</span>
           <span id="inbox-p0-title" class="p0-title"></span>
@@ -7940,6 +8007,7 @@
         expandedRunBotIds: new Set(),
         unboundExpanded: true,
         boostActiveCards: true,
+        v2PromoDismissed: false,
         runningBotIds: new Set(),
         disabledGroupOpen: false,
         togglingBotId: "",
@@ -8019,6 +8087,9 @@
       const ATTENTION_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.attention-auto-expand.v1";
       const REPLY_CARDS_DEFAULT_OPEN_STORAGE_KEY = "assistant-model-batch.reply-cards-default-open.v1";
       const BOOST_ACTIVE_CARDS_STORAGE_KEY = "assistant-model-batch.boost-active-cards.v1";
+      const V2_PROMO_DISMISSED_STORAGE_KEY = "assistant-model-batch.v2-promo-dismissed.v1";
+      const V2_PROMO_URL = "https://mira.pro/zh/plugins/ll905518294/bot-workbench-v2";
+      const V2_PROMO_TARGET_VERSION = "2.0.0";
       const INCLUDE_ARCHIVED_STORAGE_KEY = "assistant-model-batch.include-archived.v1";
       const DISMISSED_ERRORS_STORAGE_KEY = "assistant-model-batch.dismissed-errors.v1";
       const DISPLAY_DENSITY_STORAGE_KEY = "assistant-model-batch.display-density.v1";
@@ -8032,6 +8103,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.84",
+          releasedAt: "2027-01-01 18:45",
+          summary: "顶部新增可关闭的 Bot工作台 V2 推荐横幅，直达新版市场页并支持一键迁移旧版配置",
+          items: [
+            "V2 推荐横幅：纯净模式与编辑模式均在列表顶部展示新版「Bot工作台 V2」入口，仅在点击后打开新版市场页，不改动任何 Bot 模型、会话或收件箱状态。",
+            "关闭后不再打扰：点右侧 × 关闭后会把关闭状态写入本插件存储，重启或刷新不反复弹出；需要切换新版时可在 V2 设置中一键导入旧版预设、排序与偏好。",
+            "原有纸飞机任务流转、状态标签靠右与全部工作台功能保持不变。",
+          ],
+        },
         {
           version: "0.9.83",
           releasedAt: "2027-01-01 06:40",
@@ -12107,6 +12188,51 @@
         } catch {}
       }
 
+      function resolveV2PromoDismissed(raw) {
+        if (typeof raw === "boolean") return raw;
+        if (raw && typeof raw === "object") return raw.dismissed === true;
+        return false;
+      }
+
+      async function loadV2PromoDismissed() {
+        try {
+          const raw = await space.storage?.get?.(V2_PROMO_DISMISSED_STORAGE_KEY);
+          state.v2PromoDismissed = resolveV2PromoDismissed(raw);
+        } catch {
+          state.v2PromoDismissed = false;
+        }
+      }
+
+      function renderV2PromoBanner() {
+        const banner = $("v2-promo-banner");
+        if (!banner) return;
+        banner.hidden = state.v2PromoDismissed === true;
+      }
+
+      async function dismissV2PromoBanner() {
+        state.v2PromoDismissed = true;
+        renderV2PromoBanner();
+        try {
+          await space.storage?.set?.(V2_PROMO_DISMISSED_STORAGE_KEY, {
+            version: 1,
+            dismissed: true,
+            targetVersion: V2_PROMO_TARGET_VERSION,
+            at: Date.now(),
+          });
+        } catch {}
+      }
+
+      function openV2PromoPage() {
+        try {
+          if (typeof space.ui?.openExternal === "function") {
+            Promise.resolve(space.ui.openExternal(V2_PROMO_URL)).catch(() => {});
+            return;
+          }
+        } catch {}
+        try { void navigator.clipboard?.writeText?.(V2_PROMO_URL); } catch {}
+        if (typeof showBottomToast === "function") showBottomToast(`V2 市场链接：${V2_PROMO_URL}`, "info");
+      }
+
       function updateBoostActiveCardsToggle() {
         const button = $("boost-active-cards-toggle");
         if (!button) return;
@@ -15985,6 +16111,7 @@
       }
 
       function renderLiveState() {
+        renderV2PromoBanner();
         for (const id of [...state.expandedAttentionBotIds]) {
           const bot = state.assistants.find((assistant) => assistant.id === id);
           if (!bot || !attentionFor(bot).length) state.expandedAttentionBotIds.delete(id);
@@ -17506,6 +17633,7 @@
         updateAttentionAutoExpandToggle();
         updateReplyCardsDefaultOpenToggle();
         updateBoostActiveCardsToggle();
+        renderV2PromoBanner();
         renderAgentFilter();
         renderModelAndEffort();
         renderSessionSync();
@@ -18147,6 +18275,14 @@
         void persistBoostActiveCards();
         renderLiveState();
       });
+      $("v2-promo-open-btn")?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        openV2PromoPage();
+      });
+      $("v2-promo-close-btn")?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        void dismissV2PromoBanner();
+      });
       $("reply-cards-default-open-toggle")?.addEventListener("click", () => {
         state.replyCardsDefaultOpen = !state.replyCardsDefaultOpen;
         updateReplyCardsDefaultOpenToggle();
@@ -18373,6 +18509,7 @@
           attentionAutoExpand: state.attentionAutoExpand,
           replyCardsDefaultOpen: state.replyCardsDefaultOpen,
           boostActiveCards: state.boostActiveCards,
+          v2PromoDismissed: state.v2PromoDismissed,
           flowAnimation: state.flowAnimation,
           multiColumn: state.multiColumn,
           includeArchivedSessions: state.includeArchivedSessions,
@@ -18422,6 +18559,7 @@
         await loadAttentionAutoExpand();
         await loadReplyCardsDefaultOpen();
         await loadBoostActiveCards();
+        await loadV2PromoDismissed();
         await loadIncludeArchived();
         await loadDismissedErrors();
         await loadDisplayDensity();
@@ -18458,6 +18596,7 @@
             loadAttentionAutoExpand(),
             loadReplyCardsDefaultOpen(),
             loadBoostActiveCards(),
+            loadV2PromoDismissed(),
             loadIncludeArchived(),
             loadDismissedErrors(),
             loadDisplayDensity(),

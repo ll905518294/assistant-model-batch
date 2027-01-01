@@ -1,6 +1,6 @@
 import { withTaskSpace } from "./ego-task-space.mjs";
 
-const TEST_SPACE = "assistant-model-batch-flow-test";
+const TEST_SPACE = "assistant-model-batch-ui-" + Date.now();
 const CASES = [
   ["ui-run-actions.browser.mjs", "runActionsBrowserTest"],
   ["ui-flow-view.browser.mjs", "runFlowViewBrowserTest"],
@@ -35,6 +35,7 @@ const CASES = [
   ["ui-defect-regressions.browser.mjs", "runDefectRegressionsBrowserTest"],
   ["ui-session-sync-slider.browser.mjs", "runSessionSyncSliderBrowserTest"],
   ["ui-reply-row-expand.browser.mjs", "runReplyRowExpandBrowserTest"],
+  ["ui-v2-promo-banner.browser.mjs", "runV2PromoBannerBrowserTest"],
 ];
 
 async function runCase(page, file, fn) {

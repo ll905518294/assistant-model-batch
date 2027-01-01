@@ -20,9 +20,18 @@ function analyzeTrace(trace) {
   // 机头朝向与实时运动方向夹角（采样窗口跨越约 4 帧，过滤端点极低速段）
   const headingErrors = [];
   for (let i = 3; i < trace.length - 3; i++) {
-    const mx = trace[i + 3].x - trace[i - 3].x;
-    const my = trace[i + 3].y - trace[i - 3].y;
-    const ms = Math.hypot(mx, my);
+    // 高帧率（120/144Hz）下固定 ±3 帧位移过小会全部被过滤；按位移自适应扩大到 ≥4px 再比机头与速度夹角
+    let r = 3;
+    let mx = 0, my = 0, ms = 0;
+    while (r <= Math.max(i, trace.length - 1 - i)) {
+      const a = trace[Math.max(0, i - r)];
+      const b = trace[Math.min(trace.length - 1, i + r)];
+      mx = b.x - a.x;
+      my = b.y - a.y;
+      ms = Math.hypot(mx, my);
+      if (ms >= 4) break;
+      r += 1;
+    }
     if (ms < 3) continue;
     const rad = trace[i].angle * Math.PI / 180;
     const s = Number(trace[i].flip) < 0 ? -1 : 1;
