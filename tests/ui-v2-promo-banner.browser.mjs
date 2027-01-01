@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const V2_URL = "https://mira.pro/zh/plugins/ll905518294/bot-workbench-v2";
-const PROMO_KEY = "assistant-model-batch.v2-promo-dismissed.v1";
+const PROMO_KEY = "assistant-model-batch.v2-sunset-dismissed.v1";
 
 function makeSnapshot() {
   return {
@@ -103,10 +103,10 @@ export async function runV2PromoBannerBrowserTest(page) {
       animation: getComputedStyle(b).animationName,
     };
   });
-  assert.ok(initial.text.includes("Bot工作台 V2") && initial.text.includes("一键导入"), "banner explains V2 and one-click import");
+  assert.ok(initial.text.includes("维护模式") && initial.text.includes("不再新增功能与修复") && initial.text.includes("超级工作台") && initial.text.includes("Bot工作台 V2") && initial.text.includes("持续维护") && initial.text.includes("一键导入") && initial.text.includes("停用或卸载旧版"), "banner announces maintenance mode, V2 replacement and migration steps");
   assert.equal(initial.beforeList, true, "banner sits above bot list in normal flow");
   assert.equal(initial.nonModal, true);
-  assert.equal(initial.hasClose, "关闭 V2 推荐");
+  assert.equal(initial.hasClose, "关闭迁移提示，不再提示");
   assert.equal(initial.animation, "none", "promo banner never auto-animates");
 
   await page.click("#v2-promo-open-btn");
@@ -134,7 +134,7 @@ export async function runV2PromoBannerBrowserTest(page) {
   await page.click("#v2-promo-close-btn");
   await page.waitForFunction(
     () => document.querySelector("#v2-promo-banner")?.hidden === true
-      && window.testState.storage["assistant-model-batch.v2-promo-dismissed.v1"]?.dismissed === true,
+      && window.testState.storage["assistant-model-batch.v2-sunset-dismissed.v1"]?.dismissed === true,
     undefined,
     { timeout: 3000 },
   );
@@ -153,6 +153,11 @@ export async function runV2PromoBannerBrowserTest(page) {
     return { hidden: b.hidden, display: getComputedStyle(b).display, promoWrites: window.testState.calls.filter((c) => !["get_snapshot", "get_session_targets", "get_session_items", "get_attention", "get_inbox_board", "open_chat", "open_bot_chat"].includes(c.tool)).length };
   });
   assert.deepEqual(afterReload, { hidden: true, display: "none", promoWrites: 0 }, "dismissal persists across panel reopen");
+
+  // 2b) Users who dismissed the 0.9.84 promo still see the maintenance notice; old key alone does not hide it
+  await mount(page, baseHtml, snapshot, { "assistant-model-batch.v2-promo-dismissed.v1": { version: 1, dismissed: true, targetVersion: "2.0.0" } });
+  await page.waitForFunction(() => document.querySelector("#v2-promo-banner")?.hidden === false, undefined, { timeout: 5000 });
+  assert.equal(await page.evaluate(() => document.querySelector("#v2-promo-banner").hidden), false, "legacy promo dismissal key no longer suppresses the maintenance notice");
 
   // 3) Geometry and narrow 360px layout: non-overlap, close button inside banner, no horizontal overflow
   for (const width of [1280, 360, 320]) {
@@ -178,6 +183,6 @@ export async function runV2PromoBannerBrowserTest(page) {
     assert.equal(geom.openInside, true, `width ${width}: open button inside banner`);
     assert.equal(geom.aboveCards, true, `width ${width}: banner never overlaps cards`);
     assert.ok(geom.docScrollW <= width && !geom.scrollAreaOverflowX, `width ${width}: zero horizontal overflow: ${JSON.stringify(geom)}`);
-    assert.ok(geom.bannerH <= 130, `width ${width}: banner stays compact: ${geom.bannerH}px`);
+    assert.ok(geom.bannerH <= 150, `width ${width}: banner stays compact: ${geom.bannerH}px`);
   }
 }

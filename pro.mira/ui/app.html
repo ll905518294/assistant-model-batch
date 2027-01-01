@@ -7238,6 +7238,7 @@
     }
     .v2-promo-banner .v2-promo-copy strong { font-size: 12px; font-weight: 600; line-height: 1.35; }
     .v2-promo-banner .v2-promo-copy span { font-size: 11px; line-height: 1.4; color: var(--muted-foreground); }
+    .v2-promo-banner .v2-promo-copy .v2-promo-steps { font-size: 10.5px; line-height: 1.45; color: var(--muted-foreground); }
     .v2-promo-banner .v2-promo-actions { display: flex; align-items: center; flex: none; gap: 4px; }
     .v2-promo-banner button { box-sizing: border-box; font: inherit; cursor: pointer; }
     .v2-promo-banner .v2-promo-open-btn {
@@ -7369,14 +7370,15 @@
       </div>
 
       <div class="scroll-area">
-        <section id="v2-promo-banner" class="v2-promo-banner" aria-label="Bot工作台 V2 新版推荐" hidden>
+        <section id="v2-promo-banner" class="v2-promo-banner" aria-label="旧版 Bot 工作台维护模式与迁移提示" hidden>
           <div class="v2-promo-copy">
-            <strong>新版「Bot工作台 V2」已上架</strong>
-            <span>新增小队模型策略、异常分诊；可一键导入这里的预设与排序，与旧版并存。</span>
+            <strong>旧版「Bot工作台」已进入维护模式</strong>
+            <span>不再新增功能与修复；请迁移到新版「超级工作台」（Bot工作台 V2），能力更强并持续维护，可一键导入旧版的预设、排序与偏好。</span>
+            <span class="v2-promo-steps">迁移三步：前往安装「超级工作台」→ 在设置中点「从旧版 Bot工作台 导入」并确认 → 停用或卸载旧版。</span>
           </div>
           <div class="v2-promo-actions">
-            <button id="v2-promo-open-btn" class="v2-promo-open-btn" type="button" title="打开 Bot工作台 V2 市场页">查看并安装 V2</button>
-            <button id="v2-promo-close-btn" class="v2-promo-close-btn" type="button" aria-label="关闭 V2 推荐" title="关闭推荐，不再提示">×</button>
+            <button id="v2-promo-open-btn" class="v2-promo-open-btn" type="button" title="打开「超级工作台」（Bot工作台 V2）市场页">前往安装超级工作台</button>
+            <button id="v2-promo-close-btn" class="v2-promo-close-btn" type="button" aria-label="关闭迁移提示，不再提示" title="关闭迁移提示，不再提示">×</button>
           </div>
         </section>
         <div id="inbox-p0-banner" class="inbox-banner" role="alert" hidden>
@@ -8087,9 +8089,9 @@
       const ATTENTION_AUTO_EXPAND_STORAGE_KEY = "assistant-model-batch.attention-auto-expand.v1";
       const REPLY_CARDS_DEFAULT_OPEN_STORAGE_KEY = "assistant-model-batch.reply-cards-default-open.v1";
       const BOOST_ACTIVE_CARDS_STORAGE_KEY = "assistant-model-batch.boost-active-cards.v1";
-      const V2_PROMO_DISMISSED_STORAGE_KEY = "assistant-model-batch.v2-promo-dismissed.v1";
+      const V2_PROMO_DISMISSED_STORAGE_KEY = "assistant-model-batch.v2-sunset-dismissed.v1";
       const V2_PROMO_URL = "https://mira.pro/zh/plugins/ll905518294/bot-workbench-v2";
-      const V2_PROMO_TARGET_VERSION = "2.0.0";
+      const V2_PROMO_TARGET_VERSION = "2.0.12";
       const INCLUDE_ARCHIVED_STORAGE_KEY = "assistant-model-batch.include-archived.v1";
       const DISMISSED_ERRORS_STORAGE_KEY = "assistant-model-batch.dismissed-errors.v1";
       const DISPLAY_DENSITY_STORAGE_KEY = "assistant-model-batch.display-density.v1";
@@ -8103,6 +8105,16 @@
       const RUN_ERROR_FRESH_MS = 15 * 60 * 1000;
       const SYNC_OK_DISMISS_MS = 4000;
       const PLUGIN_CHANGELOG = [
+        {
+          version: "0.9.85",
+          releasedAt: "2027-01-02 08:25",
+          summary: "旧版进入维护模式：顶部横幅改为迁移公告，引导安装「超级工作台」（Bot工作台 V2）",
+          items: [
+            "迁移公告横幅：纯净模式与编辑模式均在列表顶部提示旧版 Bot工作台已进入维护模式、不再新增功能与修复，说明新版「超级工作台」（Bot工作台 V2）能力更强并持续维护，可一键导入旧版预设、排序与偏好。",
+            "迁移指引：点「前往安装超级工作台」通过官方 space.ui.openExternal 打开新版市场页；横幅同时写明三步：安装「超级工作台」→ 在设置中点「从旧版 Bot工作台 导入」并确认 → 停用或卸载旧版。",
+            "关闭状态改用新存储键 assistant-model-batch.v2-sunset-dismissed.v1，此前关闭过推荐横幅的用户也能看到本次维护公告；原有全部工作台功能保持不变。",
+          ],
+        },
         {
           version: "0.9.84",
           releasedAt: "2027-01-01 18:45",
@@ -12230,7 +12242,7 @@
           }
         } catch {}
         try { void navigator.clipboard?.writeText?.(V2_PROMO_URL); } catch {}
-        if (typeof showBottomToast === "function") showBottomToast(`V2 市场链接：${V2_PROMO_URL}`, "info");
+        if (typeof showBottomToast === "function") showBottomToast(`「超级工作台」市场链接：${V2_PROMO_URL}`, "info");
       }
 
       function updateBoostActiveCardsToggle() {
