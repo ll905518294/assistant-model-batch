@@ -6,7 +6,7 @@ function makeSnapshot() {
     ok: true,
     canEdit: true,
     snapshotId: "version-info-test",
-    pluginVersion: "0.9.85",
+    pluginVersion: "0.9.86",
 
     pluginMode: "local",
     assistants: [
@@ -103,7 +103,11 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   const zh = pjMeta.extensions["pro.mira"].descriptionZh || "";
   assert.ok((zh.startsWith("【维护模式】") || zh.startsWith("解决 Mira")) && zh.includes("维护模式") && zh.includes("超级工作台") && zh.includes("解决 Mira") && zh.includes("痛点") && zh.includes("自动上移") && zh.includes("直接回复") && zh.includes("蓝条") && zh.includes("批量"), `descriptionZh 为痛点导向且含核心能力: ${zh}`);
   assert.ok(pjMeta.description.startsWith("Solve Mira"), "英文 description 与中文描述同为痛点导向");
-  assert.ok(readFile && pjMeta.version === "0.9.85", "plugin.json 版本与本次元数据版本一致");
+  assert.ok(readFile && pjMeta.version === "0.9.86", "plugin.json 版本与本次元数据版本一致");
+  const pjMira = pjMeta.extensions["pro.mira"];
+  assert.equal(pjMira.cover, "pro.mira/assets/cover-migration.png", "市场卡片缩略图指向迁移公告封面");
+  assert.deepEqual(pjMira.screenshots.slice(0, 2).map((item) => item.src), ["pro.mira/assets/cover-migration.png", "pro.mira/assets/cover.png"], "迁移公告为详情第 1 页，原封面顺延为第 2 页");
+  assert.equal(pjMira.screenshots.length, 5, "市场展示共 5 张图（市场最多 5 张）");
 
   const baseHtml = await readFile(new URL("../pro.mira/ui/app.html", import.meta.url), "utf8");
   const snapshot = makeSnapshot();
@@ -116,7 +120,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   await mount(page, baseHtml, snapshot, { [cacheKey]: makeCache(snapshot, "0.9.18") });
   await page.waitForFunction(
     () => document.querySelector("#version-update-dot")?.hidden === false
-      && document.querySelector("#header-version")?.textContent === "v0.9.85",
+      && document.querySelector("#header-version")?.textContent === "v0.9.86",
 
     undefined,
     { timeout: 5000 },
@@ -150,7 +154,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
     { timeout: 5000 },
   );
   await page.waitForFunction(
-    () => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.85",
+    () => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.86",
 
     undefined,
     { timeout: 5000 },
@@ -160,22 +164,22 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
     entries: [...document.querySelectorAll(".version-entry-head strong")].map((node) => node.textContent),
     times: [...document.querySelectorAll(".version-entry-time")].map((node) => node.textContent),
     currentBadge: [...document.querySelectorAll(".version-entry")]
-      .find((node) => node.querySelector(".version-entry-head strong")?.textContent === "v0.9.85")
+      .find((node) => node.querySelector(".version-entry-head strong")?.textContent === "v0.9.86")
 
       ?.querySelector(".version-entry-badge")?.textContent,
     summaries: [...document.querySelectorAll(".version-entry-summary")].map((node) => node.textContent),
     itemsText: document.querySelector(".version-entry")?.textContent || "",
   }));
   assert.ok(popover.current.includes(`当前版本 v${curVer}`) && popover.current.includes("本地安装版"), JSON.stringify(popover.current));
-  assert.deepEqual(popover.entries.slice(0, 4), ["v0.9.85", "v0.9.84", "v0.9.83", "v0.9.82"]);
+  assert.deepEqual(popover.entries.slice(0, 4), ["v0.9.86", "v0.9.85", "v0.9.84", "v0.9.83"]);
 
   assert.equal(popover.currentBadge, "当前");
   assert.ok(popover.times.length >= 4, "release times rendered for entries");
   for (const tm of popover.times.slice(0, 6)) {
     assert.ok(timeRe.test(tm), `release time exact to hour & minute: ${tm}`);
   }
-  assert.ok(popover.summaries[0].includes("维护模式") && popover.summaries[0].includes("超级工作台") && popover.itemsText.includes("Bot工作台 V2") && popover.itemsText.includes("停用或卸载旧版"), "current version update content shown at top");
-  assert.ok(popover.summaries[2].includes("联动") && popover.summaries[3].includes("滑杆") && popover.summaries[4].includes("默认展开") && popover.summaries[5].includes("纯净模式"), "previous version summaries shifted cleanly");
+  assert.ok(popover.summaries[0].includes("迁移公告") && popover.summaries[0].includes("维护模式") && popover.summaries[0].includes("超级工作台") && popover.itemsText.includes("Bot工作台 V2") && popover.itemsText.includes("停用或卸载旧版"), "current version update content shown at top");
+  assert.ok(popover.summaries[3].includes("联动") && popover.summaries[4].includes("滑杆") && popover.summaries[5].includes("默认展开") && popover.summaries[6].includes("纯净模式"), "previous version summaries shifted cleanly");
 
   if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/version-popover-time-1280.png` });
 
@@ -195,7 +199,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
   const savedStorage = await page.evaluate(() => ({ ...window.testState.storage }));
   assert.equal(savedStorage[seenKey].version, curVer);
   await mount(page, baseHtml, snapshot, savedStorage);
-  await page.waitForFunction(() => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.85" && document.querySelector("#bot-summary")?.textContent, undefined, { timeout: 5000 });
+  await page.waitForFunction(() => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.86" && document.querySelector("#bot-summary")?.textContent, undefined, { timeout: 5000 });
 
   const afterReload = await page.evaluate(() => ({
     dotHidden: document.querySelector("#version-update-dot")?.hidden,
@@ -206,7 +210,7 @@ export async function runVersionInfoBrowserTest(page, { screenshotDir = "" } = {
 
   // 4) 首次安装不误报小红点，并记录当前已读版本
   await mount(page, baseHtml, snapshot, {});
-  await page.waitForFunction(() => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.85", undefined, { timeout: 5000 });
+  await page.waitForFunction(() => window.testState.storage["assistant-model-batch.last-seen-version.v1"]?.version === "0.9.86", undefined, { timeout: 5000 });
 
   const firstInstall = await page.evaluate(() => ({
     dotHidden: document.querySelector("#version-update-dot")?.hidden,

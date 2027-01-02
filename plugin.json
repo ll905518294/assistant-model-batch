@@ -1,6 +1,6 @@
 {
   "name": "assistant-model-batch",
-  "version": "0.9.85",
+  "version": "0.9.86",
   "description": "Solve Mira's multi-Bot pain points: scattered run status, buried decisions, tedious batch model changes, and unmanaged standalone sessions. Docked in a persistent side pane with decision/running cards auto-boosted, inline replies and one-tap acknowledge, blue-bar jump into items, batch model editing with presets, and a clean default pure mode. Maintenance mode: this legacy Bot Workbench (v0.9.x) is feature-frozen and no longer updated; migrate to Bot Workbench V2 — Super Workbench (ll905518294/bot-workbench-v2), which is actively maintained and imports presets, ordering and preferences in one click.",
   "author": {
     "name": "ll905518294",
@@ -15,8 +15,13 @@
       "displayNameZh": "Bot工作台",
       "descriptionZh": "【维护模式】旧版 Bot工作台已停止新增功能与修复，请迁移到新版「超级工作台」（Bot工作台 V2，https://mira.pro/zh/plugins/ll905518294/bot-workbench-v2 ），能力更强并持续维护，可一键导入旧版预设、排序与偏好。原功能仍可使用：解决 Mira 痛点问题：Bot 一多状态盯不过来、待决策被聊天淹没、批量换模型繁琐、直接开的独立会话没人管。全部收进常驻侧边栏：需决策与运行中卡片自动上移，一眼抓重点；卡片内直接回复「等你回复」、对勾收掉「待你看」；点行首蓝条直达事项内部；切到编辑模式批量或单个改模型、同步近期会话、复用规则预设。默认纯净模式清爽只读、隐藏已停用 Bot，未绑定会话也能统一管理。",
       "icon": "pro.mira/icon.png",
-      "cover": "pro.mira/assets/cover.png",
+      "cover": "pro.mira/assets/cover-migration.png",
       "screenshots": [
+        {
+          "src": "pro.mira/assets/cover-migration.png",
+          "caption": "Legacy Bot Workbench is in maintenance mode. Migrate to Bot Workbench V2 — Super Workbench: more capable, actively maintained, with one-click import of old presets, ordering and preferences.",
+          "captionZh": "旧版 Bot工作台已进入维护模式：停止新增功能与修复，现有功能仍可使用。请迁移到「超级工作台」（Bot工作台 V2）——能力更强、持续维护，一键导入旧版预设、排序与偏好；安装后到设置中点「从旧版 Bot工作台 导入」并确认，再停用或卸载旧版。"
+        },
         {
           "src": "pro.mira/assets/cover.png",
           "caption": "An all-in-one control desk for multi-bot models, live status, task flow and silent refresh.",
@@ -36,11 +41,6 @@
           "src": "pro.mira/assets/shot-compare.png",
           "caption": "The coloured bar at each row start opens the formal item: hover for its title and open it inside. Paper planes take off from the matching task row and fly back with completed / failed / waiting feedback.",
           "captionZh": "行首蓝色竖条代表正式事项，悬停看编号与标题、点击直达事项内部；跨 Bot 交接时纸飞机落到对应任务行，完成/失败/等待反向飞回。"
-        },
-        {
-          "src": "pro.mira/assets/shot-sync.png",
-          "caption": "Show cached cards first, refresh quietly in place without losing scroll or expanded state, and open version notes from the title.",
-          "captionZh": "切回页面先显示缓存，后台静默刷新不白屏；保留滚动与展开状态，标题版本号可查看更新说明。"
         }
       ],
       "category": "agents",
